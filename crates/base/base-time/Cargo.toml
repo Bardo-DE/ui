@@ -1,0 +1,16 @@
+[package]
+name = "base-time"
+description = "The time as a seam: the Clock and Monotonic traits, the system and test clocks, and UnixSeconds."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { workspace = true, features = ["alloc"] }
+serde = { workspace = true, features = ["derive"] }
+
+[lints]
+workspace = true
