@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Vendored copy of protocols/quire-window-v1.xml from casement-protocols (a private repo), so
+  Vendored copy of protocols/bardo-window-v1.xml from casement-protocols (a private repo), so
   public quire does not depend on it. Our own protocol, licensed MIT or Apache-2.0 (see the
   copyright below). Keep it identical to casement-protocols' file: change it there first, then
   copy it here.
 -->
-<protocol name="quire_window_v1">
+<protocol name="bardo_window_v1">
   <copyright>
     Copyright 2026 Po Hsuan Lai
 
@@ -43,7 +43,7 @@
     only to a client that bound the manager at version 2 or later.
   </description>
 
-  <interface name="quire_window_manager_v1" version="2">
+  <interface name="bardo_window_manager_v1" version="2">
     <description summary="extends xdg toplevels">
       The global a client binds to extend its toplevels. Advertised on every connection.
 
@@ -56,7 +56,7 @@
 
     <enum name="error">
       <entry name="already_constructed" value="0"
-             summary="the toplevel already has a quire_window_v1 object"/>
+             summary="the toplevel already has a bardo_window_v1 object"/>
     </enum>
 
     <request name="get_window">
@@ -64,7 +64,7 @@
         Creates the extension object of an xdg_toplevel. A toplevel has at most one; asking for
         a second while the first exists raises `already_constructed`.
       </description>
-      <arg name="id" type="new_id" interface="quire_window_v1"/>
+      <arg name="id" type="new_id" interface="bardo_window_v1"/>
       <arg name="toplevel" type="object" interface="xdg_toplevel"/>
     </request>
 
@@ -93,7 +93,7 @@
     </event>
   </interface>
 
-  <interface name="quire_window_v1" version="1">
+  <interface name="bardo_window_v1" version="1">
     <description summary="one toplevel's extension">
       Requests marked double-buffered take effect on the toplevel's next wl_surface.commit.
       Destroying the xdg_toplevel first makes this object defunct: every request but `destroy`
@@ -108,7 +108,7 @@
     <enum name="window_role">
       <description summary="what kind of window this is">
         `dialog` and `shell` are known to the compositor from other protocols (xdg-dialog,
-        quire_shell_v1); a client cannot ask for them here.
+        bardo_shell_v1); a client cannot ask for them here.
       </description>
       <entry name="document" value="0" summary="an ordinary document or app window"/>
       <entry name="utility" value="1" summary="a floating panel that serves a document window"/>
