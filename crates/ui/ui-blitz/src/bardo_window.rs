@@ -43,7 +43,7 @@ pub(crate) fn window_radius() -> u32 {
 }
 
 /// One window's `bardo_window_v1`, alive until this is dropped.
-pub(crate) struct QuireWindow {
+pub(crate) struct BardoWindow {
     object: BardoWindowV1,
     /// The queue the object's events arrive on; nothing reads them, so they are dropped unread
     /// whenever a request goes out.
@@ -53,9 +53,9 @@ pub(crate) struct QuireWindow {
     sent: Option<u32>,
 }
 
-impl std::fmt::Debug for QuireWindow {
+impl std::fmt::Debug for BardoWindow {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("QuireWindow")
+        f.debug_struct("BardoWindow")
             .field("object", &self.object.id())
             .field("sent", &self.sent)
             .finish_non_exhaustive()
@@ -66,7 +66,7 @@ impl std::fmt::Debug for QuireWindow {
 pub(crate) fn attach(
     adopted: &Adopted<'_>,
     toplevel: NonNull<c_void>,
-) -> Result<QuireWindow, FrameError> {
+) -> Result<BardoWindow, FrameError> {
     let toplevel = adopted.toplevel(toplevel)?;
     let connection = adopted.connection().clone();
     let (globals, queue) = registry_queue_init::<Quiet>(&connection)?;
@@ -74,7 +74,7 @@ pub(crate) fn attach(
     let object = manager.get_window(&toplevel, &queue.handle(), ());
     // Objects already created stay valid, and no `quit` is heard at version 1.
     manager.destroy();
-    Ok(QuireWindow {
+    Ok(BardoWindow {
         object,
         queue,
         connection,
@@ -82,7 +82,7 @@ pub(crate) fn attach(
     })
 }
 
-impl QuireWindow {
+impl BardoWindow {
     /// Say the compositor draws the shadow and clips the corners at `radius`: double-buffered, so
     /// it applies at the window's next commit. A radius already sent is not sent again.
     pub(crate) fn set_radius(&mut self, radius: u32) -> Result<(), FrameError> {
@@ -98,7 +98,7 @@ impl QuireWindow {
     }
 }
 
-impl Drop for QuireWindow {
+impl Drop for BardoWindow {
     fn drop(&mut self) {
         self.object.destroy();
         let _ = self.connection.flush();

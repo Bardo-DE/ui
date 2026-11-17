@@ -55,9 +55,9 @@ pub(super) struct Log {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Offer {
     /// `wl_compositor`, `xdg_wm_base` and `bardo_window_manager_v1`.
-    Quire,
+    Bardo,
     /// `wl_compositor` and `xdg_wm_base` alone, as GNOME and KDE are.
-    NoQuire,
+    NoBardo,
 }
 
 /// The running compositor: stopped and joined when dropped.
@@ -105,7 +105,7 @@ fn serve(offer: Offer, stream: UnixStream, seen: Arc<Mutex<Log>>, stop: &AtomicB
     let mut handle = display.handle();
     handle.create_global::<State, WlCompositor, ()>(1, ());
     handle.create_global::<State, XdgWmBase, ()>(1, ());
-    if offer == Offer::Quire {
+    if offer == Offer::Bardo {
         handle.create_global::<State, BardoWindowManagerV1, ()>(1, ());
     }
     handle

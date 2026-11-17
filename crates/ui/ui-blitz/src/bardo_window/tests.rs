@@ -98,7 +98,7 @@ fn adopted(window: &Foreign) -> Adopted<'_> {
 
 #[test]
 fn the_compositor_is_told_to_draw_the_shadow_at_the_window_radius() {
-    let (compositor, stream) = Fake::start(Offer::Quire);
+    let (compositor, stream) = Fake::start(Offer::Bardo);
     let mut app = App::connect(stream);
     let window = app.window();
 
@@ -125,7 +125,7 @@ fn the_compositor_is_told_to_draw_the_shadow_at_the_window_radius() {
 
 #[test]
 fn the_object_lives_until_the_window_lets_go_of_it() {
-    let (compositor, stream) = Fake::start(Offer::Quire);
+    let (compositor, stream) = Fake::start(Offer::Bardo);
     let mut app = App::connect(stream);
     let window = app.window();
 
@@ -141,7 +141,7 @@ fn the_object_lives_until_the_window_lets_go_of_it() {
 
 #[test]
 fn a_radius_is_sent_again_only_when_it_changes() {
-    let (compositor, stream) = Fake::start(Offer::Quire);
+    let (compositor, stream) = Fake::start(Offer::Bardo);
     let mut app = App::connect(stream);
     let window = app.window();
 
@@ -162,7 +162,7 @@ fn a_radius_is_sent_again_only_when_it_changes() {
 
 #[test]
 fn a_compositor_without_the_global_is_told_nothing_and_nothing_fails() {
-    let (compositor, stream) = Fake::start(Offer::NoQuire);
+    let (compositor, stream) = Fake::start(Offer::NoBardo);
     let mut app = App::connect(stream);
     let window = app.window();
 
