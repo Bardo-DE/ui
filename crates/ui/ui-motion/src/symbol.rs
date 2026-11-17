@@ -16,4 +16,4 @@ pub mod use_symbol;
 pub mod view;
 
 /// The symbol's component sheet, appended to the stylesheet by the assembly in its cascade slot.
-pub const CSS: &str = include_str!("symbol.css");
+pub const CSS: &str = include_str!("symbol/symbol.css");

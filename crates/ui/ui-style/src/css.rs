@@ -14,6 +14,6 @@ pub(crate) mod materials_css;
 pub(crate) mod shape_css;
 
 /// `html, body` transparent; `.ds` carries paper, ink and the UI font.
-pub const RESET: &str = include_str!("reset.css");
+pub const RESET: &str = include_str!("css/reset.css");
 /// `.ds-truncate` and the other utilities.
-pub const UTILITIES: &str = include_str!("utilities.css");
+pub const UTILITIES: &str = include_str!("css/utilities.css");
