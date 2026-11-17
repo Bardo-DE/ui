@@ -1,5 +1,5 @@
 [package]
-name = "ui-settings-derive"
+name = "settings-types-macros"
 description = "#[derive(SettingsSchema)]: emits KeySpec/Schema from a settings struct or an enum's variant words (design/22-SETTINGS.md section 9)."
 version.workspace = true
 edition.workspace = true

@@ -1,4 +1,4 @@
-//! What a field's own Rust type says about its [`ui_settings::schema::KeyKind`]
+//! What a field's own Rust type says about its [`settings_types::schema::KeyKind`]
 //! (design/22-SETTINGS.md section 9.1): a `range` attribute means `Bounded`; `text` means
 //! `Text`; failing both, the type's own name decides `Text`, `Colour` or `List`, a known
 //! numeric type without a range is an error, and anything else is assumed to be a closed enum
@@ -44,7 +44,7 @@ pub(crate) enum Shape {
 /// Why a field's type cannot be given a shape.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum ShapeError {
-    /// A number (a primitive or one of ui-settings' unit newtypes) with no `range`: a slider
+    /// A number (a primitive or one of settings-types' unit newtypes) with no `range`: a slider
     /// needs both ends.
     MissingRange {
         /// The field's name.
@@ -64,7 +64,7 @@ impl fmt::Display for ShapeError {
     }
 }
 
-/// The numeric types a field is recognised by: the primitives and ui-settings' own units
+/// The numeric types a field is recognised by: the primitives and settings-types' own units
 /// (`crates/ds-settings/src/units.rs`). A caller's own numeric newtype is caught at compile
 /// time instead: it is not a `Word`, and `kind_of` asks for one.
 const NUMBERS: &[&str] = &[
@@ -229,7 +229,7 @@ mod tests {
             "i64",
             "f32",
             "Px",
-            "ui_settings::Ms",
+            "settings_types::Ms",
             "Percent",
             "Secs",
             "Mins",

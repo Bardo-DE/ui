@@ -8,7 +8,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-use super::{KeyPath, PageId};
+use crate::schema::{KeyPath, PageId};
 
 /// An account, named by the id the accounts service gave it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -110,7 +110,7 @@ impl FromStr for SettingsTarget {
 #[cfg(test)]
 mod tests {
     use super::{AccountRef, ExtensionId, SettingsTarget, TargetError};
-    use crate::settings::{KeyPath, PageId};
+    use crate::schema::{KeyPath, PageId};
 
     #[test]
     fn every_target_prints_and_parses_back() {

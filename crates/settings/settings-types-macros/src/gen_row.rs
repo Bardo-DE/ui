@@ -41,7 +41,7 @@ pub(crate) fn expand(input: &syn::DeriveInput) -> syn::Result<TokenStream> {
             } else {
                 quote! { ::std::option::Option::None }
             };
-            quote! { ::ui_settings::schema::ColumnKind::Text { pattern: #pattern } }
+            quote! { ::settings_types::schema::ColumnKind::Text { pattern: #pattern } }
         } else if attrs.pattern.is_some() {
             return Err(syn::Error::new(
                 field.ty.span(),
@@ -50,28 +50,28 @@ pub(crate) fn expand(input: &syn::DeriveInput) -> syn::Result<TokenStream> {
             ));
         } else {
             let ty = &field.ty;
-            quote! { ::ui_settings::schema::choice_of::<#ty>() }
+            quote! { ::settings_types::schema::choice_of::<#ty>() }
         };
         columns.push(quote! {
-            ::ui_settings::schema::Column {
-                name: ::ui_settings::schema::ColumnName(#name.to_owned()),
-                label: ::ui_settings::schema::Label(#label.to_owned()),
+            ::settings_types::schema::Column {
+                name: ::settings_types::schema::ColumnName(#name.to_owned()),
+                label: ::settings_types::schema::Label(#label.to_owned()),
                 kind: #kind,
             }
         });
     }
     let ident = &input.ident;
     Ok(quote! {
-        impl ::ui_settings::schema::SettingsRow for #ident {
-            fn columns() -> ::std::vec::Vec<::ui_settings::schema::Column> {
+        impl ::settings_types::schema::SettingsRow for #ident {
+            fn columns() -> ::std::vec::Vec<::settings_types::schema::Column> {
                 ::std::vec![#(#columns),*]
             }
         }
 
-        impl ::ui_settings::schema::ListElement for #ident {
-            fn list_kind() -> ::ui_settings::schema::KeyKind {
-                ::ui_settings::schema::KeyKind::Rows {
-                    columns: <Self as ::ui_settings::schema::SettingsRow>::columns(),
+        impl ::settings_types::schema::ListElement for #ident {
+            fn list_kind() -> ::settings_types::schema::KeyKind {
+                ::settings_types::schema::KeyKind::Rows {
+                    columns: <Self as ::settings_types::schema::SettingsRow>::columns(),
                 }
             }
         }

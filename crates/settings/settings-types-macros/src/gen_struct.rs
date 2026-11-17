@@ -58,52 +58,52 @@ pub(crate) fn expand(input: &syn::DeriveInput, data: &syn::DataStruct) -> syn::R
         };
         let path = format!("{domain}.{field_ident}");
         let exposure = if advanced {
-            quote! { ::ui_settings::schema::Exposure::Advanced }
+            quote! { ::settings_types::schema::Exposure::Advanced }
         } else {
-            quote! { ::ui_settings::schema::Exposure::Basic }
+            quote! { ::settings_types::schema::Exposure::Basic }
         };
         let agent_setting = if agent_settable {
             guards.push(never_settable_guard(&path));
-            quote! { ::ui_settings::schema::AgentSetting::Settable }
+            quote! { ::settings_types::schema::AgentSetting::Settable }
         } else {
-            quote! { ::ui_settings::schema::AgentSetting::HandsOff }
+            quote! { ::settings_types::schema::AgentSetting::HandsOff }
         };
         let shape = shape_of(&field_ident.to_string(), &field.ty, hint)
             .map_err(|reason| syn::Error::new(field.ty.span(), reason))?;
         let kind = kind_expr(shape, &field.ty, unit.as_deref());
         let control = if let Some(control) = control {
             quote! {
-                ::std::option::Option::Some(::ui_settings::schema::ControlName(#control.to_owned()))
+                ::std::option::Option::Some(::settings_types::schema::ControlName(#control.to_owned()))
             }
         } else {
             quote! { ::std::option::Option::None }
         };
         let note = if let Some(note) = note {
             quote! {
-                ::std::option::Option::Some(::ui_settings::schema::Note(#note.to_owned()))
+                ::std::option::Option::Some(::settings_types::schema::Note(#note.to_owned()))
             }
         } else {
             quote! { ::std::option::Option::None }
         };
         let ends = if let Some(EndsAttr { low, high }) = ends.map(|ends| *ends) {
             quote! {
-                ::std::option::Option::Some(::ui_settings::schema::SliderEnds {
-                    low: ::ui_settings::schema::Label(#low.to_owned()),
-                    high: ::ui_settings::schema::Label(#high.to_owned()),
+                ::std::option::Option::Some(::settings_types::schema::SliderEnds {
+                    low: ::settings_types::schema::Label(#low.to_owned()),
+                    high: ::settings_types::schema::Label(#high.to_owned()),
                 })
             }
         } else {
             quote! { ::std::option::Option::None }
         };
         pushes.push(quote! {
-            key.push(::ui_settings::schema::KeySpec {
-                path: ::ui_settings::schema::KeyPath(#path.to_owned()),
+            key.push(::settings_types::schema::KeySpec {
+                path: ::settings_types::schema::KeyPath(#path.to_owned()),
                 kind: #kind,
-                default: ::ui_settings::schema::to_value(&default.#field_ident),
-                label: ::ui_settings::schema::Label(#label.to_owned()),
-                help: ::ui_settings::schema::Help(#help.to_owned()),
+                default: ::settings_types::schema::to_value(&default.#field_ident),
+                label: ::settings_types::schema::Label(#label.to_owned()),
+                help: ::settings_types::schema::Help(#help.to_owned()),
                 page: #page,
-                section: ::ui_settings::schema::Section(#section.to_owned()),
+                section: ::settings_types::schema::Section(#section.to_owned()),
                 exposure: #exposure,
                 labels: ::std::default::Default::default(),
                 agent: #agent_setting,
@@ -122,25 +122,25 @@ pub(crate) fn expand(input: &syn::DeriveInput, data: &syn::DataStruct) -> syn::R
         .iter()
         .map(|FootnoteAttr { section, text }| {
             quote! {
-                ::ui_settings::schema::Footnote {
+                ::settings_types::schema::Footnote {
                     page: #page,
-                    section: ::ui_settings::schema::Section(#section.to_owned()),
-                    text: ::ui_settings::schema::FootnoteText(#text.to_owned()),
+                    section: ::settings_types::schema::Section(#section.to_owned()),
+                    text: ::settings_types::schema::FootnoteText(#text.to_owned()),
                 }
             }
         });
     Ok(quote! {
         #(#guards)*
-        impl ::ui_settings::schema::SettingsSchema for #ident {
-            fn schema() -> ::ui_settings::schema::Schema {
+        impl ::settings_types::schema::SettingsSchema for #ident {
+            fn schema() -> ::settings_types::schema::Schema {
                 let default = <Self as ::core::default::Default>::default();
-                let mut key: ::std::vec::Vec<::ui_settings::schema::KeySpec> = ::std::vec::Vec::new();
+                let mut key: ::std::vec::Vec<::settings_types::schema::KeySpec> = ::std::vec::Vec::new();
                 #(#pushes)*
-                ::ui_settings::schema::Schema {
-                    app: ::ui_settings::schema::AppId(#app.to_owned()),
-                    file: ::ui_settings::schema::FilePath(#file.to_owned()),
+                ::settings_types::schema::Schema {
+                    app: ::settings_types::schema::AppId(#app.to_owned()),
+                    file: ::settings_types::schema::FilePath(#file.to_owned()),
                     version: 1,
-                    foreign: ::ui_settings::schema::ForeignTables::default(),
+                    foreign: ::settings_types::schema::ForeignTables::default(),
                     pages: ::std::vec::Vec::new(),
                     key,
                     footnotes: ::std::vec![#(#footnotes),*],
@@ -151,17 +151,17 @@ pub(crate) fn expand(input: &syn::DeriveInput, data: &syn::DataStruct) -> syn::R
 }
 
 /// A compile-time assertion that `path` is not under a never-agent-settable prefix
-/// (`ui_settings::schema::AGENT_NEVER_SETTABLE`). The derive cannot read that list itself
-/// (`ui-settings` depends on this crate), so the check is a `const` evaluated in the
+/// (`settings_types::schema::AGENT_NEVER_SETTABLE`). The derive cannot read that list itself
+/// (`settings-types` depends on this crate), so the check is a `const` evaluated in the
 /// consumer's build: a violation is a compile error naming the key.
 fn never_settable_guard(path: &str) -> TokenStream {
     let message = format!(
         "settings key `{path}` is under a never-agent-settable prefix \
-         (ui_settings::schema::AGENT_NEVER_SETTABLE): remove `agent_settable`"
+         (settings_types::schema::AGENT_NEVER_SETTABLE): remove `agent_settable`"
     );
     quote! {
         const _: () = ::core::assert!(
-            !::ui_settings::schema::is_never_settable(#path),
+            !::settings_types::schema::is_never_settable(#path),
             #message
         );
     }
@@ -176,23 +176,23 @@ fn kind_expr(shape: Shape, ty: &syn::Type, unit: Option<&str>) -> TokenStream {
             } else {
                 quote! { ::std::option::Option::None }
             };
-            quote! { ::ui_settings::schema::KeyKind::Bounded { min: #min, max: #max, unit: #unit } }
+            quote! { ::settings_types::schema::KeyKind::Bounded { min: #min, max: #max, unit: #unit } }
         }
-        Shape::Toggle => quote! { ::ui_settings::schema::KeyKind::Toggle },
-        Shape::Text => quote! { ::ui_settings::schema::KeyKind::Text },
+        Shape::Toggle => quote! { ::settings_types::schema::KeyKind::Toggle },
+        Shape::Text => quote! { ::settings_types::schema::KeyKind::Text },
         Shape::Provided { capability } => quote! {
-            ::ui_settings::schema::KeyKind::Provided { capability: #capability.to_owned() }
+            ::settings_types::schema::KeyKind::Provided { capability: #capability.to_owned() }
         },
-        Shape::Colour => quote! { ::ui_settings::schema::KeyKind::Colour },
+        Shape::Colour => quote! { ::settings_types::schema::KeyKind::Colour },
         Shape::TextList => quote! {
-            ::ui_settings::schema::KeyKind::List(::std::boxed::Box::new(
-                ::ui_settings::schema::KeyKind::Text
+            ::settings_types::schema::KeyKind::List(::std::boxed::Box::new(
+                ::settings_types::schema::KeyKind::Text
             ))
         },
         Shape::List(inner) => {
-            quote! { <#inner as ::ui_settings::schema::ListElement>::list_kind() }
+            quote! { <#inner as ::settings_types::schema::ListElement>::list_kind() }
         }
-        Shape::EnumType => quote! { ::ui_settings::schema::kind_of::<#ty>() },
+        Shape::EnumType => quote! { ::settings_types::schema::kind_of::<#ty>() },
     }
 }
 
@@ -219,7 +219,7 @@ mod tests {
         const CASES: &[(&str, &str)] = &[
             ("u8", "size"),
             ("Px", "gap_px"),
-            ("ui_settings::Ms", "delay_ms"),
+            ("settings_types::Ms", "delay_ms"),
         ];
         for (ty, field) in CASES {
             let source = format!("{HEAD} struct S {{ #[settings(label = \"L\")] {field}: {ty} }}");
