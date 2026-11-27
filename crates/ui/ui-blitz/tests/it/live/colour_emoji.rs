@@ -55,7 +55,6 @@ fn coloured(harness: &Harness, shot: &image::RgbaImage, selector: &str) -> u32 {
 }
 
 #[test]
-#[ignore = "needs Noto-COLRv1.ttf installed on the machine"]
 fn colrv1_emoji_paint_in_colour_on_vello_cpu() {
     assert!(
         ui_blitz::colrv1_emoji_file().is_some(),

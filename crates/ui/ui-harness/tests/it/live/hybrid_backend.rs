@@ -1,9 +1,9 @@
 //! The harness's `vello_gpu` backend: the same document painted on the GPU reads
 //! back as `vello_cpu` paints it, and the on-demand benchmark times a 300-cell `COLRv1` emoji grid
-//! scrolling for 180 frames on both backends (FINDINGS "Hybrid harness backend"). Every GPU case
-//! is `#[ignore]`d, and fails, saying so, where no adapter opens.
+//! scrolling for 180 frames on both backends (FINDINGS "Hybrid harness backend"). Every case here
+//! is in the `live` module, and fails, saying so, where no adapter opens; the benchmark is ignored.
 //!
-//! `cargo test -p ui-blitz --release --test it hybrid_backend -- --ignored --nocapture`
+//! `cargo nextest run -p ui-harness --release -E 'test(live::hybrid_backend)' --run-ignored only --no-capture`
 
 use dioxus::prelude::*;
 use std::time::{Duration, Instant};
@@ -36,7 +36,6 @@ fn hybrid(app: fn() -> Element, viewport: Viewport, pref: AdapterPref) -> Harnes
 }
 
 #[test]
-#[ignore = "needs a GPU adapter (real hardware): run with --ignored on a machine with one"]
 fn hybrid_pictures_read_back_as_vello_cpu_paints_them() {
     let mut gpu = hybrid(swatches, SMALL, AdapterPref::Auto);
     let mut cpu = Harness::new(swatches, SMALL);
@@ -60,7 +59,6 @@ fn hybrid_pictures_read_back_as_vello_cpu_paints_them() {
 }
 
 #[test]
-#[ignore = "needs a GPU adapter (real hardware): run with --ignored on a machine with one"]
 fn a_hybrid_frame_times_the_gpu_finishing_it() {
     let mut gpu = hybrid(swatches, SMALL, AdapterPref::Auto);
     let time = gpu.paint_timed().expect("paints");
@@ -179,7 +177,7 @@ fn scroll(label: &str, mut harness: Harness) {
 }
 
 #[test]
-#[ignore = "a benchmark: run with --ignored --nocapture, in release"]
+#[ignore = "benchmark"]
 fn emoji_grid_scrolls_on_both_backends() {
     assert!(
         ui_blitz::colrv1_emoji_file().is_some(),

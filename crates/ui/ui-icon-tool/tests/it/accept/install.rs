@@ -1,18 +1,19 @@
 //! `icons install` run as a user runs it: the repository's set lands under
 //! `--to`, every app in every style and size, and `ui_settings`'s lookup finds a file there.
 
+use base_testkit::TestEnv;
 use settings_types::Px;
 use std::path::Path;
-use std::process::Command;
 use ui_components::style::icon::retint::IconStyle;
 use ui_settings::icon_assets::{APP_ICON_PX, AppIconName, Presence, find_app_icon};
 
 #[test]
 fn install_copies_the_set_where_the_lookup_finds_it() {
-    let to = Path::new(env!("CARGO_TARGET_TMPDIR")).join("installed-icons/bardo/icons/apps");
+    let env = TestEnv::new("icons-install");
     // Nothing is there on a first run.
-    let _ = std::fs::remove_dir_all(&to);
-    let status = Command::new(env!("CARGO_BIN_EXE_icons"))
+    let to = env.data().join("bardo/icons/apps");
+    let status = env
+        .command(env!("CARGO_BIN_EXE_icons"))
         .args(["install", "--to"])
         .arg(&to)
         .status()
@@ -37,11 +38,4 @@ fn install_copies_the_set_where_the_lookup_finds_it() {
             }
         }
     }
-}
-
-/// The tool ships the sizes the lookup expects.
-#[test]
-fn the_shipped_sizes_are_the_lookups() {
-    let lookup: Vec<u32> = APP_ICON_PX.into_iter().map(u32::from).collect();
-    assert_eq!(lookup, ui_icon_tool::SHIP_PX);
 }

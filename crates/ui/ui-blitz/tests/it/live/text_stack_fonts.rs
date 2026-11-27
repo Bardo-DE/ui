@@ -107,7 +107,6 @@ fn require_fonts() {
 }
 
 #[test]
-#[ignore = "depends on the machine's fonts: needs Noto-COLRv1.ttf and Noto Color Emoji installed, and no system-wide Inter"]
 fn the_emoji_face_maps_the_space_and_the_digits() {
     require_fonts();
     for c in [' ', '0', '1', '2', '9', '#', '*'] {
@@ -119,7 +118,6 @@ fn the_emoji_face_maps_the_space_and_the_digits() {
 }
 
 #[test]
-#[ignore = "depends on the machine's fonts: needs Noto-COLRv1.ttf and Noto Color Emoji installed, and no system-wide Inter"]
 fn inter_is_not_a_family_in_shell_hosts_font_context() {
     require_fonts();
     let mut shell = shell_host_fonts();
@@ -137,7 +135,6 @@ fn inter_is_not_a_family_in_shell_hosts_font_context() {
 /// Under the UI kit's context the stack is Inter's to the pixel; under layer-shell-host's it is wider than
 /// system-ui alone by the emoji face's advances, which is bardo-shell's "m 9 -extra- 1 .pdf".
 #[test]
-#[ignore = "depends on the machine's fonts: needs Noto-COLRv1.ttf and Noto Color Emoji installed, and no system-wide Inter"]
 fn the_stack_is_inter_under_bardo_and_takes_the_emoji_faces_digits_under_shell_host() {
     require_fonts();
     for text in TEXTS {
@@ -166,7 +163,6 @@ fn the_stack_is_inter_under_bardo_and_takes_the_emoji_faces_digits_under_shell_h
 /// The emoji of `"Inter",system-ui,sans-serif,"Noto Color Emoji"` lay out as system-ui's, not as
 /// the colour face's.
 #[test]
-#[ignore = "depends on the machine's fonts: needs Noto-COLRv1.ttf and Noto Color Emoji installed, and no system-wide Inter"]
 fn an_emoji_face_after_system_ui_is_never_reached_under_shell_host() {
     require_fonts();
     let colour = width(shell_host_fonts(), "\"Noto Color Emoji\"", EMOJI);
@@ -187,7 +183,6 @@ fn an_emoji_face_after_system_ui_is_never_reached_under_shell_host() {
 /// out as the colour face's (a ZWJ family and a flag shape to single glyphs) and ordinary text
 /// is still Inter's.
 #[test]
-#[ignore = "depends on the machine's fonts: needs Noto-COLRv1.ttf and Noto Color Emoji installed, and no system-wide Inter"]
 fn bardo_s_context_reaches_the_colour_face_through_system_ui() {
     require_fonts();
     let colour = width(ui_blitz::font_context(), "\"Noto Color Emoji\"", EMOJI);
