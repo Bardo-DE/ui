@@ -9,7 +9,7 @@
 //! lets [`super::stylesheet`] and [`super::markup`] find rule bodies and declaration values by
 //! walking the list once, tracking brace depth, rather than by re-parsing.
 
-use cssparser::{Parser, ParserInput, Token};
+use cssparser::{Parser, Token};
 
 /// One CSS token with where it starts.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,8 +25,7 @@ pub struct Located {
 /// Every token in `css`, in order.
 #[must_use]
 pub fn tokens(css: &str) -> Vec<Located> {
-    let mut input = ParserInput::new(css);
-    let mut parser = Parser::new(&mut input);
+    let mut parser = Parser::new(css);
     let mut out = Vec::new();
     collect(&mut parser, &mut out);
     out

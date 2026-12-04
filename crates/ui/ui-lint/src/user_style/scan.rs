@@ -3,12 +3,11 @@
 //! cannot say).
 
 use super::note::{ParseFault, UserStyleNote, UserStyleNoteKind};
-use cssparser::{ParseError, Parser, ParserInput, Token};
+use cssparser::{ParseError, Parser, Token};
 
 /// Every fault in `css`, in source order.
 pub(super) fn faults(css: &str) -> Vec<UserStyleNote> {
-    let mut input = ParserInput::new(css);
-    let mut parser = Parser::new(&mut input);
+    let mut parser = Parser::new(css);
     let mut out = Vec::new();
     level(&mut parser, &mut out);
     out
