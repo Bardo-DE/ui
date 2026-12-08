@@ -133,9 +133,6 @@ mod tests {
             exposure: Exposure::Basic,
             labels: crate::schema::WordLabels::default(),
             agent: crate::schema::AgentSetting::default(),
-            unavailable: std::collections::BTreeMap::default(),
-            groups: std::collections::BTreeMap::default(),
-            places: std::collections::BTreeMap::default(),
             note: None,
             control: control.map(|name| ControlName(name.to_owned())),
         }

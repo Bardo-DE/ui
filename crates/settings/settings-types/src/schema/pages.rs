@@ -15,7 +15,7 @@ pub enum PageStatus {
     /// The page is in the table: built in, or declared by a schema.
     Declared,
     /// Nothing declares the page. The key is kept; Settings shows it under a page named after the
-    /// id, as it shows a third-party program's.
+    /// id.
     Unknown,
 }
 
@@ -157,8 +157,6 @@ mod tests {
             ("app:wifi", Some("wifi")),
             ("Software Update", Some("software-update")),
             ("app:Software Update", Some("software-update")),
-            ("Assistant Model", Some("assistant-model")),
-            ("assistant_model", Some("assistant-model")),
             ("nowhere", None),
             ("", None),
         ];
@@ -188,22 +186,17 @@ mod tests {
     #[test]
     fn a_hidden_page_resolves_but_the_sidebar_does_not_list_it() {
         let table = PageTable::built_in();
-        let setup = PageId::new("assistant-model-setup");
+        let setup = PageId::new("accounts-setup");
         assert_eq!(
             table.get(&setup).map(|page| page.listing),
             Some(Listing::Hidden)
         );
-        assert_eq!(table.resolve("assistant-model-setup"), Some(setup.clone()));
+        assert_eq!(table.resolve("accounts-setup"), Some(setup.clone()));
         assert_eq!(
-            table.status(&Page::declared("assistant-model-setup")),
+            table.status(&Page::declared("accounts-setup")),
             PageStatus::Declared
         );
         assert!(table.sidebar().all(|page| page.id != setup));
-        assert!(
-            table
-                .sidebar()
-                .any(|page| page.id.as_str() == "assistant-model")
-        );
         assert_eq!(
             table.resolve("accounts_setup"),
             Some(PageId::new("accounts-setup"))
@@ -212,6 +205,6 @@ mod tests {
             table.title_of(&Page::declared("accounts-setup")).0,
             "Sign in to Your Accounts"
         );
-        assert_eq!(table.sidebar().count() + 2, table.pages().len());
+        assert_eq!(table.sidebar().count() + 1, table.pages().len());
     }
 }

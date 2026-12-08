@@ -1,8 +1,6 @@
 //! One settings key, as the derive emits it and the Settings app renders it
 //! (design/22-SETTINGS.md section 9.1).
 
-use std::collections::BTreeMap;
-
 use super::KeyPath;
 use serde::{Deserialize, Serialize};
 
@@ -10,9 +8,8 @@ use super::column::Column;
 use super::control::ControlName;
 use super::live_action::LiveAction;
 use super::page::Page;
-use super::place::ChoicePlace;
 
-/// What a picker calls the key.
+/// What the Settings app calls the key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Label(pub String);
@@ -22,7 +19,7 @@ pub struct Label(pub String);
 #[serde(transparent)]
 pub struct Help(pub String);
 
-/// A short line a picker shows inline under the key, separate from [`Help`] (which stays behind
+/// A short line shown inline under the key, separate from [`Help`] (which stays behind
 /// the info button): the value of [`KeySpec::note`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -38,7 +35,7 @@ pub struct SliderEnds {
     pub high: Label,
 }
 
-/// What a picker calls each word of an enum key, by the stored word: `workspace_prev` is
+/// What the Settings app calls each word of an enum key, by the stored word: `workspace_prev` is
 /// "Previous workspace". Optional: a word without an entry is shown as its own words.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -57,41 +54,6 @@ impl WordLabels {
     }
 }
 
-/// One word of an enum key, as stored (`"gpt-5"`): the key of [`KeySpec::unavailable`].
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct ChoiceWord(pub String);
-
-/// Why a choice cannot be picked right now, in words a person reads under the greyed choice:
-/// "Add an account to use".
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct UnavailableReason(pub String);
-
-/// A `Set` or validation named a choice the key lists as unavailable. Carries the reason so the
-/// caller can show it.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{} is not available for {}: {}", .choice.0, .key.0, .reason.0)]
-pub struct ChoiceUnavailableError {
-    pub key: KeyPath,
-    pub choice: ChoiceWord,
-    pub reason: UnavailableReason,
-}
-
-/// The display name of a group of choices in a menu ("Anthropic", "On this computer"): the value
-/// of [`KeySpec::groups`].
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct ChoiceGroup(pub String);
-
-/// A choice group's choices in order, as [`KeySpec::grouped_choices`] yields them. `group` is
-/// `None` for the ungrouped choices at the top.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupedChoices<'a> {
-    pub group: Option<&'a ChoiceGroup>,
-    pub choices: Vec<&'a str>,
-}
-
 /// A key's group within its page, e.g. dock's "Magnification" section.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -108,7 +70,7 @@ pub enum Exposure {
     Advanced,
 }
 
-/// Whether an agent (the companion, through bardo-settings's intents) may set a key.
+/// Whether an agent (through bardo-settings's intents) may set a key.
 ///
 /// Two states, not a `bool`, so a call site names the choice. A key is hands-off unless its program
 /// marks it, so a schema written before the mark existed keeps every key hands-off.
@@ -207,22 +169,7 @@ pub struct KeySpec {
     /// and from every hands-off key, so both read as [`AgentSetting::HandsOff`].
     #[serde(default, skip_serializing_if = "AgentSetting::is_hands_off")]
     pub agent: AgentSetting,
-    /// Choices of this key that cannot be picked right now, each with the reason to show under
-    /// it. Wire form: `"unavailable": {"<word>": "<reason>"}` (a TOML table in a file schema),
-    /// absent when empty, so a reader or writer that predates the field is unaffected.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub unavailable: BTreeMap<ChoiceWord, UnavailableReason>,
-    /// Display group of each grouped choice of a menu key: `"groups": {"<word>": "<group>"}`
-    /// (a TOML table in a file schema), absent when empty. Group order is the order of each
-    /// group's first appearance in the key's choices, so there is no order field.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub groups: BTreeMap<ChoiceWord, ChoiceGroup>,
-    /// Where each choice's model runs: `"places": {"<word>": {"kind": "cloud", "company":
-    /// "Anthropic"}}` (a TOML table in a file schema), absent when empty. A picker draws a mark
-    /// per place; a choice without an entry has none.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub places: BTreeMap<ChoiceWord, ChoicePlace>,
-    /// A short line a picker shows inline under the key, apart from `help`, which stays behind
+    /// A short line shown inline under the key, apart from `help`, which stays behind
     /// the info button. Absent when `None`, so older schemas parse and write unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<Note>,
@@ -240,37 +187,6 @@ pub struct KeySpec {
 }
 
 impl KeySpec {
-    /// The key's choices as sections: the ungrouped ones first (`group: None`, omitted when
-    /// empty), then each group in order of first appearance in the choices, each with its
-    /// choices in their order. Empty for a key that is not a menu or segmented key.
-    #[must_use]
-    pub fn grouped_choices(&self) -> Vec<GroupedChoices<'_>> {
-        let words: &[String] = match &self.kind {
-            KeyKind::Menu { variants } | KeyKind::Segmented { variants } => variants,
-            _ => return Vec::new(),
-        };
-        let group_of = |word: &String| self.groups.get(&ChoiceWord(word.clone()));
-        let mut sections = vec![GroupedChoices {
-            group: None,
-            choices: Vec::new(),
-        }];
-        for word in words {
-            let group = group_of(word);
-            let at = if let Some(at) = sections.iter().position(|section| section.group == group) {
-                at
-            } else {
-                sections.push(GroupedChoices {
-                    group,
-                    choices: Vec::new(),
-                });
-                sections.len() - 1
-            };
-            sections[at].choices.push(word);
-        }
-        sections.retain(|section| !section.choices.is_empty());
-        sections
-    }
-
     /// This key with its choices filled in, for a key of kind [`KeyKind::Provided`]: the kind
     /// becomes a [`KeyKind::Menu`] of `words` (the first is the one a person sees first, the
     /// built-in `standard`) and `labels` names them. The stored value is unchanged. Any other
@@ -284,35 +200,6 @@ impl KeySpec {
                 ..self.clone()
             },
             _ => self.clone(),
-        }
-    }
-
-    /// Where the model behind `word` runs, if the schema says.
-    #[must_use]
-    pub fn place_of(&self, word: &str) -> Option<&ChoicePlace> {
-        self.places.get(&ChoiceWord(word.to_owned()))
-    }
-
-    /// The reason `value` cannot be picked, if it is a string naming an unavailable choice.
-    #[must_use]
-    pub fn unavailable_reason(&self, value: &toml::Value) -> Option<&UnavailableReason> {
-        let word = value.as_str()?;
-        self.unavailable.get(&ChoiceWord(word.to_owned()))
-    }
-
-    /// Refuses `value` when it names an unavailable choice, with the reason.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`ChoiceUnavailableError`], with the reason, when `value` names an unavailable choice.
-    pub fn check_available(&self, value: &toml::Value) -> Result<(), ChoiceUnavailableError> {
-        match (self.unavailable_reason(value), value.as_str()) {
-            (Some(reason), Some(word)) => Err(ChoiceUnavailableError {
-                key: self.path.clone(),
-                choice: ChoiceWord(word.to_owned()),
-                reason: reason.clone(),
-            }),
-            _ => Ok(()),
         }
     }
 }

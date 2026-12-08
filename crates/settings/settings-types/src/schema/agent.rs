@@ -27,8 +27,7 @@ pub const AGENT_SETTABLE_PROPOSED: &[&str] = &[
 
 /// Key-path prefixes no schema may mark agent-settable.
 ///
-/// They are the companion's own limits, the memory and computer-use switches, model and spend
-/// choices, anything that locks or signs in, and the privacy, network and security switches (what
+/// They cover anything that locks or signs in, and the privacy, network and security switches (what
 /// is shared, what is reachable, what is checked). A key under one of these is hands-off however it
 /// is annotated: [`Schema::from_toml`] rejects a schema that marks one settable, and
 /// `#[derive(SettingsSchema)]` fails to compile for a field that does (both through
@@ -36,11 +35,6 @@ pub const AGENT_SETTABLE_PROPOSED: &[&str] = &[
 ///
 /// [`Schema::from_toml`]: super::Schema::from_toml
 pub const AGENT_NEVER_SETTABLE: &[&str] = &[
-    "agent.",
-    "ai.",
-    "computer_use.",
-    "memory.",
-    "companion.",
     "session.",
     "idle.",
     "accounts.",
@@ -59,7 +53,7 @@ pub const AGENT_NEVER_SETTABLE: &[&str] = &[
 /// use settings_types::SettingsSchema;
 /// use settings_types::schema::Page;
 /// #[derive(Default, serde::Serialize, SettingsSchema)]
-/// #[settings(file = "p/s.toml", domain = "computer_use", page = Page::Dock)]
+/// #[settings(file = "p/s.toml", domain = "accounts", page = Page::Dock)]
 /// struct S {
 ///     #[settings(label = "L", agent_settable)]
 ///     enabled: String,
@@ -125,11 +119,6 @@ mod tests {
     #[test]
     fn a_key_under_a_never_prefix_is_never_settable() {
         const CASES: &[(&str, bool)] = &[
-            ("computer_use.enabled", true),
-            ("agent.budget", true),
-            ("ai.model", true),
-            ("memory.on", true),
-            ("companion.mood", true),
             ("session.lock_grace_s", true),
             ("idle.dim_after_s", true),
             ("accounts.signed_in", true),
@@ -141,7 +130,7 @@ mod tests {
             ("securityx.level", false),
             ("appearance.theme", false),
             ("cuarto.x", false),
-            ("computer_use", false),
+            ("accounts", false),
             ("", false),
         ];
         for (path, want) in CASES {

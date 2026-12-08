@@ -22,7 +22,6 @@ mod page;
 mod page_decl;
 mod page_id;
 mod pages;
-mod place;
 mod program;
 mod provided;
 mod traits;
@@ -39,8 +38,7 @@ pub use deep_link::{deep_link, deep_link_path};
 pub use doc_table::{DocTableError, key_table, regenerate};
 pub use footnote::{Footnote, FootnoteText};
 pub use key::{
-    AgentSetting, ChoiceGroup, ChoiceUnavailableError, ChoiceWord, Exposure, GroupedChoices, Help,
-    KeyKind, KeySpec, Label, Note, Section, SliderEnds, UnavailableReason, WordLabels,
+    AgentSetting, Exposure, Help, KeyKind, KeySpec, Label, Note, Section, SliderEnds, WordLabels,
     kind_from_variants,
 };
 pub use key_path::KeyPath;
@@ -49,7 +47,6 @@ pub use page::Page;
 pub use page_decl::{Listing, PageDecl, PageOrder, PageSymbol, PageTitle};
 pub use page_id::PageId;
 pub use pages::{PageStatus, PageTable};
-pub use place::{ChoicePlace, CompanyName, EngineName, HostName};
 pub use program::{AppId, FilePath, ForeignTables, Schema};
 pub use provided::{Provided, STANDARD};
 pub use traits::{ListElement, SettingsRow, SettingsSchema, choice_of, kind_of, to_value};

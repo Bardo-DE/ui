@@ -25,7 +25,7 @@ pub struct FilePath(pub String);
 /// The top-level tables of a program's settings file that the program owns but that are not
 /// settings.
 ///
-/// Examples are an engine list and a probe table: the Settings app and bardo-settings's unknown-key
+/// Examples are a list of extras and a probe table: the Settings app and bardo-settings's unknown-key
 /// check leave every key under them alone (design/22-SETTINGS.md section 9.2). Empty for most
 /// files, and then not written.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,7 +33,7 @@ pub struct FilePath(pub String);
 pub struct ForeignTables(pub Vec<String>);
 
 impl ForeignTables {
-    /// Whether `path` (a dotted key path: `engines.local.cmd`) sits under one of these tables.
+    /// Whether `path` (a dotted key path: `extras.local.cmd`) sits under one of these tables.
     #[must_use]
     pub fn holds(&self, path: &str) -> bool {
         let first = path.split('.').next().unwrap_or(path);
@@ -51,7 +51,7 @@ pub struct Schema {
     pub app: AppId,
     pub file: FilePath,
     pub version: u16,
-    /// `foreign = ["engines", "probe"]`: the file's tables that are the program's own data,
+    /// `foreign = ["extras", "probe"]`: the file's tables that are the program's own data,
     /// not settings. Absent in the TOML means none.
     #[serde(default, skip_serializing_if = "ForeignTables::is_empty")]
     pub foreign: ForeignTables,
@@ -82,7 +82,7 @@ impl Schema {
     /// The schema `text` holds, or why it does not parse. A key under an
     /// [`AGENT_NEVER_SETTABLE`](super::AGENT_NEVER_SETTABLE) prefix that is marked
     /// `agent = "settable"` is an error, so a schema file any program installs cannot make
-    /// the companion's own limits, computer use or a lock agent-settable.
+    /// a lock or a sign-in agent-settable.
     ///
     /// # Errors
     ///
@@ -125,9 +125,6 @@ mod tests {
                 exposure: Exposure::Basic,
                 labels: crate::schema::WordLabels::default(),
                 agent: crate::schema::AgentSetting::default(),
-                unavailable: std::collections::BTreeMap::default(),
-                groups: std::collections::BTreeMap::default(),
-                places: std::collections::BTreeMap::default(),
                 note: None,
                 control: None,
             }],
@@ -137,11 +134,6 @@ mod tests {
     #[test]
     fn a_never_settable_key_marked_settable_is_rejected() {
         const NEVER: &[&str] = &[
-            "agent.budget",
-            "ai.model",
-            "computer_use.enabled",
-            "memory.on",
-            "companion.mood",
             "session.lock_grace_s",
             "idle.dim_after_s",
             "accounts.signed_in",
@@ -171,16 +163,16 @@ mod foreign_tests {
 
     #[test]
     fn foreign_tables_round_trip_and_are_left_out_when_empty() {
-        let text = "app = \"inferd\"\nfile = \"inferd/inferd.toml\"\nversion = 1\nforeign = [\"engines\", \"probe\"]\nkey = []\n";
+        let text = "app = \"bardo\"\nfile = \"bardo/bardo.toml\"\nversion = 1\nforeign = [\"extras\", \"probe\"]\nkey = []\n";
         let schema = Schema::from_toml(text).expect("parses");
         assert_eq!(
             schema.foreign,
-            ForeignTables(vec!["engines".to_owned(), "probe".to_owned()])
+            ForeignTables(vec!["extras".to_owned(), "probe".to_owned()])
         );
         assert!(
             schema
                 .to_toml()
-                .contains("foreign = [\"engines\", \"probe\"]")
+                .contains("foreign = [\"extras\", \"probe\"]")
         );
         let plain = Schema {
             foreign: ForeignTables::default(),
@@ -191,12 +183,12 @@ mod foreign_tests {
 
     #[test]
     fn a_path_is_held_by_its_first_segment_only() {
-        let foreign = ForeignTables(vec!["engines".to_owned()]);
+        let foreign = ForeignTables(vec!["extras".to_owned()]);
         let cases = [
-            ("engines", true),
-            ("engines.local.cmd", true),
-            ("engine.local", false),
-            ("probe.engines", false),
+            ("extras", true),
+            ("extras.local.cmd", true),
+            ("extra.local", false),
+            ("probe.extras", false),
         ];
         for (path, held) in cases {
             assert_eq!(foreign.holds(path), held, "{path}");

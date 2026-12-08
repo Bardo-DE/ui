@@ -33,9 +33,6 @@ fn key(path: &str, label: &str, section: &str, kind: KeyKind, default: &str) -> 
         exposure: Exposure::Basic,
         labels: WordLabels::default(),
         agent: AgentSetting::HandsOff,
-        unavailable: BTreeMap::default(),
-        groups: BTreeMap::default(),
-        places: BTreeMap::default(),
         note: None,
         control: None,
     }

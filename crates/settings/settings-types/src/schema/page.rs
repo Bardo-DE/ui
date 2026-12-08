@@ -8,8 +8,8 @@
 use super::PageId;
 use serde::{Deserialize, Serialize};
 
-/// The Settings app's old fixed page list, plus one page per other id: a third-party program's
-/// page, or a page a schema declares (`Page::declared("wallpaper")`).
+/// The Settings app's old fixed page list, plus one page per other id: a page a schema declares
+/// (`Page::declared("wallpaper")`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
     tag = "kind",
@@ -31,15 +31,8 @@ pub enum Page {
     /// bardo-shell's idle service (design/22-SETTINGS.md section 3.24 `idle.*`, section 3.19
     /// `session.lock_grace_s`).
     Power,
-    Apps,
-    /// The companion, its models, memory and computer use (design/22-SETTINGS.md sections 3.26 to
-    /// 3.30 `ai.*`, `agent.*`, `memory.*`, `computer_use.*`, `companion.*`).
-    Intelligence,
-    /// The file viewer's timings, steps, history, export defaults and decoder limits
-    /// (design/22-SETTINGS.md section 3.31 `viewer.*`).
-    Viewer,
-    /// Any other page, named by its id: a third-party program's app id, a declared page such as
-    /// `wallpaper`, or one this build has never heard of.
+    /// Any other page, named by its id: a declared page such as `wallpaper`, or one this build
+    /// has never heard of.
     App(String),
 }
 
@@ -66,9 +59,9 @@ impl From<PageWire> for Page {
 }
 
 impl Page {
-    /// The twelve fixed pages, in the order Settings listed them.
+    /// The nine fixed pages, in the order Settings listed them.
     #[must_use]
-    pub fn fixed() -> [Page; 12] {
+    pub fn fixed() -> [Page; 9] {
         [
             Page::Appearance,
             Page::Dock,
@@ -79,9 +72,6 @@ impl Page {
             Page::Accounts,
             Page::Privacy,
             Page::Power,
-            Page::Apps,
-            Page::Intelligence,
-            Page::Viewer,
         ]
     }
 
@@ -109,9 +99,6 @@ impl Page {
             Page::Accounts => "accounts".to_owned(),
             Page::Privacy => "privacy".to_owned(),
             Page::Power => "power".to_owned(),
-            Page::Apps => "apps".to_owned(),
-            Page::Intelligence => "intelligence".to_owned(),
-            Page::Viewer => "viewer".to_owned(),
             Page::App(id) => id.clone(),
         })
     }
@@ -130,9 +117,6 @@ impl Page {
             Page::Accounts => "Accounts",
             Page::Privacy => "Privacy & Security",
             Page::Power => "Power",
-            Page::Apps => "Apps",
-            Page::Intelligence => "Intelligence",
-            Page::Viewer => "Viewer",
             Page::App(id) => id,
         }
     }
@@ -169,14 +153,6 @@ mod tests {
             (Page::Accounts, "Accounts", "accounts", "accounts"),
             (Page::Privacy, "Privacy & Security", "privacy", "privacy"),
             (Page::Power, "Power", "power", "power"),
-            (Page::Apps, "Apps", "apps", "apps"),
-            (
-                Page::Intelligence,
-                "Intelligence",
-                "intelligence",
-                "intelligence",
-            ),
-            (Page::Viewer, "Viewer", "viewer", "viewer"),
         ];
         for (page, label, kind, id) in CASES {
             assert_eq!(page.label(), *label, "{page:?}");
@@ -198,7 +174,7 @@ mod tests {
     fn any_other_page_is_named_by_its_id_and_never_refused() {
         let cases: [(&str, &str, Page); 4] = [
             (
-                "a third-party page",
+                "a page of a program this build never heard of",
                 r#"{"kind":"app","v":"com.example.App"}"#,
                 Page::App("com.example.App".to_owned()),
             ),

@@ -107,9 +107,6 @@ pub(crate) fn expand(input: &syn::DeriveInput, data: &syn::DataStruct) -> syn::R
                 exposure: #exposure,
                 labels: ::std::default::Default::default(),
                 agent: #agent_setting,
-                unavailable: ::std::default::Default::default(),
-                groups: ::std::default::Default::default(),
-                places: ::std::default::Default::default(),
                 note: #note,
                 control: #control,
                 ends: #ends,
@@ -278,8 +275,8 @@ mod tests {
     #[test]
     fn agent_settable_emits_a_compile_time_never_settable_guard() {
         const CASES: &[(&str, &str)] = &[
-            ("computer_use", "computer_use.f"),
-            ("agent", "agent.f"),
+            ("accounts", "accounts.f"),
+            ("session", "session.f"),
             ("d", "d.f"),
         ];
         for (domain, path) in CASES {

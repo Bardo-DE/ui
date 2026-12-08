@@ -99,41 +99,6 @@ symbol = "power"
 order = 110
 
 [[page]]
-id = "apps"
-title = "Apps"
-symbol = "grid"
-order = 150
-
-[[page]]
-id = "intelligence"
-title = "Intelligence"
-symbol = "sparkles"
-order = 50
-
-[[page]]
-id = "viewer"
-title = "Viewer"
-symbol = "image"
-order = 160
-
-[[page]]
-id = "assistant-model"
-title = "Assistant Model"
-symbol = "sparkles"
-order = 55
-aliases = ["assistant_model", "Assistant Model"]
-
-# First-run step of the model picker (bardo-settings) and the step bardo-shell opens after first login: reachable
-# by id, never a sidebar row.
-[[page]]
-id = "assistant-model-setup"
-title = "Assistant Model Setup"
-symbol = "sparkles"
-order = 56
-listing = "hidden"
-aliases = ["assistant_model_setup"]
-
-[[page]]
 id = "software-update"
 title = "Software Update"
 symbol = "download"
