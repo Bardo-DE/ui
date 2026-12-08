@@ -3,7 +3,7 @@
 use super::model::{ConfirmChoice, ConfirmView};
 use dioxus::prelude::*;
 
-/// The card the trusted surface draws: who asks, what it will do, the arguments, and Allow and
+/// The card the confirmation sheet draws: who asks, what it will do, the arguments, and Allow and
 /// Deny. `on_answer` hears the person's choice, never before the card is armed.
 #[component]
 pub fn ConfirmCard(view: ConfirmView, on_answer: EventHandler<ConfirmChoice>) -> Element {
