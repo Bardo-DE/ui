@@ -7,7 +7,7 @@ use crate::vocab::Shortcut;
 /// action, or it is interface only and says why.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum CommandFace {
-    /// The command runs this action of the app's intents manifest, so a terminal or the companion
+    /// The command runs this action of the app's intents manifest, so a terminal or an outside agent
     /// can run it too.
     Action(ActionName),
     /// The command only moves the interface (window chrome, scrolling, a panel's focus).

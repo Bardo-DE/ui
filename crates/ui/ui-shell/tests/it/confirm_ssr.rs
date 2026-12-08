@@ -3,11 +3,10 @@
 
 use dioxus::prelude::*;
 use ui_components::assembly::ds::Inject;
-use ui_components::components::companion::mark::AppMark;
 use ui_components::prelude::*;
 use ui_core::vocab::EffectMark;
 use ui_lint::{LintConfig, markup};
-use ui_shell::confirm::model::{ConfirmView, GestureMark, TaintLine};
+use ui_shell::confirm::model::{AppMark, ConfirmView, GestureMark, TaintLine};
 use ui_shell::confirm::view::ConfirmCard;
 
 fn mark(name: &str) -> AppMark {

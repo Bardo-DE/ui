@@ -122,7 +122,7 @@ freedesktop-icons = "0.4"
 nucleo-matcher = "0.3.1"
 fend-core = "1.5.8"
 clap = { version = "4", features = ["derive"] }
-# ---- Companion / agent stack (agent-spec section 1.4) ----
+# ---- Agent edge ----
 # Policy point: cedar-policy's lalrpop tree passes `cargo deny check licenses` (spike S-Cedar).
 cedar-policy = "4.13"
 # bardo-actions-mcp: pin the minor.

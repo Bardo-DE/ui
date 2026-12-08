@@ -265,7 +265,7 @@ holding exactly a set of modifier keys and one `CornerDo`: `Desktop(CornerAction
 | `Workspaces` | the workspace overview |
 | `AppWindows` | the overview of the focused app's windows |
 | `DisplaySleep` | put the displays to sleep |
-| `Assistant` | summon the companion |
+| `Assistant` | open the assistant panel |
 
 Other bindings: `AppAction` calls an action an app declares in its intents manifest that needs no
 parameters; `Open` opens an app (desktop id), a file or folder (`~` allowed) or a web address;

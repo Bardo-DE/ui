@@ -28,17 +28,17 @@ more: the extras are additive, never a different program.
 | Piece | Portable core (everywhere) | Desktop extra (our DE only) |
 | --- | --- | --- |
 | Bardo | components, tokens, motion, ui-blitz windows, scrolling, ui-helpers (PackageKit is Linux; elsewhere `Unsupported`) | `ui-desktop` capability probe; appearance broadcast; compositor blur/materials; Space tint |
-| mailo | mail, contacts, rules, keys, settings window; its own sign-in | system accounts and consent (accountd); intents for the companion; memory shared across apps |
+| mailo | mail, contacts, rules, keys, settings window; its own sign-in | system accounts and consent (accountd); intents for outside agents |
 | anyview | viewing, thumbnails, plugins with the helper installer | Quick Look peek from the shell; intents; share sheet |
 | The accounts service | accounts engine and providers, hosted in-process or as a service locator agent | accountd as the session's one account store; system consent sheet; syncd |
 | The memory service | memory files, event log, search, sealing, in-process `Memory` | memoryd: one memory for every app, file watching, consolidation on a timer |
-| The actions service | an in-app agent: router, policy point, reviewer, agent loop, skills over the app's own intents, confirm sheet drawn in-app | companiond and actiond: one companion across all apps; `bardo do`; computer use (computer use); voiced; readerd quarantine |
+| The actions service | the router, policy point and confirm sheet drawn in-app, over the app's own intents | actiond: `bardo do` and MCP for outside agents; the assistant panel over ACP |
 | desktop only | | the shell, layer-shell-host, the compositor, the Settings app, the key remap daemon, the mouse gestures daemon |
 
 ## 3. In code
 
 - **Probe:** `ui_desktop::Desktop` (UI kit crate `ui-desktop`): `Desktop::probe()` answers per
-  capability (`Capability::{Intents, Accounts, Memory, Companion, Appearance, Materials, Peek,
+  capability (`Capability::{Intents, Accounts, Appearance, Materials, Peek,
   Share, Helpers}` → `Presence::{Here, Absent}`), cached and refreshed on the bus's
   NameOwnerChanged. `use_desktop()` gives components the answer as a signal. Off Linux, or
   without the feature, every capability is `Absent` and the crate pulls no D-Bus dependency.

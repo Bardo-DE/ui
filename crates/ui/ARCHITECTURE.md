@@ -24,7 +24,6 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-motion` | `Anim` and recipes, keyframes, `Presence`, `Timeline`, rosters, gestures, pulse, the details grammar; feature `dioxus` adds the hooks, timers and event conversions over Dioxus (`ds` turns it on) |
 | `ui-lint` | stylesheet and markup linter; reads its vocabulary from `Kits` |
 | `ui-behaviour` | pure input machines a shell and a compositor both run: the app switcher, hot corners, the Command key's double tap and hold, the live Space swipe; no Dioxus, no clock |
-| `ui-intents` | pure presentational context for the companion: the marks an app reports (`ThingMark`, `ContextChip`, `FieldMode`, the summon values) and the `ContextModel` values; no agent type |
 | `ds` | generic components (among them `CommandLine`, a copyable command; the host writes the clipboard), the `DocumentHost` seam and its hooks, overlay stack, root, `Ds`, stylesheet assembly, `ds::prelude` |
 | `ui-shell` | app-facing parts above `ds`, cross-platform: the account sheets and consent alert, the missing-helper sheet (its `Unsupported` phase shows the install command for the person's distro as a selectable line with a Copy button), the confirm card, with their sheets and `KIT`. The surfaces only our desktop shell draws live in the shell's `shell-kit` (see "Moved to shell" in section 3) |
 | `ui-settings` | the look's settings I/O over `crates/settings` (`settings-types`, `settings-store`, `settings-store-fs`, which services use without the toolkit): the adapter from the desktop's preferences (`settings-portal`) to the toolkit's types, the icon-theme lookup, the Spaces and style files. The appearance file and its words are `appearance-settings` |
@@ -49,9 +48,8 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-style` | `ui-core`, `base-words-macros`, `base-words`, `base-ids` |
 | `ui-motion` | `ui-style`, `ui-core` |
 | `ui-lint` | `ui-style`, `ui-core` |
-| `ui-intents` | `ui-core` |
 | `ui-behaviour` | `ui-core` |
-| `ds` | `ui-intents`, `ui-motion`, `ui-style`, `ui-core` |
+| `ds` | `ui-motion`, `ui-style`, `ui-core` |
 | `ui-shell` | `ds`, `ui-motion`, `ui-style`, `ui-core` |
 | `ui-settings` | `ui-style` (system prefs), `appearance-settings` (the appearance words and file), `settings-portal` (the desktop's preferences as plain values), `ui-core`, `settings-types`, `settings-store`, `settings-store-fs` |
 | `ui-style` | also `appearance-settings`: the theme, accent, motion, transparency and icon-style words are defined there once |
@@ -76,9 +74,9 @@ anyview, `examples/consumer`) depend on `ds` (+ `ui-shell` for the account and h
 
 | Crate | Never reaches |
 | --- | --- |
-| `ui-core`, `ui-intents`, `ui-style`, `ui-motion`, `ui-lint`, `ds`, `ui-shell` | `zbus`, `notify`, `tokio`, `winit`, every `blitz*`, `stylo_taffy`, `dioxus-native*`, every `anyrender*`, `wgpu`, `wgpu_context`, `pdfrum*`, `arboard` |
+| `ui-core`, `ui-style`, `ui-motion`, `ui-lint`, `ds`, `ui-shell` | `zbus`, `notify`, `tokio`, `winit`, every `blitz*`, `stylo_taffy`, `dioxus-native*`, every `anyrender*`, `wgpu`, `wgpu_context`, `pdfrum*`, `arboard` |
 | `ui-behaviour` | `zbus`, `notify`, `tokio`, `winit`, `dioxus`, every `blitz*`, `stylo_taffy`, `dioxus-native*`, every `anyrender*`, `wgpu`, `wgpu_context`, `pdfrum*` (a compositor links it, so like `ui-core` it is plain data and integer maths over `Stamp`) |
-| `ui-core`, `ui-intents`, `ui-lint`, `base-words-macros` | `dioxus` (`ui-core` is plain data and maths, so the shell's pure crates can use it; the linter reads strings; the derives generate paths: `::base_words` or `::ui_style` where the caller's manifest names it, else `::ds::words` or `::ds::style`, found with `proc-macro-crate`) |
+| `ui-core`, `ui-lint`, `base-words-macros` | `dioxus` (`ui-core` is plain data and maths, so the shell's pure crates can use it; the linter reads strings; the derives generate paths: `::base_words` or `::ui_style` where the caller's manifest names it, else `::ds::words` or `::ds::style`, found with `proc-macro-crate`) |
 | `ui-style` | `dioxus` unless feature `dioxus` (appearance, tokens, palettes, icons and CSS text are plain data, so a compositor links them without it) |
 | `ui-motion` | `dioxus` unless feature `dioxus` (recipes, keyframes, springs, throws, timelines, `Touch` as data; the hooks, timers and `Touch`'s event conversions are the feature) |
 | `ui-settings` | every `blitz*`, `dioxus-native*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (it takes a `Spawner`); `dioxus` unless feature `dioxus` |
@@ -102,7 +100,7 @@ declarations and re-exports. Directories group a concept; role files are named f
 | `ui-core` | `vocab` (Availability, Switch, Expanded, Check, Percent, StaggerIndex, ShortcutKey, Shortcut), `command` (names, `CommandFace`, `AppCommand`, a shortcut's chord text), `press`, `standard_action`, `geometry` (units, scale, scroll, placement), `colour` (srgb, oklab, fit, contrast), `selection` (`RowSelection`, `Pick`, `PickHow`), `error`, `text` (clip, `TypedText`), `codec` (png, base64) |
 | `ui-style` | `appearance` (theme, accent, motion, blur, material choice, peek, system prefs, resolve), `scope` (the enclosing `Scope`), `tokens` (one file per token family, `set.rs` = `TokenSet`, `tuned.rs`), `kit` (`Kit`, `Kits`, `Section`, `Vocabulary`), `material`, `space` (palette, look, presets, frame vars, store, and `list`: the pure list of an app's Spaces), `icon` (glyph tables by family, plate, classify, render, url), `fonts`, `scale`, `css` (emission per cascade section, `reset.css`, `utilities.css`), `emit` |
 | `ui-motion` | `anim` (`Anim`), `recipe` (the table), `keyframes` (generated CSS + `motion.css`), `settle` (settle, timers, wake, reduced), `presence`, `timeline` (`Timeline` + `use_timeline` + one file per implementor), `roster`, `pulse`, `gesture` (drag, swipe, velocity, hover intent), `machine` (the hooks that run a `Machine`: `use_machine`, `use_machine_in`, `use_machine_state`, `MachineRef`, `MachineState`), `details` (grammar, `Moment`, `Detailed`, cues, one-shots, glyph morphs) |
-| `ui-behaviour` | `dir` (`Dir`) < `switcher`, `hot_corner`, `modifier_tap` (`tap`, `hold`), `space_swipe` (`numbers`, `velocity`, `finish`; each concept holds `model`, `step`, `tests`) |
+| `ui-behaviour` | `dir` (`Dir`) < `switcher`, `hot_corner`, `space_swipe` (`numbers`, `velocity`, `finish`; each concept holds `model`, `step`, `tests`) |
 | `ui-extensions` | `capability` (`Capability`) < `fault` < `look`, `file_icons::{folder, pictures}` (the entry type `IconFolder`, a pack's picture table) < `provision` (`Provision`, the `Provides` impl) < `search` (`Search`, `Found`, `Off`) < `resolve` (`Found::resolve`, `Resolved`, `Problem`) < `choices` (`Choices`, `chosen`) < `your_changes` (`YourChanges`) < `file_icons::resolver` (the resolver `FileIcons`: it reads the scan, the choices and Your changes) < `extensions_file` |
 | `ui-lint` | `rule` (`Rule`, `Severity`, `Profile`, `Exception`), `tokenize`, `walk`, `stylesheet` rules, `markup` rules, `hig`, `details`, `assert` |
 | `ds` | `host` (the seam traits: `DocumentHost`, `FocusHost`, `CaretHost`, `GeometryHost`, `ClickFocusHost`, `EditHost`, `ImeHost`, `FileDropHost`, `NoHost`, `HostSignals`) < `focus`, `edit`, `file_drop`, `keys` (the window's chord keymap), `machine` (re-exports `ui_motion::machine`), `spell`, `window` (hooks and pure logic over the seams) < `stack` (overlay stack, hover hub, toast hub, menu tracker, pull tab) < `root` (`Surface`, chrome, extent) < components `content` < `controls` < `overlays` < `forms` < `lists` < `fields` < `menus` < `editor` < `chrome` < `companion` < `app` (mail-only, named by nothing but `assembly`) < `assembly` (`Ds`, stylesheet, sheet registration) < `prelude`, `testing` |
@@ -118,7 +116,7 @@ images, avatars, status glyphs, rich text, marks, PDF thumbs) < `controls` (butt
 popover, sheet, tooltip, toast, scrim, hover card, drag ghost, panel, flow) < `forms` (`Form`, `FormSection`, `IconTile`, `PaneStack` with `PageHeader` and `PanePath`: the grouped page, the tile a row leads with and the in-pane drill-in; `PaneStack` sits here, above `controls` for its back `Button` and below `lists` since the caller's pages hold the lists, and its motion is `ui-motion::use_pane_slide`, shared with the preview switcher) < `lists` (rows,
 settings rows, headers, animated, leaving and virtual lists, preview pane, emoji grid, appearance picker)
 < `fields` (text input, search field, selection bubble) < `menus` (menu, palette, entries, `ui_manifest`, `export`) <
-`editor` (`EditSurface` and its spell menu) < `chrome` (window frame, traffic lights) < `companion` (orb, chips, answer cards, plan list, replace bar, run row, activity strip, memory view, served-by chip) < `app`.
+`editor` (`EditSurface` and its spell menu) < `chrome` (window frame, traffic lights) < `app`.
 
 ## 3. From -> to (mechanical move)
 
@@ -255,7 +253,6 @@ The single place a concept lives. Extend it; never write a second one.
 | A machine's "when" (ms from an origin) and the clock that makes it | `base-machine::time::stamp` (`Stamp`, `FrameClock`); every timed machine in `ui-behaviour` and `ui-motion` takes the same `Stamp` |
 | The app switcher's transition (Command-Tab over apps, quick tap, panel, Q, H, App Exposé), generic over the app key | `ui-behaviour::switcher` |
 | A hot corner's dwell, fire and re-arm | `ui-behaviour::hot_corner` |
-| Command's double tap (summon) and hold (talk) | `ui-behaviour::modifier_tap` (`Tap`, `HoldKey`) |
 | The live Space swipe: follow, rubber band, commit, finish | `ui-behaviour::space_swipe` (`Swipe`; the numbers in `numbers`) |
 | The hot-corner setting; the switcher and corner timing are machine constants | `ui-settings::schema::behaviour` (`HotCornerSettings`); the timing is `CornerParams::default()` and `SwitcherParams::default()` in `ui-behaviour` |
 | A timed pure state machine and the one timer that drives it | `base-machine::machine` (`Machine`, `Elapsed`), `ui-motion::machine` (`use_machine`, `use_machine_in`, `use_machine_state`, `MachineRef`, `MachineState`; named `ds::machine` for apps) |
@@ -352,10 +349,7 @@ The single place a concept lives. Extend it; never write a second one.
 | Serving that menu on the session bus (`com.canonical.dbusmenu`) | `ui-blitz::menus::MenuExport` (feature `menus`) |
 | Who may press an exported menu's items: the policy, its required argument, the shell-only implementation, the per-sender pace | `ui-blitz::menus` (`MenuPermit`, `Caller`, `Verdict`; `ShellOnly` behind feature `caller_identity`, Linux only; `AllowAnyCaller` behind `testing`; `pace` limits `EventGroup`) |
 | Whether the owner of a live module's bus name is the program the module belongs to, and what a module's replies may carry | `ui-settings::live` (`OwnerCheck`, a required argument of `LiveClient::new`, supplied by the consumer; `limits`; `AnyOwner` behind `testing`) |
-| The companion's presence (idle, listening, working, acting, waiting) | `ui-core::vocab::CompanionPresence`; derived only by the shell's `presence_of` |
-| What an app tells the companion (a thing, a chip, a summon, a field's mode) | `ui-intents`; re-exported once from `ds::components::companion` |
-| The companion's components: orb, chips, answer cards, plan, replace, run row, activity, memory, served-by | `ds::components::companion` |
-| The mark of a result the person has not seen yet (still, ok or danger), on the orb and on a run row; the consumer passes `Some(Outcome)` and clears it with `None` | `ds::components::companion::outcome` (`Outcome`, `OutcomeMark`) |
+| An agent's presence (idle, listening, working, acting, waiting) | `ui-core::vocab::CompanionPresence` |
 | A Space's look as compact JSON of at most 1024 bytes, both ways | `ui_style::space::look_json` (`SpaceLook::to_json`, `SpaceLook::from_json`) |
 | Text cut to a width in Rust, from the end (`clip_chars`) or the middle keeping an extension (`clip_middle`), chosen by `Truncate` | `ui_core::text::clip` |
 | The confirmation card | `ui-shell::confirm` |
@@ -376,7 +370,7 @@ The single place a concept lives. Extend it; never write a second one.
 | `DocumentHost` (+ parts) | `ds` | `ui_blitz::BlitzHost`, `ds::host::NoHost` | a new renderer | a new capability of the document a component needs |
 | `SpellService`, `HostWindow` | `ds` | `ui_blitz::spell::Hunspell`, a test fake; `ui_blitz::window::WinitWindow`, the shell's layer-shell-host window, a test stub | a new platform | never |
 | `SettingsDoc` | `appearance-settings` | `AppearanceFile`; each consumer's file | a new settings file | never |
-| `Machine` | `base-machine` | each consumer's timed pure state (the shell's dock, OSD, banners, ...; anyview), `ds::menus::palette::machine::PaletteState`, `ui_behaviour::{Tap, HoldKey, Swipe, Phase (the switcher), Corner}`, `ui_motion::{Life (presence), RosterState, HoverIntent, SwipeState}`, `ds::stack::menu_track::MenuTrack` (the menu tracker), the components' own timers (the stepper's hold, the green light's hold, a pill's hold, a thread row's pointer, the voice orb's turn, an alert's arming delay), `ui_shell`'s widget follower, track position and emoji frames | a state that changes by input and by time | never |
+| `Machine` | `base-machine` | each consumer's timed pure state (the shell's dock, OSD, banners, ...; anyview), `ds::menus::palette::machine::PaletteState`, `ui_behaviour::{Swipe, Phase (the switcher), Corner}`, `ui_motion::{Life (presence), RosterState, HoverIntent, SwipeState}`, `ds::stack::menu_track::MenuTrack` (the menu tracker), the components' own timers (the stepper's hold, the green light's hold, a pill's hold, a thread row's pointer, the voice orb's turn, an alert's arming delay), `ui_shell`'s widget follower, track position and emoji frames | a state that changes by input and by time | never |
 | `AppCommand` | `ui-core` | each app's command type (what its menu items yield and its shortcuts fire) | an app with menus or shortcuts | never |
 | `Spawner` | `base-spawn` | `ui_blitz::TokioSpawner`, a test's inline spawner | a new runtime | never |
 | `Clipboard` | `ui-blitz` | `System`, `Memory` | never | never |

@@ -110,8 +110,7 @@ and every other name is at its home path (the root keeps only the stylesheet ass
 | `ui-core/text/clip.rs` | 04-COMPONENTS "Truncation"; 02-TYPE §10 |
 | `ui-style/icon/{mod,shape,geometry,render}.rs` | 08-ICONS §1.3-1.5 (stroke as attributes) |
 | `ui-style/icon/geometry_shell.rs` | 08-ICONS §1.6 |
-| `components/content/voice_orb/`, `ui-style/tokens/orb.rs`, `--orb-*` in `ui-style/tokens/colour.rs` | 30-CATALOGUE §2.9 (`VoiceOrb`, ADD), §3.2 (orb colours per Look): `OrbMetrics::of` (size-derived look), `Turn` and its frame timer (only while the orb is active), `OrbColours` |
-| `components/companion/`, `ui-intents/`, `ui-core/vocab.rs` (the companion vocabulary), `ui-shell/confirm/`, `ui-style/tokens/glow.rs`, `ui-style/tokens/timing.rs` (`OrbListen`, `OrbWork`, `OrbAct`) | 30-CATALOGUE §2.13 (proposed), §1.2; 32-COMPANION; 33-AGENT: the companion's presence, prompt, answer cards, plan, replace, runs, activity, memory, served-by chip, the confirmation card and the glow; types frozen, views placeholders, behaviour `todo!()` (FINDINGS "Companion freeze") |
+| `ui-shell/confirm/`, `ui-style/tokens/glow.rs`, `ui-core/vocab.rs` (`CompanionPresence`, `EffectMark`) | 30-CATALOGUE §1.2: the confirmation card, the window glow's values and the presence and effect words an agent's status is drawn with |
 | `components/content/icon_source.rs`, `ui-style/icon/url.rs` | 08-ICONS §1.5 (settled mechanics): `IconSource`, `ExternalIcon`; `IconUrl` (`data:`/`file:` only) |
 | `ui-style/icon/classify.rs` | 08-ICONS §1.5 step 2: `classify_with(png, limit) -> Result<IconKind::{Symbolic, Image}>`, OKLCH chroma < 0.04 on every half-covered pixel (`ChromaLimit`) |
 | `ui-core/error.rs` | `DsError`, the crate's one error enum (a refused icon URL, an unreadable icon PNG) |

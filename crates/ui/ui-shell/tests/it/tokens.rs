@@ -274,14 +274,6 @@ const PER_ELEMENT: &[&str] = &[
     "--turn",
     // A running loop's step: the barber pole's slide (`ProgressIndicator`).
     "--step",
-    // The voice orb's size, size-derived look values and turn (`VoiceOrb`, design/30 section 2.9).
-    "--orb-size",
-    "--orb-blur",
-    "--orb-contrast",
-    "--orb-dot",
-    "--orb-shadow",
-    "--orb-mask",
-    "--orb-turn",
     // A loaded stretch's ends and the pointer's place under a drag (`Scrubber`).
     "--from",
     "--to",

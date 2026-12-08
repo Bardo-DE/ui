@@ -56,8 +56,6 @@ pub enum Page {
     Edit,
     /// The small-state details: every primitive of design/26 with a replay button.
     Details,
-    /// The voice orb: the three demo variants and a size ladder over every metric threshold.
-    VoiceOrb,
     /// Symbol effects: every effect on a few icons, with a button for each `Once` effect and a
     /// toggle for each `While` one (design/35-SYMBOL-EFFECTS.md).
     Symbols,

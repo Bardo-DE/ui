@@ -172,13 +172,6 @@ pub fn entry(page: Page) -> Entry {
             height: 3760,
             body: crate::pages::details::overview::DetailsPage,
         },
-        Page::VoiceOrb => Entry {
-            page: Page::VoiceOrb,
-            title: "Voice orb",
-            lede: "The voice orb: the default at 192 px, a small one at 96 px and one with its own colours at 128 px on a 15 s period, all turning while active and at rest when not, and a ladder of sizes that crosses every threshold of its size-derived look.",
-            height: 900,
-            body: crate::pages::content::voice_orb::VoiceOrbPage,
-        },
         Page::Symbols => Entry {
             page: Page::Symbols,
             title: "Symbols",

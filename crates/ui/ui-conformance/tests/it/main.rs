@@ -184,7 +184,6 @@ mod virtual_table;
 mod virtual_table_open;
 mod virtual_table_outline;
 mod virtual_table_row_drag;
-mod voice_orb;
 mod window_frame_controls;
 mod window_layout_shots;
 mod window_title;
