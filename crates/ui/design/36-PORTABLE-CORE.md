@@ -32,7 +32,7 @@ more: the extras are additive, never a different program.
 | anyview | viewing, thumbnails, plugins with the helper installer | Quick Look peek from the shell; intents; share sheet |
 | The accounts service | accounts engine and providers, hosted in-process or as a service locator agent | accountd as the session's one account store; system consent sheet; syncd |
 | The actions service | the router, policy point and confirm sheet drawn in-app, over the app's own intents | actiond: `bardo do` and MCP for outside agents; the assistant panel over ACP |
-| desktop only | | the shell, layer-shell-host, the compositor, the Settings app, the key remap daemon, the mouse gestures daemon |
+| desktop only | | the shell, layer-shell-host, the compositor, the Settings app, the key remap, the mouse gestures daemon |
 
 ## 3. In code
 

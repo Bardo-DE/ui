@@ -460,7 +460,7 @@ fn shifted_minus_and_equals_in_a_terminal() {
             Some(S::Bigger),
             false,
         ),
-        // On our desktop the key remap daemon sends ⌘ as Ctrl+Shift: these are ⌘- and ⌘=.
+        // On our desktop the key remap sends ⌘ as Ctrl+Shift: these are ⌘- and ⌘=.
         (
             "key_remap's command minus",
             ours,
