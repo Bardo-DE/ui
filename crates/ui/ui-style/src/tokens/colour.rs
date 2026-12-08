@@ -170,16 +170,6 @@ pub enum ColourToken {
     /// reference's; design/29-SIZING.md section 4 rows 4 and 15), set off by its shadow.
     #[token(name = "knob-fill")]
     Knob,
-    /// `--orb-bg`: the voice orb's ground, the ring it fades to at its rim and the dots over
-    /// it (design/30 section 2.9). Values: the reference's oklch(95% .02 264.695)
-    /// light, darkened to oklch(24% .02 264.695) in dark.
-    OrbBg,
-    /// `--orb-c1`: the orb's first glow, oklch(75% .15 350) (dark: 68%).
-    OrbC1,
-    /// `--orb-c2`: the orb's second glow, oklch(80% .12 200) (dark: 72%).
-    OrbC2,
-    /// `--orb-c3`: the orb's third glow, oklch(78% .14 280) (dark: 70%).
-    OrbC3,
 }
 
 impl ColourToken {
@@ -245,13 +235,6 @@ impl ColourToken {
             // section 17.3.3).
             ColourToken::ScrimIdle => (solid(0x0000_0000), solid(0x0000_0000)),
             ColourToken::Knob => (WHITE, WHITE),
-            // The voice orb's four colours, the oklch values of the reference converted to
-            // sRGB (`orb_colours_are_the_oklch_values_they_name` proves them); dark is the same
-            // hues at a lower lightness so the glows do not dazzle on a dark ground.
-            ColourToken::OrbBg => (solid(0x00E8_EFFC), solid(0x001B_1F29)),
-            ColourToken::OrbC1 => (solid(0x00F3_83BB), solid(0x00DF_6AA6)),
-            ColourToken::OrbC2 => (solid(0x0043_D5DC), solid(0x0004_BBC3)),
-            ColourToken::OrbC3 => (solid(0x00A9_AFFE), solid(0x008D_92F9)),
             // The sender's page stays white in a dark window (section 12).
             ColourToken::ForeignGround => (WHITE, WHITE),
             ColourToken::OkWash => (alpha(0x0000_8932, 160), alpha(0x0030_D158, 160)),
@@ -302,31 +285,4 @@ impl ColourToken {
 /// A colour token as the stylesheet writes it: the table's value in the scope's scheme.
 fn colour_css(token: ColourToken, scope: TokenScope) -> CssValue {
     CssValue::computed(token.value(scope.scheme).css())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Colour, ColourToken, Hex};
-    use crate::appearance::theme::Scheme;
-    use ui_core::colour::fit::oklch_bytes;
-
-    /// `(token, scheme, oklch lightness, chroma, hue)`: what each orb colour names.
-    const ORB: &[(ColourToken, Scheme, f64, f64, f64)] = &[
-        (ColourToken::OrbBg, Scheme::Light, 0.95, 0.02, 264.695),
-        (ColourToken::OrbC1, Scheme::Light, 0.75, 0.15, 350.0),
-        (ColourToken::OrbC2, Scheme::Light, 0.80, 0.12, 200.0),
-        (ColourToken::OrbC3, Scheme::Light, 0.78, 0.14, 280.0),
-        (ColourToken::OrbBg, Scheme::Dark, 0.24, 0.02, 264.695),
-        (ColourToken::OrbC1, Scheme::Dark, 0.68, 0.16, 350.0),
-        (ColourToken::OrbC2, Scheme::Dark, 0.72, 0.13, 200.0),
-        (ColourToken::OrbC3, Scheme::Dark, 0.70, 0.15, 280.0),
-    ];
-
-    #[test]
-    fn orb_colours_are_the_oklch_values_they_name() {
-        for (token, scheme, l, c, h) in ORB {
-            let want = Colour::Solid(Hex(oklch_bytes(*l, *c, *h)));
-            assert_eq!(token.value(*scheme), want, "{token:?} {scheme:?}");
-        }
-    }
 }

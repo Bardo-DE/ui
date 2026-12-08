@@ -419,7 +419,7 @@ pub fn modality_word(keyboard: bool) -> &'static str {
     if keyboard { "keyboard" } else { "pointer" }
 }
 
-/// The companion's one presence (design/32 section 3): a look of the orb and the window glow,
+/// An agent's one presence, for the surfaces that show one (a tab's glyph, a window's glow),
 /// never a panel. `data-presence`; stored as its snake-case word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Word, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -436,24 +436,6 @@ pub enum CompanionPresence {
     Acting,
     /// Blocked on the person: a question, a confirmation, a taken-over run. Still (zero frames).
     Waiting,
-}
-
-/// What a person can do with one memory row (design/32 section 6). The launcher's verb and the
-/// memory view's button are this one enum.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Word, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-#[word(case = snake)]
-pub enum MemoryVerb {
-    /// Delete it, and everything derived from it.
-    Forget,
-    /// Confirm a pending fact so it lasts.
-    Keep,
-    /// Refuse a pending fact.
-    Discard,
-    /// Open what it came from.
-    OpenSource,
-    /// Write the memory out as files.
-    Export,
 }
 
 /// How much a call can change the world, for drawing only: the view of the wire's effect, ordered
@@ -473,24 +455,6 @@ pub enum EffectMark {
     Destructive,
 }
 
-/// Who did a thing, for drawing only: the view of the wire's actor. `data-actor`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Word)]
-pub enum ActorMark {
-    /// The person.
-    You,
-    /// The companion.
-    Companion,
-}
-
-/// A count a view shows ("12 results", "3 steps"): the view of the wire's count.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct Tally(pub u32);
-
-/// How loud the microphone hears, in permille (0 to 1000): the view of the voice wire's level. It
-/// drives the orb's inline `--orb-level` only while the companion is listening.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
-pub struct InputLevel(pub u16);
-
 #[cfg(test)]
 mod percent_tests {
     use super::Percent;
@@ -508,8 +472,8 @@ mod percent_tests {
 #[cfg(test)]
 mod word_tests {
     use super::{
-        ActorMark, Availability, Check, CompanionPresence, Dismiss, DropState, EffectMark,
-        MemoryVerb, PressPhase, Severity,
+        Availability, Check, CompanionPresence, Dismiss, DropState, EffectMark, PressPhase,
+        Severity,
     };
     use base_words::Word;
 
@@ -524,14 +488,12 @@ mod word_tests {
 
     #[test]
     fn every_vocabulary_word_parses_back_from_its_slug() {
-        round_trips::<ActorMark>();
         round_trips::<Availability>();
         round_trips::<Check>();
         round_trips::<CompanionPresence>();
         round_trips::<Dismiss>();
         round_trips::<DropState>();
         round_trips::<EffectMark>();
-        round_trips::<MemoryVerb>();
         round_trips::<PressPhase>();
         round_trips::<Severity>();
     }
@@ -581,7 +543,7 @@ mod availability_tests {
 }
 
 #[cfg(test)]
-mod companion_tests {
+mod effect_tests {
     use super::EffectMark;
     use base_words::Word;
 

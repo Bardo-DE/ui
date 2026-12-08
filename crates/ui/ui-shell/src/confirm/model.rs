@@ -1,11 +1,20 @@
 //! What a confirmation shows and what the person can answer.
 
 use base_words::Word;
-use ui_components::components::companion::mark::AppMark;
+use ui_components::components::content::icon_source::IconSource;
 use ui_components::components::fields::fact_list::Fact;
 use ui_core::vocab::EffectMark;
 
-/// What the confirmation says about what the companion read.
+/// An app the confirmation names: its icon and its name, as the person reads them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AppMark {
+    /// The app's icon.
+    pub icon: IconSource,
+    /// The app's name.
+    pub name: String,
+}
+
+/// What the confirmation says about what the agent read.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TaintLine {
     /// Nothing untrusted was read.

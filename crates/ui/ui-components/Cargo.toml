@@ -14,7 +14,6 @@ base-spawn = { path = "../../base/base-spawn" }
 base-words = { path = "../../base/base-words" }
 base-machine = { path = "../../base/base-machine" }
 ui-core = {path = "../ui-core"}
-ui-intents = {path = "../ui-intents"}
 ui-motion = {path = "../ui-motion", features = ["dioxus"]}
 ui-style = {path = "../ui-style", default-features = false, features = ["dioxus"]}
 appearance-settings = { path = "../../settings/appearance-settings" }

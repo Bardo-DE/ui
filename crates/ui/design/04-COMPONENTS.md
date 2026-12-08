@@ -987,7 +987,7 @@ it) and the remove button is a sibling of that button, never inside it, so remov
 not press it. `pressed: Some(Check::On)` is the picked look: `--ink` text and, on Neutral and
 Person, the `--fill` wash and an `--ink-faint` line (a toggle Button that is on); other
 variants have no line of their own and take a hairline ring. `dot` draws a 12 px disc in the
-given colour before the text. The space editor's colour stops and a companion form's choices
+given colour before the text. The space editor's colour stops and a form's choices
 are pressable Neutral chips.
 
 **Props.**

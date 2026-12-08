@@ -26,7 +26,6 @@ use crate::tokens::{
     layer::ZLayer,
     name::VarName,
     opacity::OpacityToken,
-    orb::ORB_VARS,
     person::PersonSwatch,
     pixel::PixelToken,
     row_scale::{RowSize, SidebarToken},
@@ -147,7 +146,7 @@ fn ground(_: &Kits) -> Cow<'static, str> {
 }
 
 /// The custom properties a style section declares for itself or a root writes inline, which no
-/// token family lists: the materials', the material stack's, the level control's, the orb's,
+/// token family lists: the materials', the material stack's, the level control's,
 /// the shapes', the accent swatches, the frame's and the bar status item's.
 fn inline_vars() -> Vec<String> {
     let named = MATERIAL_VARS
@@ -155,7 +154,6 @@ fn inline_vars() -> Vec<String> {
         .chain([TINT_ALPHA, status::BOX_VAR, status::GLYPH_VAR])
         .chain(STACK_INPUTS)
         .chain(LEVEL_VARS)
-        .chain(ORB_VARS)
         .chain(SQUIRCLE_VARS)
         .chain(SHAPE_VARS)
         .map(VarName::as_str)

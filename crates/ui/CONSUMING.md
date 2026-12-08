@@ -2188,7 +2188,7 @@ is the rule and the table of who is what). Three things follow for a consumer.
   `cargo check --workspace --no-default-features` must pass. Run that command from your lane
   gate to check it.
 - **Probe.** `ui-desktop` (features `dbus`, `dioxus`) answers `Capability::{Intents, Accounts,
-  Memory, Companion, Appearance, Materials, Peek, Share, Helpers}` as `Presence::{Here,
+  Appearance, Materials, Peek, Share, Helpers}` as `Presence::{Here,
   Absent}`. `Desktop::probe().await` once, `Desktop::watch()` to follow services starting and
   stopping, or `use_desktop()` in a component for a signal. Without `dbus` everything is `Absent`.
 - **Gate the entry point, not the behaviour.** An extra's menu item, button or settings pane is
@@ -2199,8 +2199,8 @@ let desktop = use_desktop();
 rsx! {
     Menu {
         MenuItem { label: "Open", on_select: open }
-        if desktop.read().here(Capability::Companion) {
-            MenuItem { label: "Ask the assistant", on_select: ask }
+        if desktop.read().here(Capability::Intents) {
+            MenuItem { label: "Do with an agent", on_select: ask }
         }
     }
 }

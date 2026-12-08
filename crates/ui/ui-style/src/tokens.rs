@@ -24,7 +24,6 @@ pub mod label_hue;
 pub mod layer;
 pub mod name;
 pub(crate) mod opacity;
-pub mod orb;
 pub mod person;
 pub mod pixel;
 pub mod plate;

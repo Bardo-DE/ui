@@ -20,4 +20,3 @@ pub mod status;
 pub mod text_runs;
 pub mod tip_text;
 pub(crate) mod title_tip;
-pub mod voice_orb;
