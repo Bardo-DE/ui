@@ -11,9 +11,10 @@ design must not depend on it).
 
 **2026-12-08:** the desktop's own AI stack (the AI broker inferd, its engines, the memory service,
 speech and computer use) was cut. Agents are outside programs reached over ACP and MCP. The accounts
-layer keeps AI keys and their permits for those programs; the sections on the broker, local-runtime
-discovery and the Inference interface were removed, and remaining mentions of inferd below are
-history.
+layer keeps AI keys and their permits for those programs. The capability kinds Embeddings, Speech,
+ImageGen, Rerank and ComputerUse, the data class Voice, the Locality, Tier and Billing properties,
+the local-runtime providers and the Inference interface are gone; the sections that described them
+now say what is left.
 
 Research inputs, cited by tag and section:
 
@@ -47,7 +48,7 @@ accounts too, discovered without sign-in, and win by default.
 | G4 | Refresh tokens, passwords and API keys never leave the daemon (§4.6) | P |
 | G5 | Consent per (app, account, capability, data class), revocable, shown in Settings (§4.5) | P |
 | G6 | A Photos library that syncs through any Storage account like the reference's cloud photo library (§5.3) | P |
-| G7 | One AI account layer for every app and shell surface, local-first, with a global local-only switch and spend caps (§5.5) | P |
+| G7 | AI keys and agent sign-ins are accounts like any other, kept by the accounts service for the outside agent programs that use them | P |
 | G8 | mailo keeps working on macOS and Windows: the core is portable, the daemon is one front end (§4.2) | P |
 | G9 | Honest UI: a limited capability says why (verification, append-only, app folder only) | P |
 
@@ -72,7 +73,7 @@ accounts too, discovered without sign-in, and win by default.
 | C5 | Anthropic: OAuth is only for Claude plans in Claude Code and Anthropic's own apps; third parties may not offer Claude.ai login, route requests through plan credentials, or collect or store Claude.ai tokens; developers use API keys or a cloud provider | H | code.claude.com/docs/en/legal-and-compliance (fetched 2026-09-30); [A] §3 | **R7** Claude is reachable only by Console API key or Bedrock/Vertex/Foundry credentials. The add-account sheet offers no "Sign in with Claude" and says so. |
 | C6 | Google suspended Gemini/Antigravity subscribers whose Gemini CLI or Antigravity OAuth tokens were used by third-party tools (from Feb 2026) | M | github.com/google-gemini/gemini-cli/discussions/20632; winbuzzer.com/2026/02/23/google-bans-ai-subscribers-openclaw-no-refunds-xcxwbn; [A] §3 | **R8** Gemini only by AI Studio key or Vertex credentials. Never read another program's token store. |
 | C7 | OpenAI "Sign in with ChatGPT" lets registered third-party apps spend the user's ChatGPT plan allowance through the Responses API; open-source and locally hosted apps are covered by a documented path with a `client_id` bound to the user and workspace at registration and a persistent per-install host id; paid or hosted apps fill an interest form | H (docs page), M (details) | developers.openai.com/siwc/token-sharing-open-source (fetched 2026-09-30); thenewstack.io/sign-in-with-chatgpt | **R9** ChatGPT sign-in is a v2 option (`Auth::OAuthPlan`), behind a spike that confirms our registration path; v1 uses OpenAI API keys. Plan-billed accounts count requests against a rate budget, not money. |
-| C8 | OpenRouter mints a user-owned API key by OAuth PKCE with a localhost callback on any port; codes expire in 10 minutes; no spend limit is set at mint time | H | openrouter.ai/docs/guides/overview/auth/oauth (fetched 2026-09-30) | **R10** OpenRouter is the one-click cloud AI account (`Auth::OAuthMintsKey`); our spend cap (§5.5) is the limit, and the page links to OpenRouter's own per-key limit. |
+| C8 | OpenRouter mints a user-owned API key by OAuth PKCE with a localhost callback on any port; codes expire in 10 minutes; no spend limit is set at mint time | H | openrouter.ai/docs/guides/overview/auth/oauth (fetched 2026-09-30) | **R10** (dropped 2026-12-08: no OpenRouter provider ships; an API key is pasted). |
 | C9 | Push is unavailable to a serverless desktop for Google and Microsoft; real push only for JMAP, IMAP IDLE, Dropbox and Box long-poll, Nextcloud `notify_push` | M | [P] §4 | **R11** `Delta::{None, Poll, Push}` is part of every sync-able capability; apps adapt refresh cadence; syncd owns one polling scheduler with backoff. |
 | C10 | Nothing on Linux gives per-app secret isolation; Flatpak's app id is the only reliable identity | H | freedesktop Secret Service spec; [R] §2 secrets, portals | **R12** Grants bind to a Flatpak app id when there is one; native apps are identified by their systemd app scope and the UI marks such grants "unsandboxed". |
 | C11 | Microsoft Graph delegated scopes are user-consentable, but tenants may force admin consent; OneNote is delegated-only since 2025-03-31 with no delta | M | [P] §2 Microsoft | **R13** `Probed` provenance: a 403 at add time downgrades the capability to `Absent { reason: TenantConsent }`. |
@@ -81,8 +82,7 @@ accounts too, discovered without sign-in, and win by default.
 Checked, not depended on: iOS 27 "Extensions" (a user-picked AI provider behind system
 features) is press-only (M: macrumors.com/2026/05/05/ios-27-third-party-chatbots-apple-intelligence);
 "Aion Instruct" replacing Phi Silica (Oct-Nov 2026) is on Microsoft's Phi Silica page (H,
-fetched 2026-09-30). Both show the pattern §5.5 follows: a user-picked provider behind system
-surfaces, with readiness states.
+fetched 2026-09-30). Both show a user-picked provider behind system surfaces.
 
 ## 2. The capability vocabulary
 
@@ -98,11 +98,10 @@ vocabulary: providers are data (§3); only a new *kind of thing an account can d
 pub enum Capability {
     Identity(IdentityCap), Mail(MailCap), Calendar(PimCap), Contacts(PimCap),
     Tasks(PimCap), Notes(NotesCap), Storage(StorageCap), Photos(PhotosCap),
-    Llm(LlmCap), Embeddings(EmbedCap), Speech(SpeechCap), ImageGen(ImageGenCap),
-    Rerank(RerankCap), KeyValue(KeyValueCap), Push(PushCap),
+    Llm(LlmCap), KeyValue(KeyValueCap), Push(PushCap), Agent(Box<AgentCap>),
 }
 pub enum CapabilityKind { Identity, Mail, Calendar, Contacts, Tasks, Notes, Storage, Photos,
-    Llm, Embeddings, Speech, ImageGen, Rerank, KeyValue, Push }   // serde snake_case slug
+    Llm, KeyValue, Push, Agent }   // serde snake_case slug
 ```
 
 Every closed set's stable slug is its serde `snake_case` form (files, bus, consent store). The accounts service
@@ -138,27 +137,12 @@ rather than flags.
 
 | Kind | Fields | St |
 | --- | --- | --- |
-| `Llm` | `features: BTreeSet<LlmFeature {Chat, Tools, Vision, AudioIn, Pdf, StructuredOutput, Reasoning, PromptCache}>`, `context: Tokens`, `max_output: Tokens`, `wire: LlmWire {ChatCompletions, Responses, Messages, GenerateContent, OllamaNative}` | P |
-| `Embeddings` | `dims: Dims`, `modalities: BTreeSet<Modality {Text, Image}>`, `max_input: Tokens`, `max_batch: Count` (the most texts one call takes), `prompts: EmbedPrompts { query, document: PrefixText }` (the text put before a query and before a passage; both empty for a symmetric model, so an index and its queries cannot disagree) | P |
-| `Speech` | `modes: BTreeSet<SpeechMode {Stt, Tts, Realtime}>`, `languages: LanguageSet` | P |
-| `ImageGen` | `modes: BTreeSet<ImageMode {TextToImage, Edit, Inpaint}>`, `max_side: Px` | P |
-| `Rerank` | `max_docs: Count` | P |
-| `ComputerUse` | `environments: BTreeSet<ComputerUseEnv {Desktop, Browser, Mobile}>`, `batching: ComputerUseBatching {One, Many}`, `zoom: Offered`, `max_image: Px`, `wire: LlmWire` | P |
+| `Llm` | `features: BTreeSet<LlmFeature {Chat, Tools, Vision, AudioIn, Pdf, StructuredOutput, Reasoning, PromptCache}>`, `context: Tokens`, `max_output: Tokens`, `wire: LlmWire {ChatCompletions, Responses, Messages, GenerateContent}` | P |
+| `Agent` | an outside coding agent program that an account runs (family `acp_agent`): the programs allowed to use the account's key and how each takes it, or the agent's own sign-in (`AuthKind::AgentLogin`, no credential held here) | P |
 
-`ComputerUse` is a model that operates a window from screenshots (a vision model with a
-computer-use dialect; the dialect detail stays in the model layer's catalog and is not asked for). Its
-need is `ComputerUseNeed { environments }`, a subset test. It joined with `VocabVersion(2)`, which also
-added `DataClass::Voice` and the Space dimension of a grant (§4.5). Speech is one capability
-kind with `modes`; the model picker splits it by direction (`AiKind::SpeechIn` for `Stt`,
-`SpeechOut` for `Tts`) because the two are chosen separately.
-
-Two more properties sit beside every AI capability, not inside it:
-
-| Property | Values | Why |
-| --- | --- | --- |
-| `Locality` | `OnDevice`, `LocalNetwork`, `Cloud { region: Option<Region> }` | the routing policy and the data-class rules read it (§5.5) |
-| `Tier` | `Fast`, `Balanced`, `Best` | the user maps tiers to models per account; apps ask for a tier, never a model id ([A] §7) |
-| `Billing` | `Free`, `Metered(PriceTable { input_per_mtok, output_per_mtok: MicroUsd })`, `PlanBudget` | spend caps (§5.5) |
+The accounts service keeps an `Llm` account's API key for the outside agent programs that run on it
+(the launcher hands a program the key; the person's other apps never see it). It does not route
+requests: there is no model picker, tier or spend cap here.
 
 ### 2.4 Provenance
 
@@ -168,8 +152,8 @@ Each effective capability records how it is known ([R] §3; mailo's `AccountPlan
 | Provenance | Source | Examples | Wins over |
 | --- | --- | --- | --- |
 | `Declared` | the provider file (§3.1) | "Fastmail: Mail over JMAP" | nothing |
-| `Curated` | our shipped model table, for providers whose model list has no capability data | OpenAI, vLLM ([A] §3) | Declared |
-| `Discovered` | the protocol's own session answer at add time and on reconnect | IMAP CAPABILITY, JMAP session, Nextcloud OCS capabilities, Ollama `/api/show`, Anthropic and Gemini model lists, OpenRouter models | Declared, Curated |
+| `Curated` | our shipped model table, for providers whose model list has no capability data | OpenAI ([A] §3) | Declared |
+| `Discovered` | the protocol's own session answer at add time and on reconnect | IMAP CAPABILITY, JMAP session, Nextcloud OCS capabilities, Anthropic and Gemini model lists | Declared, Curated |
 | `Probed` | a small real call | Graph 403 on tenant consent (R13), a one-image vision probe, a WebDAV `sync-collection` REPORT | all |
 
 Effective capability = (Declared, refined by Curated and Discovered, corrected by Probed)
@@ -211,12 +195,11 @@ label = "Fastmail"
 mark = "fastmail"                        # ProviderMark glyph (30 §2.11)
 
 [auth]
-kind = "oauth_pkce"                      # none | local_runtime | password | app_password | login_flow_v2 | local_bridge
-issuer = "fastmail"                      #   | key_pair | api_key | oauth_pkce | oauth_mints_key | oauth_plan | cloud_identity
+kind = "oauth_pkce"                      # none | password | app_password | login_flow_v2 | local_bridge | key_pair
+issuer = "fastmail"                      #   | api_key | oauth_pkce | cloud_identity | agent_login | own_program
 
 [discovery]
 kind = "jmap_session"                    # autoconfig | well_known | jmap_session | nextcloud_ocs | fixed | model_list
-                                         #   | probe_ports, with v = { ports = [11434] }
 
 [[capability]]
 family = "jmap"
@@ -233,9 +216,11 @@ v = { access = "read_write", delta = "poll", quota = "reported", scope = "full",
 The file is the serde form of the accounts service's `ProviderSpec`: each row names its `family`, an optional
 fixed `endpoint`, and the capability as `kind` plus `v` with **every** field written (a missing
 field refuses the file; nothing defaults). An `issuer` is required exactly for the OAuth kinds
-(`Issuer`: google, microsoft, dropbox, box, fastmail, openrouter, openai). A provider with AI
-rows adds `[ai]` with `locality` and `billing`, and only such a provider may. A user file with a
-system file's `id` replaces it. The accounts service ships `providers/{nextcloud,google,ollama,local}.toml`.
+(`Issuer`: google, microsoft, dropbox, box, fastmail, yahoo). A user file with a
+system file's `id` replaces it. The accounts service ships `providers/*.toml` for Nextcloud,
+Google, Microsoft, iCloud, Fastmail, Yahoo, GMX, generic IMAP, JMAP and DAV, Tailscale, the AI
+providers (Anthropic, OpenAI, Google AI) and the agent programs (Claude Code, Codex, Gemini CLI,
+and a generic ACP agent).
 **[accounts plan 2026-10-05]** A provider file may add `[matching]` with `domains` and
 `mx_suffixes`, so an address or its MX picks the provider; mailo's brand presets become files
 this way (`microsoft`, `fastmail`, `icloud`, `yahoo`, `gmx`, `generic-imap`, `generic-dav`,
@@ -254,7 +239,7 @@ name; never a secret) and a granted app reads them on its candidate.
 Families: `Imap`, `Smtp`, `Pop3`, `Jmap`, `CalDav`, `CardDav`, `WebDav`, `Graph`, `GmailApi`,
 `GoogleCalendar`, `GooglePeople`, `GoogleTasks`, `GoogleDrive`, `GooglePhotosUpload`,
 `GooglePhotosPicker`, `Dropbox`, `S3`, `NextcloudNotes`, `ChatCompletions`, `Responses`,
-`Messages`, `GenerateContent`, `OllamaNative`, `ComfyWorkflow`.
+`Messages`, `GenerateContent`, `AcpAgent`.
 
 ### 3.2 Initial provider table (declared capabilities)
 
@@ -275,23 +260,16 @@ AI from [A] §2.
 | Proton | local Bridge | L Bridge only, paid | - | - | - | - | L SDK pre-1.0 | - | Idle | Drive when the SDK settles (U) | v3 |
 | Box | OAuth | - | - | - | - | - | Y | via Storage | Push (long-poll) | low priority | v3 |
 
-AI providers:
+AI providers (the accounts hold the key or the sign-in for the outside agent programs; nothing here
+calls a model):
 
-| Provider | Auth | Llm | Embed | Speech | ImageGen | Rerank | Locality | Discovery | Wave |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Ollama | none | Y | Y | - | - | - | OnDevice | probe `:11434`, `/api/show` capabilities (H) | v1 |
-| llama.cpp server | none / key | Y | Y | - | - | Y | OnDevice | probe `:8080`, `/props` (M) | v1 |
-| LM Studio | none | Y | Y | - | - | - | OnDevice | probe `:1234` (M) | v2 |
-| vLLM | none / key | Y | Y | Y STT | - | - | OnDevice / LocalNetwork | user URL, curated | v2 |
-| ComfyUI | none | - | - | - | Y (workflow registry) | - | OnDevice | probe `:8188` + our workflow files | when an ImageGen request kind and a consumer exist |
-| Anthropic | API key; Bedrock/Vertex/Foundry | Y | - | - | - | - | Cloud | `/v1/models` capabilities (H per [A]) |v1, after the model layer's cloud backends |
-| OpenAI | API key; ChatGPT sign-in later (R9) | Y | Y | Y | Y | - | Cloud | curated table |v1, after the model layer's cloud backends |
-| OpenRouter | OAuth mints key (R10) | Y | Y | L | Y | Y | Cloud | `/api/v1/models` modalities (H) |v1, after the model layer's cloud backends |
-| Gemini | AI Studio key; Vertex | Y | Y | Y TTS | Y | - | Cloud | `models.list` (H per [A]) | v2 |
-| Mistral, xAI | API key | Y | Y (Mistral) | Y | Y (xAI) | - | Cloud | model lists (M) | v2 |
-| Azure OpenAI / Foundry | Entra or key; endpoint + deployments | Y | Y | Y | Y | - | Cloud { region } | per deployment, user form | v3 |
-| GitHub Models | PAT `models:read` | Y | Y | - | - | - | Cloud | catalog (M) | v3 |
-| Claude.ai, Gemini CLI, Antigravity plan tokens | - | refused (R7, R8) | | | | | | | never |
+| Provider | Auth | Llm | Notes |
+| --- | --- | --- | --- |
+| Anthropic | API key | Y | `/v1/models` checks the key; the launcher hands it to the agent programs the file names |
+| OpenAI | API key; ChatGPT sign-in later (R9) | Y | curated table |
+| Google AI (Gemini) | API key | Y | `models.list` |
+| Claude Code, Codex, Gemini CLI, a generic ACP agent | the agent's own sign-in (`agent_login`) | - | no credential held here; the account says whether the agent is signed in |
+| Claude.ai, Gemini CLI, Antigravity plan tokens | - | refused (R7, R8) | never |
 
 ## 4. Service architecture
 
@@ -338,7 +316,7 @@ and by mailo in process), `account-dav` (mailo's WebDAV reply parsing, moved) an
 | `accountd` | zbus front end, consent store, probes; also serves the service locator front end where D-Bus is absent | new | yes | Linux first |
 | `account-sync`, `syncd` | `Replica` contract (§6.1), dataset kinds; journal and scheduler in syncd | new | SQLite | core yes |
 | `storage-*` (later) | one per family: `webdav`, `graph`, `gdrive`, `dropbox`, `s3` | new (mailo's CardDAV WebDAV code reused) | HTTP | yes |
-| `account-oauth`, `account-discover` | OAuth PKCE, loopback, device code, client registry (shipped `/usr/share/bardo/accounts/clients.toml` per channel, a user-supplied override written only by the Settings app), renewal, OpenRouter key mint; autoconfig, SRV, MX, `.well-known`, JMAP session, Nextcloud OCS, port probes | `mail-runtime/src/{oauth,signin,renewal,loopback,discover}.rs`, `mail-proto/src/discover` | HTTP | yes |
+| `account-oauth`, `account-discover` | OAuth PKCE, loopback, device code, client registry (shipped `/usr/share/bardo/accounts/clients.toml` per channel, a user-supplied override written only by the Settings app), renewal; autoconfig, SRV, MX, `.well-known`, JMAP session, Nextcloud OCS | `mail-runtime/src/{oauth,signin,renewal,loopback,discover}.rs`, `mail-proto/src/discover` | HTTP | yes |
 | `account-families` | `Provider` implementations (sign-in, discover, open, revoke) per family: Nextcloud (Login Flow v2), generic IMAP/SMTP + DAV, Microsoft; moved out of accountd so mailo builds the same families in process | new | HTTP | yes |
 | `account-dav`, `account-proxy` | WebDAV PROPFIND/REPORT/sync-collection/quota parsing; the IMAP, SMTP and HTTP relays behind `OpenAuthenticated` | `mail-pim/src/dav` (vCard and iCal values stay in mail-pim) | HTTP, TLS | yes |
 | `mail-proto`, `mail-pim` | stay in mailo, now "family" crates for Mail, Calendar, Contacts | unchanged | none | yes |
@@ -379,12 +357,11 @@ proposal can reuse it ([R] §2 portals).
 | `.Account` (per object, `/org/bardo/Accounts1/account/<id>`) | properties `Id s`, `Provider s`, `Label s`, `State s` (`ok`, `needs_reauth`, `offline`, `limited`), `Capabilities a(sa{sv})` | readable only with a grant | |
 | | `Reauthenticate(parent_window: s, options: a{sv}) -> o` | Request | |
 | `.Grants` | `Revoke(grant: s)`; `List() -> a(sa{sv})` (caller's own) | | |
-| `.Tokens` | `IssueToken(grant: s, audience: s) -> (ssx)` | kind (`bearer`, `xoauth2`, `api_key_handle`), value, expiry; short-lived access tokens only | refresh tokens never leave (§4.6) |
+| `.Tokens` | `IssueToken(grant: s, audience: s) -> (ssx)` | kind (`bearer`, `xoauth2`), value, expiry; short-lived access tokens only | refresh tokens never leave (§4.6) |
 | | `OpenAuthenticated(grant: s, endpoint: s) -> h` | a socket fd to a daemon-side authenticated relay. **v1 [departs §7.1/§7.2, owner 2026-10-05]**: IMAP (the relay logs in; the app sees a `* PREAUTH` greeting), SMTP (the relay does EHLO, STARTTLS and AUTH; the app sees a greeting and an EHLO reply without them), HTTP/1.1 for WebDAV, CalDAV, CardDAV and OCS (the relay adds `Authorization`, speaks TLS, reaches only the endpoint's origin and drops an app's own `Authorization`) | password protocols without releasing the password: a password never leaves accountd, to any app, sandboxed or not |
 | `.Request` (per sheet) | `Close()`; signal `Response(response: u, results: a{sv})` | 0 done, 1 cancelled, 2 other | the portal Request shape |
 | Signals on `.Manager` | `AccountAdded(o)`, `AccountRemoved(o)`, `CapabilityChanged(o)`, `NeedsReauth(o)`, `GrantChanged(s)` | sent only to holders of a relevant grant (unicast) | |
 | `org.bardo.SettingsModule1` | at `/org/bardo/Accounts1/settings`: `Describe`, `Get`, `Set`, `Changed` | 22 §9.4 (declared there, built in the UI kit's `ui-settings` feature `live`, not in account-dbus); keys `accounts.<id>.service.<kind>` (toggle), `accounts.<id>.grant.<grant>` (Revoke), `accounts.<id>.remove` (destructive, `Alert{Critical}`), `accounts.<id>.reauth`, `accounts.clients.<issuer>` (a user-supplied client id, Advanced) | the Settings app reads it; `Set` only from the `Settings` role |
-| `.Peer` | `Verdicts(app, need, class, usage)`, `ResolveKey(grant) -> h` (the key on a sealed memfd, never a string), `ReportLocal(provider, claims, state)` | only the `AccountDaemon` role [2026-10-05] | inferd asks with the app it derived from its own connection |
 | `org.bardo.AccountsSheet1` (served by the sheet host) | `Open(handle, parent_window, view: s)`, `Update(handle, view: s)`, `Close(handle)`, signal `Input(handle, input: s)` | only accountd's connection may `Open`; only the sheet owner's `Input` counts [refines §4.6: a typed password travels inward here, nothing outward] | the add, re-auth, device-code and consent conversations [2026-10-05] |
 | `.Manager` (mailo migration) | `Adopt(legacy)` | the daemon reads an app's own legacy keyring entries itself (gated by an `[adopt]` table, `org.bardo.Mail = "mailo"`), so no credential crosses a transport | [2026-10-05] |
 
@@ -401,14 +378,13 @@ a{sv}` with a `quota` key (used, total) from `Replica::quota`, `Pause(s)`, `Resu
 | --- | --- | --- |
 | Unit | a grant is `GrantKey { app: AppId, account, kind: CapabilityKind, class: DataClass, usage: Usage {Interactive, Background}, space: SpaceScope {Any, Only(SpaceId)} } -> Decision {Allow, Deny}` plus `GrantScope {Once, Always}` and its time; the newest grant for exactly the key decides, a denial winning a tie (`decide`). `Grant<K = GrantKey>` and `decide<K: Eq>` are generic over the key, so the action router keeps its own grants (an action, a caller, a Space) in the same shape; account grants made from the sheet cover `SpaceScope::Any` | P |
 | Answers | "Allow" stores one grant for the account picked; "Don't Allow" stores an `Always` denial for every account offered, so the app is not prompted again until Settings changes it; closing the sheet stores nothing; a `Once` grant is spent by the first token issued under it | P |
-| Data classes | `AppOwn`, `Mail`, `Calendar`, `Contacts`, `Notes`, `Files`, `Photos`, `Clipboard`, `Screen`, `Voice`, `Public` (closed enum; `Voice` is the person's own voice audio) | P |
+| Data classes | `AppOwn`, `Mail`, `Calendar`, `Contacts`, `Tasks`, `Notes`, `Files`, `Photos`, `Clipboard`, `Screen`, `Prompt`, `Public` (closed enum; `Prompt` is what the person typed to an agent) | P |
 | Prompt | by capability, not by provider: "Photos wants to keep its library in your Nextcloud files" (`Alert` on a `Sheet{Centre}` from the sheet host) | P |
 | First-party apps | Mail, Photos, Calendar, Notes, Files and the shell still get one prompt at first use; no silent pre-grant, so the per-app list in the Settings app is complete | P |
 | Identity of caller | `AppId { name: AppName (reverse DNS), isolation: Isolation {Flatpak, Unsandboxed, InProcess} }`, established by the transport, never sent by the caller. Flatpak: app id from the sandbox info of the caller's pid (`GetConnectionCredentials`, pidfd); native: the systemd `app-<id>-*.scope` cgroup, marked "unsandboxed" (R12) | P |
 | Flatpak reach | `--talk-name=org.bardo.Accounts1` finish arg; consent is enforced inside the daemon | P |
 | Storage | the consent store is accountd's own table, PermissionStore-shaped, so a portal can adopt it; persisted with the registry as `$XDG_STATE_HOME/accounts/registry.json` (`Persisted { vocab, accounts, grants, toggles }`, atomic write; JSON, not SQLite: tens of rows, no SQLCipher in mailo); a vocabulary bump now needs a migration test [2026-10-05] | P |
-| Voice | the caller `org.bardo.Voice` with class `Voice` and an `OnDevice` route holds a shipped default grant, because the person's first-use voice consent (a shell sheet) is the grant; any other route for `Voice` needs `ai.local_only` off, a floor change and an explicit grant; an app transcribing its own files uses its own class and the normal grant | P |
-| Audit | grants, denials, revocations, token issues (with audience), proxy opens, sign-ins, re-auths, removals, adoptions: time, app, account, capability; never content; `$XDG_STATE_HOME/bardo/accountd/audit.jsonl`, the shape of inferd's [2026-10-05] | P |
+| Audit | grants, denials, revocations, token issues (with audience), proxy opens, sign-ins, re-auths, removals, adoptions: time, app, account, capability; never content; `$XDG_STATE_HOME/bardo/accountd/audit.jsonl` [2026-10-05] | P |
 | Add and allow | when an app's `Choose` finds no fitting account and the person adds one from that sheet, the last step reads "Add, and allow Mail to use it": one grant, not a second prompt [refines, 2026-10-05] | P |
 | Audience | `IssueToken` refuses an audience outside the grant's kind (`AudienceNotGranted`) | P |
 
@@ -417,9 +393,9 @@ a{sv}` with a `quota` key (used, total) from `Replica::quota`, `Pause(s)`, `Resu
 | Rule | St |
 | --- | --- |
 | Refresh tokens, passwords, API keys and E2E device keys live in the Secret Service through oo7 (Linux), keyring-core stores elsewhere, attributes `{service, account, purpose}`; never SQLite, never config files, never logs (mailo's rule, [R] §1) | P |
-| Apps receive short-lived access tokens, an `ApiKeyHandle` (inferd resolves it through `Peer.ResolveKey`; the key itself never leaves), or an authenticated relay fd (`OpenAuthenticated`, v1); there is no password token kind [2026-10-05] | P |
+| Apps receive short-lived access tokens, or an authenticated relay fd (`OpenAuthenticated`, v1); there is no password token kind [2026-10-05] | P |
 | Backends: `Oo7Secrets` on Linux; `KeyringSecrets` (keyring-core's Apple and Windows stores, mailo's chunking) on macOS and Windows, its blocking calls on a dedicated thread; not the `keyring` crate's Secret Service store (blocking zbus, the known zbus/tokio hazard) [2026-10-05] | P |
-| For AI, apps never see keys at all: inferd makes the call | P |
+| For AI, an API key reaches only the outside agent program the provider file names, through the launcher (`RequestAgentKey`); other apps never see it | P |
 | Removing an account wipes secrets, grants, sync journal rows and caches in one step, after an `Alert{Critical}` naming what is removed | P |
 | No Secret Service (headless): oo7's file backend keyed by the Secret portal, or refuse with `Unavailable` | P |
 
@@ -452,8 +428,8 @@ let token = accounts.token(&candidate, &Audience("webdav".into())).await?;  // s
 | --- | --- | --- |
 | `Need` | mirrors `Capability` with minimums; one variant per kind; protocol fields (transport, wire, hashes) are not asked for | P |
 | `Found` | closed enum; the app renders every arm | P |
-| `Accounts` | `connect`, `over`, `find`, `request_grant`, `add_account`, `token`, `grants`, `revoke`, `infer`; a refusal is `ClientError::Refused(Refusal)` or `InferRefused(InferRefusal)` | P |
-| Family clients | `StorageClient`, `MailClient` (mailo), `PimClient`, `LlmClient` (talks to inferd) | P |
+| `Accounts` | `connect`, `over`, `find`, `request_grant`, `add_account`, `token`, `grants`, `revoke`; a refusal is `ClientError::Refused(Refusal)` | P |
+| Family clients | `StorageClient`, `MailClient` (mailo), `PimClient` | P |
 | UX pieces (Bardo) | `AccountPicker` (a `PopUpButton` listing granted accounts + "Add Account…"), `NoAccount` (`EmptyState` with an action), `AccountBadge` (`ProviderMark` + `Label`), `LimitedNote` (`Label{Secondary}` from `Restriction`) | P |
 
 ### 5.2 Mail (mailo)
@@ -482,7 +458,7 @@ folder of any Storage account**; provider photo APIs are extras.
 | Delete | tombstone into Recently Deleted for 30 days (setting `photos.recently_deleted_days`), then the original is removed | P |
 | Import | local folders, camera/phone (MTP later), Apple privacy export, Google Photos Picker session (C1) | P |
 | Upload targets | Google Photos `appendonly` as an optional one-way backup, album "From <desktop name>" (R1) | P |
-| On-device search | faces, objects, places by local models through inferd with `DataClass::Photos` pinned to OnDevice (20 §2.9) | P |
+
 
 Provider verdicts for the library home:
 
@@ -510,13 +486,12 @@ browser or a secret are sheet-host sheets that Settings app opens with `AddAccou
 
 | Screen | Components (design/30) | St |
 | --- | --- | --- |
-| Sidebar | `Row` "Accounts" and `Row` "Intelligence" in the `List{SourceList}` | P |
+| Sidebar | `Row` "Accounts" in the `List{SourceList}`; the add list groups providers as Internet Accounts, Intelligence (AI services) and Agents | P |
 | Accounts list | `List{Inset}` of `Row`: leading `ProviderMark`, title the address, detail the enabled kinds ("Mail, Calendar, Files"), trailing `Accessory::Chevron`; state `NeedsReauth` shows `Badge{Alert}` and a `Button{Inline}` "Sign In…"; footer `Button{Push}` "Add Account…" | P |
 | Account detail | `SectionHeader` "Services" then one `Row` per capability with `Accessory::Toggle`; a limited one shows a `Label{Secondary}` from `Restriction`; `SectionHeader` "Apps using this account" with `Row`s per grant and a Revoke `Button{Inline}`; `Button{Push, role Destructive}` "Remove Account…" → `Alert{Critical}` | P |
 | Add sheet (the sheet host) | `Sheet{Attach::Window, Regular}`: `List{Inset}` of provider `Row`s, "Other…" → `FieldRow`s of `TextField` (address, server, `Secure` password); OAuth step shows `ProgressIndicator{Spinner}` "Continue in your browser" and a `Button` "Copy link"; discovery result shown as `Row`s with `Toggle`s before Done | P |
 | Consent | `Alert{Informational}` with app icon, one sentence, "Don't Allow" / "Allow" | P |
-| Intelligence page | `Toggle` "Use cloud models" (inverse of local-only), `List` of AI accounts (local ones marked "On this computer"), per-tier `PopUpButton`, spend `TextField` + `Stepper`, "Usage" `Table` (P2), per-app `Row`s with `Toggle` | P |
-| First run | two optional steps in the setup flow: "Sign in to your accounts" (the provider list, "Skip") and "Intelligence" (`RadioGroup`: Off / On this computer only / Also cloud accounts; default On this computer only when a local runtime is found, else Off) | P |
+| First run | one optional step in the setup flow: "Sign in to your accounts" (the provider list, "Skip") | P |
 
 ## 6. Sync engine
 
@@ -594,10 +569,10 @@ those keys. v3, O.
 | --- | --- | --- |
 | Crates | the accounts service's `account-core`, `-provider`, `-secrets`, `-service`, `-client` (frozen), plus `account-families`, `-oauth`, `-discover`, `-dav`, `-proxy`, extracted from mailo where mailo has the code; mailo builds on them on all three platforms | P |
 | accountd | the whole D-Bus API of §4.4, `OpenAuthenticated` included (owner, 2026-10-05), `Peer` and the sheet conversation; consent; Secret Service via oo7; settings module | P |
-| Kinds | Identity, Mail, Calendar, Contacts, Tasks, Storage (with quota), Llm, Embeddings, Speech, ComputerUse; ImageGen and Rerank when a request kind and a consumer exist | P |
-| Providers | Nextcloud, Microsoft (our own verified multi-tenant client), generic IMAP/SMTP + DAV; AI: Ollama, llama.cpp, the supervised `local`; Anthropic key, OpenAI key and OpenRouter once the model layer's cloud backends exist. Google: **TODO** (owner, 2026-10-05) | P |
+| Kinds | Identity, Mail, Calendar, Contacts, Tasks, Storage (with quota), Llm, Agent | P |
+| Providers | Nextcloud, Microsoft (our own verified multi-tenant client), generic IMAP/SMTP + DAV; AI: Anthropic key, OpenAI key, Google AI key and the agent programs' own sign-ins. Google: **TODO** (owner, 2026-10-05) | P |
 | syncd | journal, scheduler, `Replica` for WebDAV and Graph (Google Drive with the Google TODO); the `PimMirror` dataset (§6.2); the Photos dataset built and contract-tested | P |
-| UI | the Settings app Accounts and Intelligence pages, sheets drawn by the shell (Bardo `ui-shell::accounts` views), first-run steps | P |
+| UI | the Settings app Accounts page, sheets drawn by the shell (Bardo `ui-shell::accounts` views), first-run steps | P |
 | Photos | the app is its own repo and starts after mail and calendar work end to end (owner, 2026-10-05); library on Storage, import from folders | P |
 
 Acceptance (each an automated test on private buses, scratch `XDG_*`/`HOME`, a fake Secret
@@ -613,11 +588,8 @@ Service and fake servers; the real system is never touched):
 5. Photos: 1 000 fixtures imported on machine A appear on machine B through a fake WebDAV;
    a favourite set on both while offline resolves by clock; a duplicate import stores one
    original; an expired anchor reconciles with zero re-uploads.
-6. With `ai.local_only = on`, a `summarise` request with `DataClass::Mail` from Mail runs on
-   Ollama; with Ollama stopped it returns `Unavailable`, never a cloud call.
-7. A spend cap of 1 USD stops further OpenRouter calls for that app and shows the reason.
-8. Removing an account leaves no secret, grant, journal row or cache file behind.
-9. A Flatpak-identified test app reads an app-password IMAP account through `OpenAuthenticated`
+6. Removing an account leaves no secret, grant, journal row or cache file behind.
+7. A Flatpak-identified test app reads an app-password IMAP account through `OpenAuthenticated`
    without receiving the password (moved from v2), and the scan of item 3 also finds no
    password in any IPC reply or frame.
 
@@ -625,12 +597,12 @@ Service and fake servers; the real system is never touched):
 
 | Item | Acceptance | St |
 | --- | --- | --- |
-| iCloud, Fastmail, Dropbox, generic JMAP, S3/B2, LM Studio, vLLM, Gemini, Mistral, xAI | each provider file passes the provider conformance test against a recorded fake | P |
+| iCloud, Fastmail, Dropbox, generic JMAP, S3/B2, Gemini | each provider file passes the provider conformance test against a recorded fake | P |
 | Google (when the owner lifts the TODO): Calendar, People, Tasks, Drive AppFolder, Photos upload and picker on our client; Gmail and full Drive on a user-supplied client | conformance against a recorded fake; the 7-day `Testing` reminder | O |
 | ChatGPT sign-in (R9), after a registration spike | a plan-billed account completes a Responses call and shows `PlanBudget` usage | O |
 | Files: Locations in the sidebar, selective sync; open/save chooser lists Storage accounts | a file saved from a sandboxed app lands in OneDrive and appears on the other machine | O |
 | Desktop-own account: settings, Spaces, dock, widgets, style CSS synced E2E over a Storage grant | changing the dock on A shows on B within one poll; the Storage account holds only ciphertext | O |
-| MCP edge (`bardo-actions-mcp` in the actions service, not inferd) | Notes exposes "search notes" as a tool; a chat in the launcher calls it after a confirmation | P |
+| MCP edge (`bardo-actions-mcp` in the actions service) | Notes exposes "search notes" as a tool; a chat in the launcher calls it after a confirmation | P |
 
 ### 7.3 v3 (the ambitious options)
 
@@ -647,7 +619,7 @@ Service and fake servers; the real system is never touched):
 
 **Answered 2026-10-05** (with the accounts plan's D1-D18, `~/rs-wt/accounts/PLAN.md` §7): 1 is
 left as a TODO (no Google work for now); 2 (a); 3 as recommended without Google, with the cloud
-AI keys after the model layer's cloud backends and ComfyUI when an ImageGen consumer exists; 14 departs:
+AI keys kept for the outside agent programs; 14 departs:
 The shell hosts the sheets on our desktop (§4.1). Also decided: `OpenAuthenticated` in v1 (§4.4);
 syncd in v1 with `PimMirror`; JSON registry and jsonl audit; oo7 on Linux and keyring-core
 stores elsewhere. Items 4-13 stand as recommended.
@@ -661,13 +633,13 @@ stores elsewhere. Items 4-13 stand as recommended.
 2. **Microsoft client.** (a) ship one multi-tenant public client with publisher verification;
    (b) user-supplied. **Recommend (a)**: free, no assessment. (C11)
 3. **v1 providers.** **Recommend** Nextcloud, Microsoft, Google (limited), generic
-   IMAP/SMTP + DAV; AI: Ollama, llama.cpp, ComfyUI, Anthropic key, OpenAI key, OpenRouter.
+   IMAP/SMTP + DAV; AI: Anthropic key, OpenAI key, Google AI key.
    iCloud, Fastmail, Dropbox in v2. (§7.1)
 4. **Photos library default home.** (a) ask at first launch among Storage grants; (b) local
    only until the user picks. **Recommend (a)**, with "This computer only" offered as the
    last choice.
-5. **AI default.** (a) off until chosen; (b) local-only on when a local runtime is found;
-   (c) cloud allowed. **Recommend (b)** with the first-run step making it explicit. (R14)
+5. **AI default.** Removed with the desktop's own model layer (2026-12-08): there is no local
+   or cloud model setting here; outside agents bring their own.
 6. **ChatGPT sign-in.** (a) spike the open-source registration path in v2; (b) API keys only.
    **Recommend (a)**. (C7)
 7. **Desktop-own account and E2E sync of settings/Spaces/dock/widgets/style CSS.** (a) yes in v2
@@ -680,8 +652,8 @@ stores elsewhere. Items 4-13 stand as recommended.
 11. **GNOME Online Accounts compatibility.** **Recommend** defer to v3 and verify GOA's
     interfaces first.
 12. **Repos and boundaries.** (a) one new repo holding `accounts-*`, accountd, accounts-ui,
-    syncd, inferd and the provider files, mailo depending on it by path like the service locator; (b) split
-    AI (inferd) into its own repo. **Recommend (a)** now, split later if inferd grows. Name
+    syncd and the provider files, mailo depending on it by path like the service locator; (b) split
+    AI keys into their own repo. **Recommend (a)** now. Name
     candidates: `accounts` (holds the keys, forwards the deliveries), `lanyard`. **Recommend
     `accounts`.**
 13. **Consent for first-party apps.** (a) one prompt each; (b) silent pre-grant. **Recommend
@@ -716,9 +688,9 @@ stores elsewhere. Items 4-13 stand as recommended.
 
 1. Google: a TODO for now (2026-10-05).
 2. Microsoft: ship one verified multi-tenant client.
-3. v1 providers: Nextcloud, Microsoft, generic IMAP/DAV; AI: Ollama, llama.cpp, the supervised `local`; cloud keys after the model layer's cloud backends.
+3. v1 providers: Nextcloud, Microsoft, generic IMAP/DAV; AI: Anthropic, OpenAI and Google AI keys for the outside agent programs.
 4. Photos library home: ask at first launch among Storage accounts.
-5. AI default: local-only on when a local runtime is found.
+5. AI default: removed with the desktop's own model layer (2026-12-08).
 6. ChatGPT sign-in: spike the open-source registration in v2.
 7. Desktop-own account with E2E sync of settings, Spaces, dock, widgets, style CSS: yes in v2, over your own Storage.
 8. Keychain: passwords and SSH keys in v3; passkeys later.
@@ -742,15 +714,15 @@ an edit here and a change there in step.
 
 | Section here | the accounts crate | Frozen as |
 | --- | --- | --- |
-| §2 vocabulary, provenance, restrictions | `account-core` (and `prov` for the companion's shared ids, labels and `Actor`) | `Capability`, `CapabilityKind`, `VocabVersion(3)`, `ComputerUse`, `Family` (moved here from account-provider), `endpoint` (`ServiceEndpoint`, `EndpointUrl`, `Origin`, `Tls`, `LoginName`, `EndpointProtocol`, `RelayPlan`), `sheet` (`SheetView`, `SheetInput`, `Stage`, `step`), `store` (`Persisted`, the migration table), `audit` (`AuditEntry`), `stream` (`ByteStream`, `duplex`), `Need`, `matches -> Match`, `Claim`/`Offer`/`Subject`/`Provenance`, `effective`, `Restriction`/`Limit`, `Locality`/`Tier`/`Billing` |
+| §2 vocabulary, provenance, restrictions | `account-core`, `account-capability` (and `prov` for the shared ids, labels and `Actor`) | `Capability`, `CapabilityKind`, `VocabVersion`, `Family` (moved here from account-provider), `endpoint` (`ServiceEndpoint`, `EndpointUrl`, `Origin`, `Tls`, `LoginName`, `EndpointProtocol`, `RelayPlan`), `sheet` (`SheetView`, `SheetInput`, `Stage`, `step`), `store` (`Persisted`, the migration table), `audit` (`AuditEntry`), `stream` (`ByteStream`, `duplex`), `Need`, `matches -> Match`, `Claim`/`Offer`/`Subject`/`Provenance`, `effective`, `Restriction`/`Limit` |
 | §3 providers | `account-provider` | `ProviderSpec` (the TOML file, with `[matching]`), `parse_provider`, `ProviderSet` (`claiming`), `Issuer` (`endpoints`), `Discovery`, traits `Provider` (`sign_in`, `revoke`) and `ProviderSession`, `SignIn`/`SignInStep`/`Signed`, the client registry file (`ClientsFile`) |
-| §4.1-4.3 core, transports | `account-service`, `account-client` | `AccountService` over `Provider`, `Secrets`, `Sheets` (replacing `Prompter`), `Clock`, `RegistryStore`, `AuditSink`; `open_authenticated`; `AccountsRequest`/`AccountsReply`; `Transport` (`call` for accountd, `open_authenticated` returning an `AuthenticatedStream`, `open_with` for an inference session, with `open` the same without trace options) with `DbusTransport`, `SocketTransport`, `InProcess`; `InferSession` |
-| §4.4 D-Bus | `account-dbus` | proxies and skeletons for `org.bardo.Accounts1` (`Manager` with `Adopt`, `Account`, `Grants`, `Tokens`, `Request`, `Peer`), `org.bardo.AccountsSheet1`, the caller table (`CallerRole`, `ProcCallers`), `org.bardo.Sync1`, `org.bardo.Inference1` (`Open`, `Prepare`, `EnginesChanged`, `Gpu`); `dbus/*.xml` |
+| §4.1-4.3 core, transports | `account-service`, `account-client` | `AccountService` over `Provider`, `Secrets`, `Sheets` (replacing `Prompter`), `Clock`, `RegistryStore`, `AuditSink`; `open_authenticated`; `AccountsRequest`/`AccountsReply`; `Transport` (`call` for accountd, `open_authenticated` returning an `AuthenticatedStream`) with `DbusTransport`, `SocketTransport`, `InProcess` |
+| §4.4 D-Bus | `account-dbus` | proxies and skeletons for `org.bardo.Accounts1` (`Manager` with `Adopt`, `Account`, `Grants`, `Tokens`, `Request`), `org.bardo.AccountsSheet1`, the caller table (`CallerRole`, `ProcCallers`), `org.bardo.Sync1`; `dbus/*.xml` |
 | §4.5 consent | `account-core` `consent` | `Grant<K = GrantKey>`, `GrantKey` (with `space`), `decide<K: Eq> -> Verdict`, `SpaceId`/`SpaceScope`, `availability -> Availability`, `ConsentAsk`/`ConsentAnswer`, `AppId` |
 | §4.6 secrets | `account-secrets` | `Secrets` (get, put, delete, delete_account), `attributes`, `MemorySecrets`, `Oo7Secrets`, `KeyringSecrets` (stubs until W2a) |
 | §5.1 client | `account-client` | `Accounts`, `Found`, `ConsentOffer`, `NoAccount` |
 | §6 sync | `account-sync` | `Replica` (with `quota`), `Quota`, `Cursor`, `ChangePage`, `Conflict`, `DatasetKind`/`ConflictRule`, `MemoryReplica` |
-| §3, §4.2, §4.4 families and relays | `account-families`, `http-core`, `account-oauth`, `account-discover`, `account-dav`, `account-proxy` | `FamilyProvider` (Nextcloud, generic IMAP/DAV, Microsoft, API key, OpenRouter; no Google), the `Http` seam, PKCE and `ClientRegistry`, the `Dns` seam and parsers, `Multistatus`, the IMAP/SMTP/HTTP relay machines and `relay`; skeletons with `todo!()` bodies, each named in the accounts service's FINDINGS with its lane |
+| §3, §4.2, §4.4 families and relays | `account-families`, `http-core`, `account-oauth`, `account-discover`, `account-dav`, `account-proxy` | `FamilyProvider` (Nextcloud, generic IMAP/DAV, Microsoft, API key; no Google), the `Http` seam, PKCE and `ClientRegistry`, the `Dns` seam and parsers, `Multistatus`, the IMAP/SMTP/HTTP relay machines and `relay`; skeletons with `todo!()` bodies, each named in the accounts service's FINDINGS with its lane |
 | §4.1 processes | `accountd`, `syncd` | skeletons that build their service and exit "not implemented" |
 
 Frozen decisions that differ from the first proposal of this document, each already applied in
@@ -758,12 +730,6 @@ its section: closed sets use serde slugs rather than `Word` (§2.1); `Restrictio
 `limits` (§2.5); every capability row in a provider file writes every field (§3.1); `Usage`
 (interactive or background) is part of every grant and query (§4.4, §4.5); `Availability` adds
 `denied`; `Found::Several` is picked app-side from granted accounts; `Calendar` joins the
-on-device floor; `Replica::changes` takes a `Cursor` and writes return versions (§6.1). The companion
-freeze (2026-10) added: `VocabVersion(2)` with `ComputerUse`, `DataClass::Voice` and the Space
-dimension of a grant (§2.3, §4.5); streaming inference sessions with tools, computer-use steps
-and speech on the `Open` fd, `Prepare`, `EnginesChanged` and `Gpu` (§4.4, §5.5); and the removal
-of inferd's MCP host role (§5.5).
-
-The rig amendment (2026-10-03) added, before any fill: chat controls, a stop reason, a thought seal and `Choice` replies on the chat wire; an embedding role, batch limit and prompts; the `options` vardict of `Inference1` with the reserved `traceparent`; and the decision that inferd owns retry and structured-output repair (§5.5). The matching code is the accounts service's `inference-core`, `account-core` and `account-dbus`; the model layer's `model-provider`, `model-wire` and `model-extract` hold the engine side.
+on-device floor; `Replica::changes` takes a `Cursor` and writes return versions (§6.1). The Space dimension of a grant (§4.5) was added with `VocabVersion(2)`.
 
 The accounts amendment (2026-10-06, the accounts service a209912) froze, before the account fills: endpoints on accounts and candidates, `OpenAuthenticated` in v1 with its relays, the sheet conversation (`Sheets`, `AccountsSheet1`, the `SheetView` machine), `Peer` (no `OpenCredential`), `Adopt`, caller roles, `[matching]`, sign-in and revoke on `Provider`, the persisted registry and audit, `Replica::quota`, and the family crates; `VocabVersion(3)`, and from now on a bump needs a migration row (§4.5 Storage). A grant's audience is a family slug (or a fixed row endpoint) of the families serving its kind, plus `smtp` when a mail row sends.
