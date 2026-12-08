@@ -3,7 +3,6 @@ use settings_types::schema::{
     AgentSetting, AppId, Exposure, FilePath, ForeignTables, Help, KeyKind, KeyPath, KeySpec, Label,
     Page, Schema, Section, WordLabels,
 };
-use std::collections::BTreeMap;
 
 fn key(path: &str, section: &str) -> KeySpec {
     KeySpec {

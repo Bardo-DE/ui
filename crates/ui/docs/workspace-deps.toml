@@ -127,22 +127,17 @@ clap = { version = "4", features = ["derive"] }
 cedar-policy = "4.13"
 # bardo-actions-mcp: pin the minor.
 rmcp = { version = "3.5", default-features = false, features = ["server", "transport-io"] }
-# model-http: one HTTP stack, Unix sockets. The cloud TLS stack is rustls, never OpenSSL.
+# One HTTP stack, Unix sockets. The TLS stack is rustls, never OpenSSL.
 hyper = "1"
 hyper-util = "0.1.21"
 http-body-util = "0.1"
 # TLS crypto is ring, never aws-lc-rs: aws-lc-sys carries an OpenSSL licence the deny allow-list
 # refuses (accounts W1a, 2026-10-06). mailo already builds rustls this way.
-hyper-rustls = { version = "0.27", default-features = false, features = ["ring", "http1", "tls12", "native-tokio", "logging"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 base64 = "0.22"
-fast_image_resize = "6.1.0"
-blake3 = "1"
-# memory-seal.
-chacha20poly1305 = "0.10"
 zeroize = "1"
 getrandom = "0.3"
-# eventlog, recall: SQLCipher built from source with a vendored OpenSSL (spike S-SQL: FTS5 works
+# sync-journal-sqlite: SQLCipher built from source with a vendored OpenSSL (spike S-SQL: FTS5 works
 # in an encrypted DB, a wrong key fails, licences pass the allow-list).
 rusqlite = { version = "0.40", features = ["bundled-sqlcipher-vendored-openssl"] }
 tar = "0.4"
@@ -163,16 +158,11 @@ hickory-resolver = "0.26"
 keyring-core = "1"
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
 windows-native-keyring-store = "1"
-# memoryd (the memory service): the Landlock sandbox around the daemon (ask 115); sandbox-enter, the exec stage
-# inside an agent's sandbox; MIT OR Apache-2.0.
+# sandbox-enter: the exec stage inside an agent's sandbox (Landlock); MIT OR Apache-2.0.
 landlock = "0.4"
-# recall-fastembed only; excluded from the gate.
-fastembed = "7.1"
 # The minor the compositor stack resolves.
 reis = "0.7"
-atspi = "0.30"
-# voiced (the actions service): the capture device through pipewire-rs, MIT (libpipewire through bindgen;
-# agent-spec voice.md section 2.3, spike V-A).
+# The capture device through pipewire-rs, MIT (libpipewire through bindgen).
 pipewire = "0.10"
 # Dev-dependencies.
 proptest = "1"

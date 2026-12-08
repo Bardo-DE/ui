@@ -2,7 +2,6 @@ use super::{SettingEdit, value_of};
 use settings_types::schema::{
     AgentSetting, Exposure, Help, KeyKind, KeyPath, KeySpec, Label, Page, Section, WordLabels,
 };
-use std::collections::BTreeMap;
 
 fn text(word: &str) -> toml::Value {
     toml::Value::String(word.to_owned())

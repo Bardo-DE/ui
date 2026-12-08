@@ -9,6 +9,12 @@ replaces the "28-ACCOUNTS" design doc promised by `20-SURFACES.md#117-accounts-s
 this pass, **M** secondary source or research file not re-checked, **U** unverified (the
 design must not depend on it).
 
+**2026-12-08:** the desktop's own AI stack (the AI broker inferd, its engines, the memory service,
+speech and computer use) was cut. Agents are outside programs reached over ACP and MCP. The accounts
+layer keeps AI keys and their permits for those programs; the sections on the broker, local-runtime
+discovery and the Inference interface were removed, and remaining mentions of inferd below are
+history.
+
 Research inputs, cited by tag and section:
 
 | Tag | File | What it holds |
@@ -287,18 +293,6 @@ AI providers:
 | GitHub Models | PAT `models:read` | Y | Y | - | - | - | Cloud | catalog (M) | v3 |
 | Claude.ai, Gemini CLI, Antigravity plan tokens | - | refused (R7, R8) | | | | | | | never |
 
-### 3.3 Local AI auto-discovery
-
-| Step | Rule | St |
-| --- | --- | --- |
-| Probe | inferd (§4.1) probes the default ports above on `127.0.0.1` at start, on a D-Bus `Rescan`, and when a user unit named in settings starts; plus URLs the user listed | P |
-| Identify | the runtime's own endpoint names the runtime and its models (`/api/tags` + `/api/show`, `/props`, `/v1/models`) | P |
-| Account | each running runtime is an account with `Auth::None`, `Locality::OnDevice`, provenance `Discovered`; it appears in the Settings app without a sign-in and disappears (state `Offline`, not deleted) when the process stops | P |
-| Supervised | engines inferd runs itself (llama.cpp, vLLM, a speech host; confined, no network) are one account, `local` (`Discovery::Supervised`, `providers/local.toml`); its models come from the catalog at provenance `Curated`, and the account is present while an engine is stopped (readiness `Loadable`), unlike a probed runtime, which goes `Offline` | P |
-| LAN | a URL on another host is `LocalNetwork` (e.g. a Tailscale peer); never auto-probed | P |
-| GPU arbitration | one 16 GB GPU (RTX 5070 Ti): inferd serialises local LLM and ComfyUI jobs, asks Ollama to unload idle models (`keep_alive`), exposes the `Gpu` property (`idle`, `busy`, `loading`) so apps show a queue state; CPU engines (speech) cost no VRAM | P |
-| Readiness | `Readiness {Ready, Loading, Loadable, Downloading(Permille), Downloadable, Unavailable}` per model, the pattern of the browser and Windows on-device APIs ([A] §5); a session whose engine is loading gets `Waiting(Loading)` events and the app shows "working", never its own spinner | P |
-
 ## 4. Service architecture
 
 ### 4.1 Processes
@@ -307,22 +301,18 @@ AI providers:
 | --- | --- | --- | --- |
 | `accountd` | account registry, provider registry, token broker, secrets, consent store, discovery and probes, the Settings live module | the control plane; small, must never stall | P |
 | `syncd` | the sync journal, anchors, the polling scheduler, dataset plug-ins (Photos first) | a failing backend or a long upload cannot block sign-in ([R] §3) | P |
-| `inferd` | the AI broker: routing, policy, spend, audit, wire adapters, engine supervision, GPU queue, streaming sessions | streams and big payloads; restartable alone | P |
 | sheet host | the sheets accountd must draw itself: add account, consent prompt, chooser, re-auth, device code. It serves `org.bardo.AccountsSheet1` (§4.4) and draws the UI kit's `ui-shell::accounts` views from the accounts service's `SheetView`. **[departs §8 item 14, 2026-10-05]** On our desktop the host is **the shell** (an Overlay with `Sheet` material and exclusive keyboard, the pattern of its `Confirm1` sheet and polkit agent; phase B moves it to the compositor's trusted surface); where accountd is absent (macOS, Windows, another Linux desktop) the app hosting the core in process (mailo) draws the same view; a standalone `account-sheet` for other Linux desktops with accountd is later | an app cannot draw its own consent; same split as portal backends ([R] §2 portals) | P |
 
 All are user-session services, D-Bus activated on Linux, single-instance through the service locator
-([R] §1). syncd gets tokens and authenticated streams from accountd like any client; inferd also
-uses accountd's `Peer` interface (§4.4) for verdicts on behalf of the calling app, API-key
-resolution and reporting probed local runtimes.
+([R] §1). syncd gets tokens and authenticated streams from accountd like any client.
 
 **Caller roles [refines §4.5, 2026-10-05].** One caller table (`account-dbus` `ProcCallers`, shared
-by accountd and inferd) maps a connection's pid, through its cgroup scope or Flatpak info and
+by accountd) maps a connection's pid, through its cgroup scope or Flatpak info and
 `identity_of`, to an `AppId` and a role from a shipped table (`/etc/bardo/accountd-callers.toml`, the
-user file wins): `App`, `Settings` (the Settings app), `SheetHost` (the shell), `AccountDaemon` (inferd, syncd),
-`Agent` (actiond, companiond, readerd, the computer-use daemon, bardo-do, bardo-actions-mcp), `ComputerUse` (the computer-use daemon, for inferd). A
+user file wins): `App`, `Settings` (the Settings app), `SheetHost` (the shell), `AccountDaemon` (syncd),
+`Agent` (actiond, bardo-do, bardo-actions-mcp). A
 sender with no app scope and no Flatpak info is refused. accountd refuses every account call from
-the `Agent` role (`Choose`, `AddAccount`, `Reauthenticate`, `IssueToken`, `OpenAuthenticated`);
-agents keep inferd.
+the `Agent` role (`Choose`, `AddAccount`, `Reauthenticate`, `IssueToken`, `OpenAuthenticated`).
 
 ### 4.2 Crates and the extraction from mailo
 
@@ -348,7 +338,6 @@ and by mailo in process), `account-dav` (mailo's WebDAV reply parsing, moved) an
 | `accountd` | zbus front end, consent store, probes; also serves the service locator front end where D-Bus is absent | new | yes | Linux first |
 | `account-sync`, `syncd` | `Replica` contract (§6.1), dataset kinds; journal and scheduler in syncd | new | SQLite | core yes |
 | `storage-*` (later) | one per family: `webdav`, `graph`, `gdrive`, `dropbox`, `s3` | new (mailo's CardDAV WebDAV code reused) | HTTP | yes |
-| `inference-core`, `inferd` | typed request model, routing, policy, spend, audit, `Model` trait; adapters later (`ChatCompletions`, `Responses`, `Messages`, `GenerateContent`, `OllamaNative`, `ComfyWorkflow`) | new | HTTP (adapters) | core yes |
 | `account-oauth`, `account-discover` | OAuth PKCE, loopback, device code, client registry (shipped `/usr/share/bardo/accounts/clients.toml` per channel, a user-supplied override written only by the Settings app), renewal, OpenRouter key mint; autoconfig, SRV, MX, `.well-known`, JMAP session, Nextcloud OCS, port probes | `mail-runtime/src/{oauth,signin,renewal,loopback,discover}.rs`, `mail-proto/src/discover` | HTTP | yes |
 | `account-families` | `Provider` implementations (sign-in, discover, open, revoke) per family: Nextcloud (Login Flow v2), generic IMAP/SMTP + DAV, Microsoft; moved out of accountd so mailo builds the same families in process | new | HTTP | yes |
 | `account-dav`, `account-proxy` | WebDAV PROPFIND/REPORT/sync-collection/quota parsing; the IMAP, SMTP and HTTP relays behind `OpenAuthenticated` | `mail-pim/src/dav` (vCard and iCal values stay in mail-pim) | HTTP, TLS | yes |
@@ -404,22 +393,7 @@ slug; `class` and `usage` are `DataClass` and `Usage` slugs. The full introspect
 `dbus/org.bardo.Accounts1.xml`, checked against the skeletons by a test.
 
 syncd serves `org.bardo.Sync1` at `/org/bardo/Sync1` (`Datasets() -> as`, `Status(dataset: s) ->
-a{sv}` with a `quota` key (used, total) from `Replica::quota`, `Pause(s)`, `Resume(s)`, signals `Progress(s, a{sv})`, `Conflict(s, a{sv})`); inferd
-serves `org.bardo.Inference1` at `/org/bardo/Inference1`:
-
-| Member | Signature | Notes |
-| --- | --- | --- |
-| `Availability` | `(need, class, options) -> s` | `need` may be `computer_use` or `speech`; `options` is an `a{sv}` whose reserved key is `traceparent` |
-| `Open` | `(need, class, tier, options) -> h` | `options` is an `a{sv}`: the reserved key `traceparent` carries the caller's W3C trace context (a version 00 string, ids only, never content) so one task is one trace across daemons; absent, inferd starts its own root; an unknown key is ignored. A Unix stream socket pinned to the one model the route chose. The client writes `ClientFrame` frames (`Request(InferRequest)`, `Cancel`, `Audio`, `EndOfAudio`); inferd writes `InferEvent` frames (`Routed`, `Waiting`, `TextDelta`, `ThoughtDelta`, `ToolCall`, `ActionProposed`, `Usage`, `Heard`, `Spoken`, exactly one `Finished` per turn). Framing is the `{vocab, body}` envelope of account-core's wire (4-byte length, 16 MiB cap). `ImageSource::Attached(i)` names the i-th memfd received with SCM_RIGHTS on that frame, so screenshots are never base64 on the bus |
-| `Prepare` | `(need, class, tier, options) -> s` | warms the engine the route would pick and answers a `Readiness` slug (a refusal answers with its slug); no microphone, no request |
-| `Usage` | `() -> a{sv}` | |
-| `Rescan` | `()` | |
-| signal `EnginesChanged` | `()` | broadcast: engine state is not personal; listeners re-read readiness with `Prepare` or the settings module |
-| property `Gpu` | `s` | `idle`, `busy`, `loading` |
-| `org.bardo.SettingsModule1` | at `/org/bardo/Inference1/settings`: the picker rows per kind and the `ai.model.<kind>.<tier>` map | 22 §9.4 (declared there, not in account-dbus) |
-
-Speech and computer-use steps travel on the `Open` fd, so the interface has no member for them.
-The full introspection is the accounts service's `dbus/org.bardo.Inference1.xml`, checked by the same test.
+a{sv}` with a `quota` key (used, total) from `Replica::quota`, `Pause(s)`, `Resume(s)`, signals `Progress(s, a{sv})`, `Conflict(s, a{sv})`).
 
 ### 4.5 Consent
 
@@ -528,28 +502,6 @@ Provider verdicts for the library home:
 | Open/save | the file-chooser backend lists Storage accounts beside local places (v2, O) | O |
 | Notes (20 §2.8) | local notes by default; `Notes` capability (Nextcloud Notes, IMAP notes) as a sync target in v2 | P |
 
-### 5.5 The AI broker (inferd)
-
-| Aspect | Rule | St |
-| --- | --- | --- |
-| One API | apps send a typed `InferRequest` (`Chat { messages, shape: Text | Json(schema) | Choice(strings), tier, class, usage, tools, control }`, `Embed { inputs, role: Query | Document, dims, class, usage }`, `Task`, `ComputerUseBegin`, `ComputerUseStep`, `Transcribe`, `Speak`) on a streaming session (`Accounts::session`, or `Accounts::infer` to read to the end); events stream and one `Finished(InferReply)` ends each turn, with `ServedBy { account, model, locality }`; wire formats stay inside inferd's adapters ([A] §4). Messages carry text, images (inline base64 or an attached memfd), tool calls and tool results, and thoughts with their seal (apps never construct a thought; inferd keeps it across tool turns); `Cancel` ends a turn and drops the engine stream | P |
-| Chat controls | `ChatRequest.control: ChatControl { tool_choice: Auto | Never | Required | Named(name), tool_calls: One | Many, max_output: Knob<Tokens>, reasoning: EngineDefault | Off | On(Effort), sampling: Knob<Sampling { temperature, top_p, top_k, min_p, seed }>, stop }`; `Knob` is `Off` (the model's catalog default) or `Set(v)`, so an app that does not care writes no number; numbers are thousandths (`Permille`), never floats. `ChatReply` carries `stop: StopReason {EndTurn, ToolUse, MaxTokens, StopSequence, ContentFilter}` (a planner tells a turn cut by `max_output` from a finished one) and `thought: Option<String>`; `TokenUsage` carries `cached` (prompt tokens the engine served from its cache). A `Named` tool choice an engine cannot enforce is refused, not downgraded | P |
-| Embeddings | `Embed` takes a `role` (a search query or an indexed passage); inferd puts the model's `prompts` prefix before each text, batches to `max_batch` and checks every reply for the right count and width before a vector reaches a store (a wrong-width vector is an error, never stored). Models that ignore a requested `dimensions` are not sent one; the width comes from the capability | P |
-| Retry and structured output | inferd owns both, so every client gets the same behaviour. Retry: a 5xx, a rate limit (honouring `Retry-After`) or a loading engine is retried with a bounded backoff, never after the first event reached the client. Structured output: for `shape: Json` and `Choice` inferd constrains decoding where the engine supports the shape, otherwise asks through a tool call or the prompt, validates the final text against the shape and repairs at most a configured number of times (a repair prompt names the field and the expected shape, never the model's output); a client gets a reply that already passes the check or `Unparseable`, and a reply cut by `max_output` is never repaired | P |
-| Task layer | above raw chat: `Task {Summarise, Rewrite, Extract, Classify}` (embeddings, images, computer-use steps and speech are their own requests; speech to text is not a task because its input is audio); the shell uses these, not model ids | P |
-| Computer use | `ComputerUseBegin { goal, hints, env }` then `ComputerUseStep` requests on the same session: a window frame (raw pixels on a memfd preferred), geometry, cursor, what became of the last actions, a mask count and the accessibility tree as text; the reply is window-space `ComputerUseAction`s plus dropped and add-only safety hints. The session needs a `ComputerUse` capability and class `Screen`; history lives in the session, so the session is pinned to one model | P |
-| Speech | `Transcribe` (streaming or batch; 16 kHz mono S16LE `Audio` frames of at most one second, in order, then `EndOfAudio`) answers `Heard` events (partial, final, language) and a `Transcribed` reply; `Speak` answers `Spoken` audio events and a `Spoke` reply. The class of a `Speak` is the class of its text. inferd keeps no audio after a turn and audits only `audio_ms` | P |
-| Model picker | settings `ai.model.<kind>.<tier>` = `<account>/<model>` for the kinds `Llm`, `ComputerUse`, `Embeddings`, `SpeechIn`, `SpeechOut`, `ImageGen`, `Rerank`; the picker is a plain list per kind (this computer first, ready before loadable before downloadable, then catalog order) with readiness, memory fit and licence beside each row and no ranking or recommended row; a non-commercial model is listed and never chosen for the person | P |
-| Routing | `route(ask, candidates, policy)`: drop cloud under local-only (nothing left: `Unavailable`), drop what the class floor forbids (nothing left: `RequiresCloud(class)`), keep granted ones (else `NeedsGrant` or `Denied`), drop stopped spend caps (else `OverBudget`); rank `OnDevice > LocalNetwork > Cloud`, then the user's per-tier choice, then price | P |
-| Data-class policy | per class, a `Floor {OnDevice, LocalNetwork, Anywhere}`: `Mail`, `Calendar`, `Photos`, `Notes`, `Files`, `Contacts`, `Screen`, `Clipboard`, `Voice` default to `OnDevice`; `Public` and `AppOwn` default to `Anywhere` (settings `ai.floor.<class>`, rows for 22 to add); a blocked request returns `RequiresCloud(class)`, never a silent downgrade to a cloud model | P |
-| Local-only switch | one setting (`ai.local_only`, default on) removes every Cloud account from every answer (R14) | P |
-| Per-app permission | grant per (app, AI kind, data class); background use (indexing) is a separate grant with a cheap-tier preference | P |
-| Spend caps | `SpendCap { scope: Account | App, period: Daily | Monthly, limit: MicroUsd, warn_at: Permille }` from response usage and a price table (OpenRouter publishes prices); warn at `ai.spend.warn_permille` (proposed 800), stop when a request would reach the limit; `PlanBudget` accounts count requests (not modelled yet) | P |
-| Rate and queue | token bucket per app and account; interactive first; `Retry-After`; GPU queue (§3.3) | P |
-| Indicator | a bar item shows when a request leaves the machine, naming the provider | P |
-| Audit | app, account, model, tokens, bytes, time; content never stored by default | P |
-| Tools | a chat request carries the functions a model may call (`ToolDecl`, from the companion's typed actions); the model's calls come back as `ToolCall` events and parts. inferd only passes them: the router (`actions`) gates every call, and MCP is an edge binary there (`bardo-actions-mcp`), not an inferd role | P |
-
 ### 5.6 the Settings app's Accounts page and first run
 
 The Settings app renders the list through `org.bardo.SettingsModule1` (22 §9.4); flows that need a
@@ -645,7 +597,6 @@ those keys. v3, O.
 | Kinds | Identity, Mail, Calendar, Contacts, Tasks, Storage (with quota), Llm, Embeddings, Speech, ComputerUse; ImageGen and Rerank when a request kind and a consumer exist | P |
 | Providers | Nextcloud, Microsoft (our own verified multi-tenant client), generic IMAP/SMTP + DAV; AI: Ollama, llama.cpp, the supervised `local`; Anthropic key, OpenAI key and OpenRouter once the model layer's cloud backends exist. Google: **TODO** (owner, 2026-10-05) | P |
 | syncd | journal, scheduler, `Replica` for WebDAV and Graph (Google Drive with the Google TODO); the `PimMirror` dataset (§6.2); the Photos dataset built and contract-tested | P |
-| inferd | routing, local-only default, data-class floors, per-app grants, spend caps, audit, GPU queue, streaming sessions; no MCP (an edge in the actions service) | P |
 | UI | the Settings app Accounts and Intelligence pages, sheets drawn by the shell (Bardo `ui-shell::accounts` views), first-run steps | P |
 | Photos | the app is its own repo and starts after mail and calendar work end to end (owner, 2026-10-05); library on Storage, import from folders | P |
 
@@ -798,10 +749,9 @@ an edit here and a change there in step.
 | §4.5 consent | `account-core` `consent` | `Grant<K = GrantKey>`, `GrantKey` (with `space`), `decide<K: Eq> -> Verdict`, `SpaceId`/`SpaceScope`, `availability -> Availability`, `ConsentAsk`/`ConsentAnswer`, `AppId` |
 | §4.6 secrets | `account-secrets` | `Secrets` (get, put, delete, delete_account), `attributes`, `MemorySecrets`, `Oo7Secrets`, `KeyringSecrets` (stubs until W2a) |
 | §5.1 client | `account-client` | `Accounts`, `Found`, `ConsentOffer`, `NoAccount` |
-| §5.5 AI broker | `inference-core` | `InferRequest` (chat with tools and `ChatControl`, embeddings with a role, tasks, computer use, speech), `StopReason`, `OpenOptions`/`Traceparent`, `ClientFrame`/`InferEvent`/`InferReply`, `Readiness`, `AiKind`/`TierMap`/`PickerRow`, `Policy`/`Floor`, `route`, `SpendCap`/`spend_verdict`/`cost`, `AuditEntry`, trait `Model`, `Broker` (stub) |
 | §6 sync | `account-sync` | `Replica` (with `quota`), `Quota`, `Cursor`, `ChangePage`, `Conflict`, `DatasetKind`/`ConflictRule`, `MemoryReplica` |
 | §3, §4.2, §4.4 families and relays | `account-families`, `http-core`, `account-oauth`, `account-discover`, `account-dav`, `account-proxy` | `FamilyProvider` (Nextcloud, generic IMAP/DAV, Microsoft, API key, OpenRouter; no Google), the `Http` seam, PKCE and `ClientRegistry`, the `Dns` seam and parsers, `Multistatus`, the IMAP/SMTP/HTTP relay machines and `relay`; skeletons with `todo!()` bodies, each named in the accounts service's FINDINGS with its lane |
-| §4.1 processes | `accountd`, `syncd`, `inferd` | skeletons that build their service and exit "not implemented" |
+| §4.1 processes | `accountd`, `syncd` | skeletons that build their service and exit "not implemented" |
 
 Frozen decisions that differ from the first proposal of this document, each already applied in
 its section: closed sets use serde slugs rather than `Word` (§2.1); `Restriction` holds per-kind

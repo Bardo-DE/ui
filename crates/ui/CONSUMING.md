@@ -1258,7 +1258,7 @@ For a bar (FINDINGS "Bar gaps"):
   `ds` does not depend on the manifest that declares it). A shortcut outside any menu is a
   `ShortcutBinding { keys, command }`. A test walks the bar, your own menus and the table into
   `ds::components::menus::ui_manifest::{bar_rows, menu_rows, shortcut_rows}` and writes the file
-  `agent-eval --check-app` reads, beside the intents manifest:
+  the intents tooling reads, beside the intents manifest:
 
   ```rust,ignore
   let rows = [bar_rows(&bar), menu_rows(&tray_items), shortcut_rows(&SHORTCUTS)].concat();

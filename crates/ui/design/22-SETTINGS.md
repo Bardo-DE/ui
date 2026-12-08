@@ -50,7 +50,7 @@ doc is the authority on where each key actually lives, and supersedes those inli
 | --- | --- | --- |
 | `$XDG_CONFIG_HOME/bardo/appearance.toml` | `ui-settings` (crate `crates/ui-settings`, PLAN "Design: `<ds>`") | `appearance`, `motion` (level selector only), `icons` |
 | `$XDG_CONFIG_HOME/shell/settings.toml` | `bardo-shell` (crate `shell-services`/`shell-surfaces`) | `bar`, `dock`, `launcher`, `scroll`, `scrollbar`, `menus`, `switcher`, `notifications`, `control_center`, `spaces`, `osd`, `power_menu`, `display`, `session`, `widgets`, `calendar`, `screenshot`, `hot_corners`, `keyboard` |
-| `$XDG_CONFIG_HOME/<daemon>/…` | the companion's daemons: inferd (the accounts service), actiond and companiond (the actions service), memoryd (the memory service), the computer-use daemon (computer use); each repo names its file and ships its schema (section 9.2). Named so far: the actions service `$XDG_CONFIG_HOME/actions/settings.toml` (schema `dist/settings/actions.settings.toml`); inferd's schema is the accounts service's `dist/inference.settings.toml` | `ai`, `agent`, `memory`, `computer_use` (sections 3.26 to 3.29) |
+| `$XDG_CONFIG_HOME/<daemon>/…` | the daemons: actiond (the actions service); each program names its file and ships its schema (section 9.2). Named so far: the actions service `$XDG_CONFIG_HOME/actions/settings.toml` (schema `dist/settings/actions.settings.toml`) | `agent` (section 3.27) |
 | `$XDG_CONFIG_HOME/anyview/settings.toml` | `anyview` (the file viewer; its settings module ships the schema, section 9.2) | `viewer` (section 3.31) |
 | `$XDG_CONFIG_HOME/bardo/mouse-gestures/gestures.toml` | `mouse_gestures` (the gesture daemon, PLAN Appendix B); `bardo-shell`/`layer-shell-host` read it read-only for `PointerOver` suppression and the scroll `feel` module | `gestures`, `palm_rejection` |
 
@@ -87,7 +87,7 @@ seconds and `Mins(u16)` minutes (added Q445: before this, a seconds or minutes k
 of its own and used `Count` with a unit label in prose; `Ms` is milliseconds and does not reach
 the tens-of-seconds to hours range idle timeouts need), `Scalar(f32)` a dimensionless physics
 constant that does not fit the above (momentum model exponents), `Units` a signed raw
-touchpad/report unit (device space, not px), `MicroUsd(u32)` millionths of a dollar (the companion's spend caps). Every enum is named; **no key is a `bool`**
+touchpad/report unit (device space, not px). Every enum is named; **no key is a `bool`**
 (types carry the facts).
 
 Status column values: **proposed** = doc marks the value proposed, this is the "make it a key"
@@ -395,116 +395,28 @@ How the shell treats the keyboard per app (the key remap daemon, the key-cap ove
 | --- | --- | --- | --- | --- | --- |
 | `keyboard.overrides` | list of tables `{ app, profile }` | empty | one row per app: `app` is the desktop-entry id (`org.gnome.Nautilus`) and `profile` a key remap daemon profile name (`[a-z0-9_-]{1,64}`); an invalid `profile` drops that row at load; beats the entry's `X-Key-Remap-Profile` and its category; a name the key remap daemon does not define resolves to `default` | the key remap daemon README "Profiles are open" | proposed (2026-10-01) |
 
-### 3.26 `ai` (inferd, through its settings module)
-
-The model layer: where data may go, which model fills each tier, how the engines are supervised. Page Intelligence, section Models (`ai.local_only`, `ai.floor.*`, `ai.model.*`) and Advanced (`ai.engine.*`, `ai.computer_use.*`). The owning daemon's repo names its file (its schema ships as the accounts service's `dist/inference.settings.toml`); the Intelligence page reads that schema (section 9.2) and the live picker rows (section 9.4).
-
-| Key | Type | Default | Range / Alt | Source | Status |
-| --- | --- | --- | --- | --- | --- |
-| `ai.local_only` | `LocalOnly::{Off,On}` | `Off` | `On` refuses every cloud backend whatever the per-class floor says | models.md section 3.8; ux.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.floor.<class>` | `Locality::{OnDevice,LocalNetwork,Cloud}`, one key per data class | the accounts service's per-class floor (31 section 2.3) | `Screen` is always `OnDevice` and cannot be raised here | models.md section 3.8; actions.md | proposed (companion freeze, 2026-10-02) |
-| `ai.floor.voice` | `Locality::{OnDevice,LocalNetwork,Cloud}` | `OnDevice` | the person's own voice audio (speech in); speech out uses the class of the text it speaks | voice.md section 6; inference-core policy.rs | proposed (agent stack, 2026-10-06) |
-| `ai.floor.prompt` | `Locality::{OnDevice,LocalNetwork,Cloud}` | `OnDevice` | what the person types or says to the companion | inference-core policy.rs | proposed (agent stack, 2026-10-06) |
-| `ai.model.<kind>.<tier>` | text, `"<account>/<model>"`, one key per kind and tier | empty: the catalogue's own pick | written by the Intelligence page through inferd's settings module (22 section 9.4); also `"auto"` (Automatic: inferd picks per request, never written on the person's behalf; a named pick is never overridden and refuses with a reason when it cannot serve, QUESTIONS R1, R2); the named roles (Planner, Reader, Reviewer, Operator) map onto tiers (QUESTIONS M3) | models.md section 3.8 | proposed (companion freeze, 2026-10-02) |
-| `ai.auto.mode` | `AutoMode::{WarmFirst}` | `WarmFirst` | how Automatic chooses: prefer the model already loaded when it can serve, inside the floor; room for later modes | research-routing-fit.md section 4; QUESTIONS R1 | proposed (agent stack, 2026-10-06) |
-| `ai.auto.allow_evict` | `AutoEvict::{Never,IdleOnly}` | `IdleOnly` | whether Automatic may unload an idle model to load another; the swap is always shown ("Loading <model>, <why>"), and an engine mid-turn is never evicted (QUESTIONS R4) | research-routing-fit.md section 4 | proposed (agent stack, 2026-10-06) |
-| `ai.auto.show_reason` | `ShowReason::{Off,On}` | `On` | each answer names the model that served it and why ("already running", "needs images") | QUESTIONS R1 | proposed (agent stack, 2026-10-06) |
-| `ai.spend.warn_permille` | `Permille` | `800` | `0..=1000`; the share of a spend cap that warns (31 section 6, SpendCap.warn_at) | design/31; inference-core spend.rs | proposed (agent stack, 2026-10-06) |
-| `ai.engine.idle_unload_s` | `Secs` | `600` | `0..=86400`, 0 never; the model stays warm while the companion is open (QUESTIONS M4) | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.start_timeout_s` | `Secs` | `180` | `10..=900`; vLLM's cold start | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.probe_ms` | `Ms` | `500` | `50..=5000`; the readiness probe interval | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.max_attempts` | `Count` | `3` | `1..=10`; restarts before the engine is marked unavailable | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.backoff_min_ms` | `Ms` | `2000` | `100..=60000`; the first wait between restarts | models.md section 3.7 ("2000 to 30000") | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.backoff_max_ms` | `Ms` | `30000` | `1000..=65000`; the longest wait | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.vram_headroom_mib` | `Count` | `1024` | `0..=16384` MiB left free when an engine loads | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.vllm.python` | text, a path | `~/vllm/.venv/bin/python` | the uv environment vLLM runs from | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.engine.llama_server.path` | text, a path | `llama-server` | looked up on the engine unit's `PATH` when it has no slash | models.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `ai.computer_use.history_frames` | `Count` | `3` | `1..=8`; screenshots a computer-use step keeps in the prompt | models.md section 3.8 | proposed (companion freeze, 2026-10-02) |
-| `ai.computer_use.repair_attempts` | `Count` | `1` | `0..=3`; re-asks after an unparseable step | models.md section 3.8 | proposed (companion freeze, 2026-10-02) |
-| `ai.structured.open_text` | `Count` | `4096` | `256..=65536` characters; the longest free-text value a structured output may carry | inferd's structured-output limits (ask 143) | proposed (agent stack, 2026-10-06) |
-| `ai.structured.open_list` | `Count` | `256` | `16..=4096`; the most items an open list in a structured output may carry | inferd's structured-output limits (ask 143) | proposed (agent stack, 2026-10-06) |
-| `ai.structured.depth` | `Count` | `16` | `4..=64`; the deepest nesting a structured output may have | inferd's structured-output limits (ask 143) | proposed (agent stack, 2026-10-06) |
-| `ai.structured.repair_budget` | `Count` | `1` | `0..=3`; re-asks after a structured output fails its schema | inferd's structured-output limits (ask 143) | proposed (agent stack, 2026-10-06) |
-
-
 ### 3.27 `agent` (the actions service)
 
-How far the companion may act on its own and what it may spend. Page Intelligence, section Privacy (`agent.strictness`, `agent.mcp.expose`, `agent.undo.keep_h`); the rest Advanced. Every value of the budget table is a key, never a constant (QUESTIONS S5); the person may lower a budget, and only the person may raise the false-negative targets of the evaluation gates, which are not keys. The keys live in `$XDG_CONFIG_HOME/actions/settings.toml`; the schema ships as the actions service's `dist/settings/actions.settings.toml` (hands-off for agents), and bardo-actions-mcp reads `agent.mcp.expose` from the same file (`bardo-actions-mcp --write-schema <dir>` writes its part).
+How far an agent may act without asking. The agents are outside programs (Claude Code, Codex, Gemini and the like) reached over ACP and MCP; the desktop has no assistant, model, memory or screen-control settings of its own. Page Intelligence (the assistant panel's page), sections Assistant, Auto and Manual. The keys live in `$XDG_CONFIG_HOME/actions/settings.toml`; the schema ships as the actions service's `dist/settings/actions.settings.toml`, and bardo-actions-mcp reads `agent.mcp.expose` from the same file. The rows the daemons read beyond the schema (the breaker, the confirmation timing) are the table `SETTING_ROWS` of `action-core::config`; each is held to its default by that crate's tests.
 
 | Key | Type | Default | Range / Alt | Source | Status |
 | --- | --- | --- | --- | --- | --- |
-| `agent.strictness` | `Strictness::{AskMore,Default,TrustMore}` | `Default` | per Space override; `TrustMore` is the only way outbound or destructive calls run without asking (QUESTIONS S1, S2) | actions.md section 3.9, addendum A3 | proposed (companion freeze, 2026-10-02) |
-| `agent.review.quick_ms` | `Ms` | `300` | `50..=10000`; a timeout is an Ask, never an Allow | actions-addendum.md (reviewers) | proposed (companion freeze, 2026-10-02) |
-| `agent.review.deliberate_ms` | `Ms` | `3000` | `50..=30000` | actions-addendum.md | proposed (companion freeze, 2026-10-02) |
-| `agent.review.second_ms` | `Ms` | `3000` | `50..=30000` | actions-addendum.md | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.calls` | `Count` | `200` | per session | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.writes` | `Count` | `100` | per session | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.outbound` | `Count` | `10` | per session | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.destructive` | `Count` | `5` | per session | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.per_minute` | `Count` | `30` | calls a minute | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.fan_out` | `Count` | `50` | entities one call may touch | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.chain` | `Count` | `4` | calls one call may start | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.wall_s` | `Secs` | `1800` | a session's wall time | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.reviews` | `Count` | `300` | reviewer calls a session | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.denials_in_a_row` | `Count` | `3` | then the session pauses for the person (the breaker) | actions.md section 3.7; SPEC C12 | proposed (companion freeze, 2026-10-02) |
-| `agent.budget.spend_microusd` | `MicroUsd` | `0` | 0 is local only; shared with inferd's spend cap | actions.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `agent.task_policy.max_min` | `Mins` | `60` | `1..=480`; a task policy lasts until the task ends, capped here (QUESTIONS S3) | QUESTIONS S3 | proposed (companion freeze, 2026-10-02) |
-| `agent.undo.keep_h` | `Count` | `24` | `1..=168` h; how long the undo journal keeps an entry | ux.md section 3.7, SPEC section 2 | proposed (companion freeze, 2026-10-02) |
-| `agent.mcp.expose` | `McpExpose::{Off,On}` | `Off` | whether external MCP clients see the actions (QUESTIONS S7) | QUESTIONS S7 | proposed (companion freeze, 2026-10-02) |
+| `agent.start_mode` | `Mode::{Auto,Manual}` | `Auto` | how a new conversation starts; switchable where the person types | actions service | proposed |
+| `agent.auto.inside` | `Rows::{runs,asks}` | `runs` | in Auto: changes like archiving or moving | actions service | proposed |
+| `agent.auto.send` | `Rows::{runs,asks}` | `asks` | in Auto: mail and messages that leave this computer | actions service | proposed |
+| `agent.auto.delete` | `Rows::{runs,asks}` | `asks` | in Auto: things that cannot be brought back | actions service | proposed |
+| `agent.manual.inside` | `Rows::{runs,asks}` | `asks` | in Manual: changes like archiving or moving | actions service | proposed |
+| `agent.manual.send` | `Rows::{runs,asks}` | `asks` | in Manual: mail and messages that leave this computer | actions service | proposed |
+| `agent.manual.delete` | `Rows::{runs,asks}` | `asks` | in Manual: things that cannot be brought back | actions service | proposed |
+| `agent.mass_at` | `Count` | `20` | more things than this in one call asks | actions service | proposed |
+| `agent.confirm.expiry_s` | `Secs` | `120` | how long a confirmation waits for the person | actions service | proposed |
+| `agent.confirm.proceed_ms` | `Ms` | `10000` | how long a watching requester has to say `Proceed` before a step that must ask is refused unasked | actions service | proposed |
+| `agent.breaker.consecutive` | `Count` | `3` | denials in a row before the session pauses for the person | actions service | proposed |
+| `agent.breaker.recent` | `Count` | `10` | denials among the last decisions before the session pauses | actions service | proposed |
+| `agent.mcp.expose` | `McpExpose::{Off,On}` | `Off` | whether other apps' MCP clients see the actions the apps offer | actions service | proposed |
+| `agent.acp.agents` | `AcpAgents::{Off,On}` | `Off` | lets the assistant panel use outside coding agents | actions service | proposed |
 
-
-### 3.28 `memory` (the memory service)
-
-What the companion remembers and for how long. Page Intelligence, section Memory (`memory.files.at_rest`, `memory.consolidation.*`); the retention rows Advanced. Things (mail, files, events) are kept while their source exists and facts until forgotten; neither is a key.
-
-| Key | Type | Default | Range / Alt | Source | Status |
-| --- | --- | --- | --- | --- | --- |
-| `memory.files.at_rest` | `AtRest::{Sealed,Plain}` | `Sealed` | per Space; sealed files open in the editor through tmpfs (QUESTIONS Me1) | memory.md; QUESTIONS Me1 | proposed (companion freeze, 2026-10-02) |
-| `memory.retention.search_days` | `Count` | `30` | `1..=3650` d; searches and selections | memory.md section 3.2 | proposed (companion freeze, 2026-10-02) |
-| `memory.retention.file_unexplained_days` | `Count` | `7` | `1..=3650` d; file changes no app explained | memory.md section 3.2 | proposed (companion freeze, 2026-10-02) |
-| `memory.retention.session_days` | `Count` | `30` | `1..=3650` d; session and computer-use records | memory.md section 3.2 | proposed (companion freeze, 2026-10-02) |
-| `memory.retention.audit_body_days` | `Count` | `90` | `1..=3650` d; policy, consent and memory audit bodies | memory.md section 3.2 | proposed (companion freeze, 2026-10-02) |
-| `memory.retention.audit_header_days` | `Count` | `365` | `1..=3650` d; their headers | memory.md section 3.2 | proposed (companion freeze, 2026-10-02) |
-| `memory.pending_ttl_days` | `Count` | `14` | `1..=365` d; a pending fact waits this long for the person (QUESTIONS Me5) | memory.md; QUESTIONS Me5 | proposed (companion freeze, 2026-10-02) |
-| `memory.join_window_ms` | `Ms` | `2000` | `100..=10000`; the window in which a file change and an app's reason are one event | memory.md section 4.6 | proposed (companion freeze, 2026-10-02) |
-| `memory.consolidation.when` | `ConsolidateWhen::{Nightly,Manual,Never}` | `Nightly` |  | memory.md section 4.4 | proposed (companion freeze, 2026-10-02) |
-| `memory.consolidation.apply` | `ConsolidateApply::{Auto,Review}` | `Auto` | `Auto` applies tidy, stamp and trusted hunks, revertible, with the diff visible; `Review` waits for each hunk (QUESTIONS Me4) | memory.md; QUESTIONS Me4 | proposed (companion freeze, 2026-10-02) |
-
-
-### 3.29 `computer_use` (computer use)
-
-Computer use, off by default and on per app. Page Intelligence, section Computer use (`computer_use.enabled`, `computer_use.apps`, `computer_use.default_mode`, `computer_use.autopause`, `computer_use.accessibility`); the rest Advanced. The per-run `denials` budget is deleted: the router's breaker (`agent.budget.denials_in_a_row`) counts them (SPEC C12).
-
-| Key | Type | Default | Range / Alt | Source | Status |
-| --- | --- | --- | --- | --- | --- |
-| `computer_use.enabled` | `ComputerUseEnabled::{Off,On}` | `Off` | while `Off` the computer-use provider is `Hidden` and no pixel step runs | computer_use.md section 3.8; QUESTIONS P2, P3 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.apps` | list of tables `{ app, allow }` | empty: no app is on | `app` a desktop-entry id; `allow` is `ask`, `session` or `always`; a browser never takes `always` (QUESTIONS S9) | computer_use.md; QUESTIONS S9 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.default_mode` | `ComputerUseDefaultMode::{Auto,InPlace,AgentWorkspace}` | `Auto` | `Auto` is the agent workspace where the compositor supports it, else in place (QUESTIONS U11) | SPEC section 2; QUESTIONS U11 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.autopause` | `ComputerUseAutopause::{On,Off}` | `On` | pause a run that shares the seat when the person touches the window | computer_use.md section 4 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.accessibility` | `ComputerUseAccessibility::{On,Off}` | `On` | read the controls of the window a run is using (that window only), so a step names the control it clicks; `Off` goes on from pixels. Row "Read app controls" | owner, 2026-10-20 | settled (owner, 2026-10-20) |
-| `computer_use.budget.steps` | `Count` | `40` | `1..=500` per run | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.budget.active_s` | `Secs` | `600` | `10..=7200` | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.budget.stall_frames` | `Count` | `3` | `1..=20`; identical frames before a run counts as stalled | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.budget.actions_per_min` | `Count` | `60` | `1..=600` | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.budget.model_failures` | `Count` | `2` | `0..=10` | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.budget.spend_microusd` | `MicroUsd` | `0` | 0 is local only | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.settle.quiet_ms` | `Ms` | `250` | `50..=2000`; the screen is settled after this much quiet | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.settle.timeout_ms` | `Ms` | `3000` | `500..=30000` | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.wait.max_ms` | `Ms` | `5000` | `500..=60000`; the longest a `Wait` action may ask | computer_use.md section 7 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.tree.max_nodes` | `Count` | `400` | `50..=5000`; accessibility nodes sent to the model | computer_use.md section 3 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.screens.keep` | `ComputerUseKeepScreens::{Off,On}` | `Off` | `On` keeps thumbnails of each step in the Space's encrypted store (QUESTIONS S11) | computer_use.md section 5; QUESTIONS S11 | proposed (companion freeze, 2026-10-02) |
-| `computer_use.screens.keep_days` | `Count` | `7` | `1..=365` d | computer_use.md section 5 | proposed (companion freeze, 2026-10-02) |
-
-
-### 3.30 `companion` (shell/settings.toml)
-
-The summon and the confirmation. Page Intelligence, sections Companion and Confirmations. The undo window, the default run place and the touch pause moved to `agent.undo.keep_h`, `computer_use.default_mode` and `computer_use.autopause` (SPEC section 2). `companion.double_tap_ms` and `companion.confirm_arm_ms` are Advanced.
-
-| Key | Type | Default | Range / Alt | Source | Status |
-| --- | --- | --- | --- | --- | --- |
-| `companion.summon` | `SummonKey::{DoubleTapCommand,Off}` | `DoubleTapCommand` | a toggle: "Press ⌘ twice to ask" | ux.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `companion.in_field` | `InField::{Prompt,Launcher}` | `Prompt` | whether a summon in a text field makes the field the prompt or opens the launcher | ux.md section 3.7 | proposed (companion freeze, 2026-10-02) |
-| `companion.notify` | `NotifyWhen::{NeedsYou,Never}` | `NeedsYou` | a toggle: "Notify when it needs you" | ux.md section 3.7 | proposed (companion freeze, 2026-10-02) |
+Sections 3.26 and 3.28 to 3.30 (the model layer, memory, computer use and the companion's summon keys) are gone with the stack they set.
 
 
 ### 3.31 `viewer` (anyview, `$XDG_CONFIG_HOME/anyview/settings.toml`)
@@ -867,7 +779,7 @@ only in v1, no widget; a later wave may promote one if the user asks.
 | **Spotlight** (the shell M9, Q303) | `launcher.clipboard_history` (a privacy choice people should find), `launcher.web_search`, `launcher.emoji_skin_tone`; the rest of `launcher.*` stays Advanced |
 | **Privacy & Security** (the compositor's per-app permission rows; `Page::Privacy`, wire `privacy`) | the rows the compositor publishes through its settings module (one per app and permission); no keys of the UI kit's own | 
 | **Power** (added Q445; the shell's own idle service, section 3.24) | `idle.screen_off_ac_min`, `idle.screen_off_battery_min`, `idle.suspend_ac_min`, `idle.suspend_battery_min`, `idle.lock`, `session.lock_grace_s` (`Shell` under `idle.times` is what makes the `idle.screen_off_*`/`idle.suspend_*` sliders apply; under `Desktop` they still render, disabled, so the row explains itself) |
-| **Intelligence** (the companion, design/32; the shell's `companion` domain and the daemons' schemas) | Companion: `companion.summon`, `companion.in_field`, `companion.notify`; Models: `ai.local_only`, `ai.floor.<class>`, `ai.model.<kind>.<tier>` (the live picker, section 9.4); Memory: `memory.files.at_rest`, `memory.consolidation.when`, `memory.consolidation.apply`, and the memory view (a live module); Computer use: `computer_use.enabled`, `computer_use.apps`, `computer_use.default_mode`, `computer_use.autopause`; Privacy: `agent.strictness`, `agent.mcp.expose`, `agent.undo.keep_h` |
+| **Intelligence** (the assistant panel's page; the actions service's schema) | Assistant: `agent.start_mode`, `agent.mcp.expose`, `agent.acp.agents`; Auto and Manual: `agent.auto.*`, `agent.manual.*` |
 | **Viewer** (anyview, section 3.31) | Window: `viewer.chrome.hide_after`, `viewer.warm_for`; Viewing: `viewer.zoom.step`, `viewer.media.seek_step`; History: `viewer.history.cap`, `viewer.versions.keep`; Export: `viewer.export.jpeg_quality`, `viewer.export.avif_quality`, `viewer.export.paper`, `viewer.export.orientation`; `viewer.peek.*` and `viewer.image.*` are Advanced |
 | **Advanced** (file only) | everything else in section 3: `bar.*` except `bar.autohide`, `menus.*`, `control_center.*`, `scrollbar.*`, `scroll.momentum_*`/`rubber_band_*`/`wheel_detent_px`, `dock.*` geometry beyond the Dock page's list above, `palm_rejection.*`, `gestures.g4_*`/`live_workspace_*`, `session.*` other than `lock_grace_s` (Accounts page, all Advanced) |
 
@@ -1046,9 +958,8 @@ install. The UI kit's own schema (`bardo.settings.toml`: the `appearance` and `i
 `bardo/appearance.toml`) has no app binary, so it is written by the `ui-settings` example
 `write_schema` (`cargo run -p appearance-settings --example write_schema -- --write-schema <dir>`). A schema without a program (a stale file) is skipped with a warning.
 
-A settings file can hold tables the program owns that are not settings (inferd's `[engines]`,
-`[probe]`, `[callers]`). The schema names them in an optional top-level `foreign = ["engines",
-"probe", "callers"]` (`Schema::foreign`, `ForeignTables`): the Settings app shows no rows for
+A settings file can hold tables the program owns that are not settings (a daemon's `[callers]`).
+The schema names them in an optional top-level `foreign = ["callers"]` (`Schema::foreign`, `ForeignTables`): the Settings app shows no rows for
 them and an unknown-key check (the Settings app's) leaves every key under them alone. Absent means none.
 
 A `Rows` key is one `[[key]]` table whose `kind` carries one `[[key.kind.v.columns]]` table
@@ -1129,7 +1040,7 @@ rows use `kind = Live{action}` (a label plus weight `plain` or `destructive`), a
 `Set(key, true)` and draw as a button (`Widget::ActionButton`; a destructive one behind
 `Alert{Critical}`). A toggle's value is a boolean on the wire. The serving daemon implements
 `ui_settings::live::LiveModule` and holds all state; it decides who may `Get` or `Set` in
-`permit` (accountd and inferd allow only the Settings role), and a refusal is
+`permit` (accountd allows only the Settings role), and a refusal is
 `org.bardo.SettingsModule1.Error.NotPermitted`. `serve` and `LiveClient::describe` both refuse a
 schema that marks an `AGENT_NEVER_SETTABLE` key agent-settable, the same check
 `Schema::from_toml` and the derive use.
@@ -1233,7 +1144,7 @@ reads one entry. `Describe`, `Get`, `Set` and `Changed` keep their signatures.
 
 ### 9.7 Agent-settable keys (proposed)
 
-An agent (the companion, through the Settings app's intents) may set a key only if the owning program's
+An agent (through the Settings app's intents) may set a key only if the owning program's
 schema marks it. The mark is `AgentSetting::Settable`: the field attribute
 `#[settings(agent_settable)]` on the settings struct, written into the schema file as
 `agent = "settable"` in the key's `[[key]]` table and read back by the schema loader. An
@@ -1259,14 +1170,13 @@ Bardo's, the shell's and the Settings app's tests check their schemas against on
 | `launcher.web_search` | the shell (`LauncherSettings`) | on/off for a last "search the web" row; it sends nothing by itself | proposed (2026-10-03) |
 | `notifications.dnd` | the shell (`NotificationsSettings`) | "do not disturb for the meeting": the one setting a person asks for by voice most | proposed (2026-10-03) |
 
-Never agent-settable, whatever a program writes: everything under `agent.*` (the companion's
-own strictness and budgets), `ai.*` (models, spend, local-only), `computer_use.*` (computer use),
-`memory.*`, `companion.*`, `session.*` and `idle.*` (the lock and its grace), `accounts.*`, and
+Never agent-settable, whatever a program writes: everything under `agent.*` (an agent's
+own strictness and limits), `session.*` and `idle.*` (the lock and its grace), `accounts.*`, and
 `privacy.*`, `network.*` and `security.*` (owner decision 2026-10-16: what is shared, what is
 reachable and what is checked are the person's to change). There is no allow-list at read time:
 a program's own schema still decides which other keys it marks settable.
 `AGENT_NEVER_SETTABLE` lists those prefixes and a test keeps the proposal clear of them. An
-agent that could raise its own budget or switch computer use on would be its own gatekeeper.
+agent that could raise its own limits would be its own gatekeeper.
 
 The marks of the shell's and the Settings app's own keys live in their schemas; Bardo marks only what
 `bardo/appearance.toml` owns (`appearance.theme`, `appearance.accent`, `appearance.look`,

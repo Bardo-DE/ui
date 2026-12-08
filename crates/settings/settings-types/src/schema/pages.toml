@@ -104,3 +104,15 @@ title = "Software Update"
 symbol = "download"
 order = 115
 aliases = ["software_update", "Software Update"]
+
+[[page]]
+id = "general"
+title = "General"
+symbol = "window"
+order = 35
+
+[[page]]
+id = "assistant"
+title = "Assistant"
+symbol = "sparkles"
+order = 50

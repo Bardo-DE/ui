@@ -2,7 +2,6 @@
 //! schema's and a page of nothing else. The markup lints clean and uses only styled `ds-` classes.
 
 use crate::hygiene;
-use std::collections::BTreeMap;
 
 use dioxus::core::NoOpMutations;
 use dioxus::prelude::*;

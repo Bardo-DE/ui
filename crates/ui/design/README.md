@@ -54,7 +54,7 @@ clean-up phase has not changed yet, it says "target (clean-up phase)".
 | `28-CUSTOMIZATION.md` | What the person chooses and places: every surface where the reference lets people pick items, order and place (widgets, launcher categories, control center and bar, dock, toolbars, share, previewers, actions, sidebars, notifications), the shared Registry/Placement/Picker pattern, D-Bus registration, order of work. |
 | `29-SIZING.md` | Settled and built: an audit of control heights, spacing and radii (Bardo and the shell's bar and control center), the reference numbers with confidence, three principled systems with mockups, a recommendation, and the dark Monochrome/Muted plate fix. |
 | `30-CATALOGUE.md` | The settled inventory: foundations (timing, motion and interaction primitives, state vocabulary, size ladder), every component with its AppKit counterpart, the one Look, the 2026-10-02 decisions, the drop list, the deferred items. The source of truth: wins over every other doc. |
-| `31-ACCOUNTS.md` | Proposed: the account and capability layer: the capability vocabulary, providers as data files, accountd/syncd/inferd, consent and secrets, Photos on Storage, the local-first AI broker, the sync contract, phasing and open decisions. |
+| `31-ACCOUNTS.md` | Proposed: the account and capability layer: the capability vocabulary, providers as data files, accountd/syncd, consent and secrets, Photos on Storage, the sync contract, phasing and open decisions. |
 | `CHECKLIST.md` | The "design port means the whole look" review list, run at every wave gate. |
 | `archive/` | Read-only history: the Arc-era principles, 07 Looks, 09 Arc heuristics, 10's old keyframes, 03's Arc/Post/Candy sections. |
 
