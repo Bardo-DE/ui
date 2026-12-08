@@ -88,10 +88,6 @@ impl DurationToken {
     }
 
     /// The table, in milliseconds.
-    #[expect(
-        clippy::match_same_arms,
-        reason = "each token is its own design value, and equal values are a coincidence that merging the arms would turn into a tie"
-    )]
     fn millis(self, level: MotionLevel) -> u64 {
         if level == MotionLevel::Reduced && self.kind() == DurationKind::Motion {
             return DurationToken::Quick.millis(MotionLevel::Standard);
