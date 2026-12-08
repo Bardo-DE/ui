@@ -103,7 +103,7 @@ pub enum FieldRole {
     ApiKey,
     /// An API token.
     Token,
-    /// Which protocol the server speaks (a choice: IMAP, POP3, JMAP).
+    /// Which protocol the server speaks (a choice: IMAP, JMAP).
     Protocol,
     /// The incoming server's port; empty means the usual one.
     Port,
@@ -320,12 +320,6 @@ pub enum ConsentAnswer {
 /// Why an account, a service or a sign-in is less than the provider's full product.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Word)]
 pub enum Limitation {
-    /// Uploads only; existing items are not readable.
-    #[word(slug = "append-only")]
-    AppendOnly,
-    /// Existing items only through the provider's own picker.
-    #[word(slug = "picker-only")]
-    PickerOnly,
     /// Only files this desktop created.
     #[word(slug = "app-folder-only")]
     AppFolderOnly,

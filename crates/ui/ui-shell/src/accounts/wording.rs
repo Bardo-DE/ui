@@ -120,8 +120,6 @@ pub(crate) fn confirm_label(allow: Option<&str>) -> String {
 /// The secondary line for a limitation.
 pub(crate) fn limitation(limit: Limitation) -> &'static str {
     match limit {
-        Limitation::AppendOnly => "Can add items, but not read the ones already there.",
-        Limitation::PickerOnly => "Existing items only through the provider's own picker.",
         Limitation::AppFolderOnly => "Only files this desktop created.",
         Limitation::ProviderOffersNone => "The provider offers no access to this.",
         Limitation::AdminConsent => "Your organisation's administrator has to allow this first.",

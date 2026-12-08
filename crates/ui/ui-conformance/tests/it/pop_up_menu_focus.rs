@@ -24,7 +24,7 @@ fn page() -> Element {
         Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
             div {
                 PopUpButton::<u8> {
-                    items: vec![MenuItem::new(1, "IMAP"), MenuItem::new(2, "POP3")],
+                    items: vec![MenuItem::new(1, "IMAP"), MenuItem::new(2, "JMAP")],
                     value: Some(chosen()),
                     onpick: move |value| chosen.set(value),
                     title: "Protocol".to_string(),

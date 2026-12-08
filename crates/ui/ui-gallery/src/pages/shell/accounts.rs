@@ -62,9 +62,8 @@ fn secret(role: FieldRole, part: FormPart) -> FormField {
     field(role, FieldText::Secret(SecretText::new("not shown"))).in_part(part)
 }
 
-const PROTOCOLS: [(&str, &str); 3] = [
+const PROTOCOLS: [(&str, &str); 2] = [
     ("imap", "Most servers (IMAP)"),
-    ("pop3", "Older servers (POP)"),
     ("jmap", "Newer servers (JMAP)"),
 ];
 const SECURITIES: [(&str, &str); 2] = [
@@ -175,7 +174,7 @@ pub fn AccountsPage() -> Element {
         Section { title: "Sign in by hand", note: "SignInForm with choices and groups: a field that carries choices is a pop-up button and reports the slug of the one picked through the same edit event, so the host can refit the list (newer servers have no outgoing fields). Fields that name a part sit in titled groups; a port is a plain entry whose hint is the host's usual number, and a refused or invalid one is marked under it.",
             div { class: "g-row g-row-top",
                 Stage { theme: Theme::Light, height: StageHeight::Tall, body: sign_in(by_hand("imap", "", "993"), None) }
-                Stage { theme: Theme::Dark, height: StageHeight::Tall, body: sign_in(by_hand("pop3", "pop", "995"), Some(FieldProblem { role: FieldRole::Port, kind: ProblemKind::Invalid, attempt: Attempt(1) })) }
+                Stage { theme: Theme::Dark, height: StageHeight::Tall, body: sign_in(by_hand("imap", "imap", "993"), Some(FieldProblem { role: FieldRole::Port, kind: ProblemKind::Invalid, attempt: Attempt(1) })) }
             }
             div { class: "g-row g-row-top",
                 Stage { theme: Theme::Light, height: StageHeight::Tall, body: sign_in(by_hand("jmap", "", ""), None) }

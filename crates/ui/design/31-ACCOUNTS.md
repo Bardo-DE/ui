@@ -66,7 +66,6 @@ accounts too, discovered without sign-in, and win by default.
 
 | # | Constraint | Conf. | Source | Rule |
 | --- | --- | --- | --- | --- |
-| C1 | Google Photos Library API lost `photoslibrary`, `.readonly`, `.sharing` on 2025-03-31; only `appendonly`, `readonly.appcreateddata`, `edit.appcreateddata` remain; reading the user's existing library is only possible through the Picker API, one user-driven session at a time | H | developers.google.com/photos/support/updates (fetched 2026-09-30); [P] §2 Google | **R1** Google Photos declares `Photos { library_read: PickerOnly, upload: Yes, albums: AppCreated }`. It is an upload target and an import source, never a library mirror. The UI says "Backs up to Google Photos; cannot show your existing Google Photos library". |
 | C2 | Gmail `mail.google.com/`, `gmail.readonly`, `gmail.modify` are restricted; `gmail.send` is sensitive. Drive `drive`, `drive.readonly`, `drive.metadata*` are restricted; `drive.file` and `drive.appdata` are non-sensitive. Restricted scopes need verification, and a security assessment (CASA) at least every 12 months when the app can reach the data "from or through a third-party server" | H | developers.google.com/workspace/gmail/api/auth/scopes; .../drive/api/guides/api-specific-auth; .../production-readiness/restricted-scope-verification (all fetched 2026-09-30) | **R2** Google Drive is `Storage { scope: AppFolder }` via `drive.file` by default; `Full` only when the build's client is verified for `drive`. **R3** Google restricted data never touches a server of ours (no relay, no self-hosted server path, no cloud AI routing by default), so the build stays in the local-client case; whether that removes the CASA requirement is our reading of the policy, to be confirmed with Google during verification, and the plan does not depend on it. **R4** Each account carries `Restriction` metadata (§2.5) so the UI can show "limited: unverified build". |
 | C3 | Unverified Google apps: 100-user cap and a warning screen; Testing-mode refresh tokens expire after 7 days | M | [P] §2 Google, §3 | **R5** Client IDs are a registry per issuer per build channel (mailo's sign-in module already does this) with a "bring your own client ID" override; `TokenLifetime::SevenDays` shows a re-sign-in reminder instead of a silent failure. |
 | C4 | iCloud: no public Drive or Photos API; mail, contacts and calendars through IMAP/SMTP, CardDAV, CalDAV with app-specific passwords (2FA required, up to 25, all revoked when the Apple Account password changes); new-format Reminders not exposed | H (passwords), M (absence of API) | support.apple.com/en-us/102654 (fetched 2026-09-30); [P] §2 Apple | **R6** iCloud declares Mail, Calendar, Contacts only. Storage and Photos are `Absent` with the reason "Apple offers no access". Import from an Apple privacy export or a local folder is the Photos path. A revoked app password surfaces as `NeedsReauth`, not a sync error. |
@@ -97,10 +96,10 @@ vocabulary: providers are data (§3); only a new *kind of thing an account can d
 ```rust
 pub enum Capability {
     Identity(IdentityCap), Mail(MailCap), Calendar(PimCap), Contacts(PimCap),
-    Tasks(PimCap), Notes(NotesCap), Storage(StorageCap), Photos(PhotosCap),
+    Tasks(PimCap), Notes(NotesCap), Storage(StorageCap),
     Llm(LlmCap), KeyValue(KeyValueCap), Push(PushCap), Agent(Box<AgentCap>),
 }
-pub enum CapabilityKind { Identity, Mail, Calendar, Contacts, Tasks, Notes, Storage, Photos,
+pub enum CapabilityKind { Identity, Mail, Calendar, Contacts, Tasks, Notes, Storage,
     Llm, KeyValue, Push, Agent }   // serde snake_case slug
 ```
 
@@ -122,11 +121,10 @@ Every field is an enum or a newtype; no `bool` (no `bool`). Shared small enums:
 | Kind | Fields | Notes | St |
 | --- | --- | --- | --- |
 | `Identity` | `profile: Offered` (name, avatar), `verified_address: Offered`, `sign_in: Offered` (can act as an OpenID identity for other sites later) | every account has at least the label | P |
-| `Mail` | `access: Access`, `send: Offered`, `delta: Delta`, `transport: MailTransport {Imap, Jmap, Graph, GmailApi, Pop3}`, `labels: LabelModel {Folders, Labels}` | mailo's `AccountCaps` becomes the discovered detail (§4.2) | P |
+| `Mail` | `access: Access`, `send: Offered`, `delta: Delta`, `transport: MailTransport {Imap, Jmap, Graph, GmailApi}`, `labels: LabelModel {Folders, Labels}` | mailo's `AccountCaps` becomes the discovered detail (§4.2) | P |
 | `Calendar`, `Contacts`, `Tasks` (`PimCap`) | `access`, `delta`, `transport: PimTransport {CalDav, CardDav, Jmap, Graph, GoogleApi}`, `collections: Offered` (several lists) | Tasks on iCloud: legacy lists only (C4) | P |
 | `Notes` | `access`, `delta`, `transport: NotesTransport {NextcloudNotes, OneNote, ImapNotes}` | OneNote has no delta (C11) | P |
 | `Storage` | `access: Access`, `delta: Delta`, `quota: QuotaReport`, `scope: StorageScope {AppFolder, Full}`, `hashes: HashKind {None, Md5, Sha1, Sha256, QuickXor, Dropbox}`, `ranges: Offered` (partial download), `chunked_upload: Offered` | `AppFolder` is what `drive.file` and Dropbox app-folder give (R2) | P |
-| `Photos` | `library_read: LibraryRead {None, PickerOnly, Full}`, `upload: Offered`, `albums: Albums {None, AppCreated, Full}`, `video: Offered`, `delta: Delta` | only providers with photo semantics; a Storage folder is a Photos library through §5.3, not through this kind | P |
 | `KeyValue` | `delta: Delta`, `max_item: Bytes` | small encrypted items (settings log, §6.4); served by any Storage account via syncd, or natively by a self-hosted server | O |
 | `Push` | `channel: PushChannel {ImapIdle, JmapEventSource, LongPoll, WebSocket}` | derived from the others, exposed so the scheduler can plan | P |
 
@@ -175,11 +173,11 @@ pub struct Restriction {
     pub token_lifetime: TokenLifetime, // Standard | SevenDays | UntilPasswordChange
     pub consent: TenantConsent,        // User | AdminRequired | AdminGranted
     pub limits: Vec<Limit>,            // Limit { kind: CapabilityKind, reason: LimitReason }
-}                                      // LimitReason: AppendOnly | PickerOnly | AppFolderOnly | ProviderOffersNone
+}                                      // LimitReason: AppFolderOnly | ProviderOffersNone
 ```
 
-The Settings app page (§5.6) turns each variant into one secondary line. Limits are per kind: one
-Google account is `PickerOnly` for Photos and `AppFolderOnly` for Storage at once.
+The Settings app page (§5.6) turns each variant into one secondary line. Limits are per kind: a Google
+account is `AppFolderOnly` for Storage.
 
 ## 3. Providers
 
@@ -236,9 +234,9 @@ name; never a secret) and a granted app reads them on its candidate.
 | Provider | TOML file | no | a file |
 | Account | row in accountd's store + secrets | no | the user |
 
-Families: `Imap`, `Smtp`, `Pop3`, `Jmap`, `CalDav`, `CardDav`, `WebDav`, `Graph`, `GmailApi`,
-`GoogleCalendar`, `GooglePeople`, `GoogleTasks`, `GoogleDrive`, `GooglePhotosUpload`,
-`GooglePhotosPicker`, `Dropbox`, `S3`, `NextcloudNotes`, `ChatCompletions`, `Responses`,
+Families: `Imap`, `Smtp`, `Jmap`, `CalDav`, `CardDav`, `WebDav`, `Graph`, `GmailApi`,
+`GoogleCalendar`, `GooglePeople`, `GoogleTasks`, `GoogleDrive`,
+`Dropbox`, `S3`, `NextcloudNotes`, `ChatCompletions`, `Responses`,
 `Messages`, `GenerateContent`, `AcpAgent`.
 
 ### 3.2 Initial provider table (declared capabilities)
@@ -246,19 +244,19 @@ Families: `Imap`, `Smtp`, `Pop3`, `Jmap`, `CalDav`, `CardDav`, `WebDav`, `Graph`
 Legend: **Y** yes, **L** limited (reason in Notes), **-** absent. Mail/PIM/Storage from [P] §1;
 AI from [A] §2.
 
-| Provider | Auth | Mail | Cal | Contacts | Tasks | Notes | Storage | Photos | Delta | Notes | Wave |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Nextcloud | LoginFlowV2 | - (separate IMAP) | Y CalDAV | Y CardDAV | Y VTODO | Y Notes API | Y WebDAV Full, quota | via Storage | Poll; Push with `notify_push` | the most complete self-hostable set | v1 |
-| Microsoft (personal + work) | OAuth PKCE, shipped client | Y IMAP/Graph | Y Graph | Y Graph | Y To Do | L OneNote, no delta | Y OneDrive Full | via Storage (Camera Roll is files) | Poll (`/delta`) | tenant consent probed (R13) | v1 |
-| Google | OAuth PKCE, shipped or BYO client | L restricted (C2) | Y | Y People | Y | - (Keep is Workspace-only) | L AppFolder (`drive.file`) | L PickerOnly + upload | Poll | R1-R5 | **TODO** (owner, 2026-10-05: Google is left as a TODO; `google.toml` stays shipped, no family code) |
-| Generic IMAP/SMTP + DAV | password / app password, autoconfig | Y | Y | Y | Y | L IMAP notes | Y WebDAV | via Storage | Idle / Poll | mailo's discovery | v1 |
-| iCloud | app-specific password | Y | Y | Y | L legacy lists | - | - | - | Idle / Poll | R6 | v2 |
-| Fastmail | OAuth (registered) or app password | Y JMAP | Y | Y | L | - | Y WebDAV | via Storage | Push | best-behaved provider | v2 |
-| Dropbox | OAuth PKCE, shipped key | - | - | - | - | - | Y Full or AppFolder | via Storage | Push (long-poll) | cursor resets (409) | v2 |
-| Generic JMAP | password / token | Y | Y | Y | - | - | - | - | Push | | v2 |
-| S3 / Backblaze B2 | key pair | - | - | - | - | - | Y, no delta, no quota | via Storage (our manifest) | None | backup target | v2 |
-| Proton | local Bridge | L Bridge only, paid | - | - | - | - | L SDK pre-1.0 | - | Idle | Drive when the SDK settles (U) | v3 |
-| Box | OAuth | - | - | - | - | - | Y | via Storage | Push (long-poll) | low priority | v3 |
+| Provider | Auth | Mail | Cal | Contacts | Tasks | Notes | Storage | Delta | Notes | Wave |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Nextcloud | LoginFlowV2 | - (separate IMAP) | Y CalDAV | Y CardDAV | Y VTODO | Y Notes API | Y WebDAV Full, quota | Poll; Push with `notify_push` | the most complete self-hostable set | v1 |
+| Microsoft (personal + work) | OAuth PKCE, shipped client | Y IMAP/Graph | Y Graph | Y Graph | Y To Do | L OneNote, no delta | Y OneDrive Full | Poll (`/delta`) | tenant consent probed (R13) | v1 |
+| Google | OAuth PKCE, shipped or BYO client | L restricted (C2) | Y | Y People | Y | - (Keep is Workspace-only) | L AppFolder (`drive.file`) | Poll | R1-R5 | **TODO** (owner, 2026-10-05: Google is left as a TODO; `google.toml` stays shipped, no family code) |
+| Generic IMAP/SMTP + DAV | password / app password, autoconfig | Y | Y | Y | Y | L IMAP notes | Y WebDAV | Idle / Poll | mailo's discovery | v1 |
+| iCloud | app-specific password | Y | Y | Y | L legacy lists | - | - | Idle / Poll | R6 | v2 |
+| Fastmail | OAuth (registered) or app password | Y JMAP | Y | Y | L | - | Y WebDAV | Push | best-behaved provider | v2 |
+| Dropbox | OAuth PKCE, shipped key | - | - | - | - | - | Y Full or AppFolder | Push (long-poll) | cursor resets (409) | v2 |
+| Generic JMAP | password / token | Y | Y | Y | - | - | - | Push | | v2 |
+| S3 / Backblaze B2 | key pair | - | - | - | - | - | Y, no delta, no quota | None | backup target | v2 |
+| Proton | local Bridge | L Bridge only, paid | - | - | - | - | L SDK pre-1.0 | Idle | Drive when the SDK settles (U) | v3 |
+| Box | OAuth | - | - | - | - | - | Y | Push (long-poll) | low priority | v3 |
 
 AI providers (the accounts hold the key or the sign-in for the outside agent programs; nothing here
 calls a model):
@@ -278,7 +276,7 @@ calls a model):
 | Process | Owns | Why separate | St |
 | --- | --- | --- | --- |
 | `accountd` | account registry, provider registry, token broker, secrets, consent store, discovery and probes, the Settings live module | the control plane; small, must never stall | P |
-| `syncd` | the sync journal, anchors, the polling scheduler, dataset plug-ins (Photos first) | a failing backend or a long upload cannot block sign-in ([R] §3) | P |
+| `syncd` | the sync journal, anchors, the polling scheduler, dataset plug-ins | a failing backend or a long upload cannot block sign-in ([R] §3) | P |
 | sheet host | the sheets accountd must draw itself: add account, consent prompt, chooser, re-auth, device code. It serves `org.bardo.AccountsSheet1` (§4.4) and draws the UI kit's `ui-shell::accounts` views from the accounts service's `SheetView`. **[departs §8 item 14, 2026-10-05]** On our desktop the host is **the shell** (an Overlay with `Sheet` material and exclusive keyboard, the pattern of its `Confirm1` sheet and polkit agent; phase B moves it to the compositor's trusted surface); where accountd is absent (macOS, Windows, another Linux desktop) the app hosting the core in process (mailo) draws the same view; a standalone `account-sheet` for other Linux desktops with accountd is later | an app cannot draw its own consent; same split as portal backends ([R] §2 portals) | P |
 
 All are user-session services, D-Bus activated on Linux, single-instance through the service locator
@@ -378,8 +376,8 @@ a{sv}` with a `quota` key (used, total) from `Replica::quota`, `Pause(s)`, `Resu
 | --- | --- | --- |
 | Unit | a grant is `GrantKey { app: AppId, account, kind: CapabilityKind, class: DataClass, usage: Usage {Interactive, Background}, space: SpaceScope {Any, Only(SpaceId)} } -> Decision {Allow, Deny}` plus `GrantScope {Once, Always}` and its time; the newest grant for exactly the key decides, a denial winning a tie (`decide`). `Grant<K = GrantKey>` and `decide<K: Eq>` are generic over the key, so the action router keeps its own grants (an action, a caller, a Space) in the same shape; account grants made from the sheet cover `SpaceScope::Any` | P |
 | Answers | "Allow" stores one grant for the account picked; "Don't Allow" stores an `Always` denial for every account offered, so the app is not prompted again until Settings changes it; closing the sheet stores nothing; a `Once` grant is spent by the first token issued under it | P |
-| Data classes | `AppOwn`, `Mail`, `Calendar`, `Contacts`, `Tasks`, `Notes`, `Files`, `Photos`, `Clipboard`, `Screen`, `Prompt`, `Public` (closed enum; `Prompt` is what the person typed to an agent) | P |
-| Prompt | by capability, not by provider: "Photos wants to keep its library in your Nextcloud files" (`Alert` on a `Sheet{Centre}` from the sheet host) | P |
+| Data classes | `AppOwn`, `Mail`, `Calendar`, `Contacts`, `Tasks`, `Notes`, `Files`, `Clipboard`, `Screen`, `Prompt`, `Public` (closed enum; `Prompt` is what the person typed to an agent) | P |
+| Prompt | by capability, not by provider: "Notes wants to keep its data in your Nextcloud files" (`Alert` on a `Sheet{Centre}` from the sheet host) | P |
 | First-party apps | Mail, Photos, Calendar, Notes, Files and the shell still get one prompt at first use; no silent pre-grant, so the per-app list in the Settings app is complete | P |
 | Identity of caller | `AppId { name: AppName (reverse DNS), isolation: Isolation {Flatpak, Unsandboxed, InProcess} }`, established by the transport, never sent by the caller. Flatpak: app id from the sandbox info of the caller's pid (`GetConnectionCredentials`, pidfd); native: the systemd `app-<id>-*.scope` cgroup, marked "unsandboxed" (R12) | P |
 | Flatpak reach | `--talk-name=org.bardo.Accounts1` finish arg; consent is enforced inside the daemon | P |
@@ -415,7 +413,7 @@ let need = Need::Storage(StorageNeed {
     scope: StorageScope::AppFolder,                  // minimum: AppFolder accepts either scope
     quota: QuotaReport::Unreported,
 });
-let candidate = match accounts.find(&need, DataClass::Photos, Usage::Interactive).await? {
+let candidate = match accounts.find(&need, DataClass::Files, Usage::Interactive).await? {
     Found::One(candidate) => candidate,
     Found::Several(list) => pick(list),              // AccountPicker over granted accounts, no daemon call
     Found::NeedsConsent(offer) => accounts.request_grant(&offer, &window).await?,  // Manager.Choose
@@ -445,7 +443,7 @@ let token = accounts.token(&candidate, &Audience("webdav".into())).await?;  // s
 ### 5.3 Photos on Storage
 
 The honest route to the reference's cloud photo library ([P] §4): **the library lives in a
-folder of any Storage account**; provider photo APIs are extras.
+folder of any Storage account**.
 
 | Part | Design | St |
 | --- | --- | --- |
@@ -456,8 +454,7 @@ folder of any Storage account**; provider photo APIs are extras.
 | Derived | thumbnails and previews local only (regenerated); optional upload later | P |
 | Local | a SQLite catalogue plus a cache; "Optimize storage" keeps previews and fetches originals on open | P |
 | Delete | tombstone into Recently Deleted for 30 days (setting `photos.recently_deleted_days`), then the original is removed | P |
-| Import | local folders, camera/phone (MTP later), Apple privacy export, Google Photos Picker session (C1) | P |
-| Upload targets | Google Photos `appendonly` as an optional one-way backup, album "From <desktop name>" (R1) | P |
+| Import | local folders, camera/phone (MTP later), Apple privacy export | P |
 
 
 Provider verdicts for the library home:
@@ -467,7 +464,6 @@ Provider verdicts for the library home:
 | Nextcloud, OneDrive, Dropbox, Fastmail, WebDAV | yes, bidirectional | files with delta or etags |
 | Google Drive | yes, AppFolder | `drive.file` sees the folder we create (R2) |
 | S3 / B2 | yes, backup-grade | no delta: syncd keeps the manifest as the change feed |
-| Google Photos | upload target and picker import only | C1 |
 | iCloud | no | C4 |
 
 ### 5.4 Files and Notes
@@ -571,7 +567,7 @@ those keys. v3, O.
 | accountd | the whole D-Bus API of §4.4, `OpenAuthenticated` included (owner, 2026-10-05), `Peer` and the sheet conversation; consent; Secret Service via oo7; settings module | P |
 | Kinds | Identity, Mail, Calendar, Contacts, Tasks, Storage (with quota), Llm, Agent | P |
 | Providers | Nextcloud, Microsoft (our own verified multi-tenant client), generic IMAP/SMTP + DAV; AI: Anthropic key, OpenAI key, Google AI key and the agent programs' own sign-ins. Google: **TODO** (owner, 2026-10-05) | P |
-| syncd | journal, scheduler, `Replica` for WebDAV and Graph (Google Drive with the Google TODO); the `PimMirror` dataset (§6.2); the Photos dataset built and contract-tested | P |
+| syncd | journal, scheduler, `Replica` for WebDAV and Graph (Google Drive with the Google TODO); the `PimMirror` dataset (§6.2) | P |
 | UI | the Settings app Accounts page, sheets drawn by the shell (Bardo `ui-shell::accounts` views), first-run steps | P |
 | Photos | the app is its own repo and starts after mail and calendar work end to end (owner, 2026-10-05); library on Storage, import from folders | P |
 
@@ -598,7 +594,7 @@ Service and fake servers; the real system is never touched):
 | Item | Acceptance | St |
 | --- | --- | --- |
 | iCloud, Fastmail, Dropbox, generic JMAP, S3/B2, Gemini | each provider file passes the provider conformance test against a recorded fake | P |
-| Google (when the owner lifts the TODO): Calendar, People, Tasks, Drive AppFolder, Photos upload and picker on our client; Gmail and full Drive on a user-supplied client | conformance against a recorded fake; the 7-day `Testing` reminder | O |
+| Google (when the owner lifts the TODO): Calendar, People, Tasks, Drive AppFolder on our client; Gmail and full Drive on a user-supplied client | conformance against a recorded fake; the 7-day `Testing` reminder | O |
 | ChatGPT sign-in (R9), after a registration spike | a plan-billed account completes a Responses call and shows `PlanBudget` usage | O |
 | Files: Locations in the sidebar, selective sync; open/save chooser lists Storage accounts | a file saved from a sandboxed app lands in OneDrive and appears on the other machine | O |
 | Desktop-own account: settings, Spaces, dock, widgets, style CSS synced E2E over a Storage grant | changing the dock on A shows on B within one poll; the Storage account holds only ciphertext | O |
@@ -626,7 +622,7 @@ stores elsewhere. Items 4-13 stand as recommended.
 
 1. **Google OAuth client.** (a) ship our own client and pay for restricted-scope
    verification now; (b) ship our own client for sensitive and non-sensitive scopes only
-   (Calendar, Contacts, Tasks, `drive.file`, Photos upload/picker) and let Gmail and full Drive
+   (Calendar, Contacts, Tasks, `drive.file`) and let Gmail and full Drive
    use a user-supplied client until there are users; (c) user-supplied client only.
    **Recommend (b)**: brand and sensitive-scope review are free; restricted verification
    (and possibly a yearly CASA) waits until the product has users. (C2, C3)
@@ -665,8 +661,7 @@ stores elsewhere. Items 4-13 stand as recommended.
 ## 9. Sources
 
 - Research: [P] §1-§4, [A] §1-§7, [R] §1-§5 (files listed at the top).
-- Fetched 2026-09-30 (H): developers.google.com/photos/support/updates;
-  developers.google.com/workspace/gmail/api/auth/scopes;
+- Fetched 2026-09-30 (H): developers.google.com/workspace/gmail/api/auth/scopes;
   developers.google.com/workspace/drive/api/guides/api-specific-auth;
   developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification;
   support.apple.com/en-us/102654; code.claude.com/docs/en/legal-and-compliance;
@@ -721,7 +716,7 @@ an edit here and a change there in step.
 | §4.5 consent | `account-core` `consent` | `Grant<K = GrantKey>`, `GrantKey` (with `space`), `decide<K: Eq> -> Verdict`, `SpaceId`/`SpaceScope`, `availability -> Availability`, `ConsentAsk`/`ConsentAnswer`, `AppId` |
 | §4.6 secrets | `account-secrets` | `Secrets` (get, put, delete, delete_account), `attributes`, `MemorySecrets`, `Oo7Secrets`, `KeyringSecrets` (stubs until W2a) |
 | §5.1 client | `account-client` | `Accounts`, `Found`, `ConsentOffer`, `NoAccount` |
-| §6 sync | `account-sync` | `Replica` (with `quota`), `Quota`, `Cursor`, `ChangePage`, `Conflict`, `DatasetKind`/`ConflictRule`, `MemoryReplica` |
+| §6 sync | `account-sync` | `Replica` (with `quota`), `Quota`, `Cursor`, `ChangePage`, `Conflict`, `ConflictRule`, `MemoryReplica` |
 | §3, §4.2, §4.4 families and relays | `account-families`, `http-core`, `account-oauth`, `account-discover`, `account-dav`, `account-proxy` | `FamilyProvider` (Nextcloud, generic IMAP/DAV, Microsoft, API key; no Google), the `Http` seam, PKCE and `ClientRegistry`, the `Dns` seam and parsers, `Multistatus`, the IMAP/SMTP/HTTP relay machines and `relay`; skeletons with `todo!()` bodies, each named in the accounts service's FINDINGS with its lane |
 | §4.1 processes | `accountd`, `syncd` | skeletons that build their service and exit "not implemented" |
 

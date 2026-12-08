@@ -1,5 +1,5 @@
-//! The hand-typed server form on a real Blitz document: choosing POP3 in the Protocol pop-up
-//! reports the slug "pop3" through the edit event, and no row squeezes its label (a label beside
+//! The hand-typed server form on a real Blitz document: choosing JMAP in the Protocol pop-up
+//! reports the slug "jmap" through the edit event, and no row squeezes its label (a label beside
 //! a wide field keeps its words whole).
 
 use dioxus::prelude::*;
@@ -27,7 +27,6 @@ fn fields(protocol: &str) -> Vec<FormField> {
     vec![
         plain(FieldRole::Protocol, protocol).choosing(vec![
             Choice::new("imap", "IMAP"),
-            Choice::new("pop3", "POP3"),
             Choice::new("jmap", "JMAP"),
         ]),
         plain(FieldRole::Server, "imap.example.org"),
@@ -70,7 +69,7 @@ fn started() -> Harness {
 }
 
 #[test]
-fn choosing_pop3_reports_the_slug() {
+fn choosing_jmap_reports_the_slug() {
     let mut harness = started();
     let at = harness.centre(".ds-popup .ds-button").expect("the pop-up");
     harness.send(Input::click(at));
@@ -78,16 +77,16 @@ fn choosing_pop3_reports_the_slug() {
     assert_eq!(harness.count(".ds-menu"), 1, "the menu is up");
     let second = harness
         .centre(".ds-menu-item:nth-child(2) .ds-menu-label")
-        .expect("POP3");
+        .expect("JMAP");
     harness.send(Input::pointer_move(second));
     harness.send(Input::click(second));
     settle_until(&mut harness, |h| h.count(".ds-menu") == 0);
-    assert_eq!(harness.text_of("#heard").as_deref(), Some("pop3"));
+    assert_eq!(harness.text_of("#heard").as_deref(), Some("jmap"));
     assert!(
         harness
             .text_of(".ds-popup .ds-button")
             .unwrap_or_default()
-            .contains("POP3"),
+            .contains("JMAP"),
         "the pop-up shows the host's value"
     );
 }

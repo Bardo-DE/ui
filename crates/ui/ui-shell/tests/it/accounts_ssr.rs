@@ -88,9 +88,8 @@ fn entry(role: FieldRole, text: &str, part: FormPart) -> FormField {
     field(role, plain(text)).in_part(part)
 }
 
-const PROTOCOLS: [(&str, &str); 3] = [
+const PROTOCOLS: [(&str, &str); 2] = [
     ("imap", "Most servers (IMAP)"),
-    ("pop3", "Older servers (POP)"),
     ("jmap", "Newer servers (JMAP)"),
 ];
 const SECURITIES: [(&str, &str); 2] = [
@@ -134,22 +133,19 @@ fn jmap_form() -> Vec<FormField> {
     ]
 }
 
-fn pop3_form() -> Vec<FormField> {
-    use FieldRole::*;
-    use FormPart::*;
-    vec![
-        choose(Protocol, "pop3", &PROTOCOLS, Incoming),
-        entry(Server, "pop.example.org", Incoming),
-        optional(field(Port, plain("pop")).hinted("995").in_part(Incoming)),
-        choose(Security, "tls", &SECURITIES, Incoming),
-        entry(OutgoingServer, "smtp.example.org", Outgoing),
-        field(OutgoingPort, plain(""))
-            .hinted("587")
-            .in_part(Outgoing),
-        choose(OutgoingSecurity, "starttls", &SECURITIES, Outgoing),
-        entry(Username, "ada", SignIn),
-        field(Password, FieldText::Secret(SecretText::new(PASSWORD))).in_part(SignIn),
-    ]
+/// The IMAP form with a port that is not a number.
+fn bad_port_form() -> Vec<FormField> {
+    imap_form()
+        .into_iter()
+        .map(|field| match field.role {
+            FieldRole::Port => optional(
+                self::field(FieldRole::Port, plain("imap"))
+                    .hinted("993")
+                    .in_part(FormPart::Incoming),
+            ),
+            _ => field,
+        })
+        .collect()
 }
 
 /// The IMAP form with its ports and security choices under the Advanced disclosure.
@@ -424,9 +420,9 @@ const SPECIMENS: &[Specimen] = &[
             }),
         )
     }),
-    ("sign-in-manual-pop3-invalid", || {
+    ("sign-in-manual-invalid-port", || {
         sign_in(
-            pop3_form(),
+            bad_port_form(),
             Some(FieldProblem {
                 role: FieldRole::Port,
                 kind: ProblemKind::Invalid,
@@ -754,10 +750,10 @@ fn a_manual_form_groups_its_fields_and_draws_choices_as_pop_ups() {
         "{jmap}"
     );
     assert!(!jmap.contains("Outgoing"), "{jmap}");
-    let pop3 = light("sign-in-manual-pop3-invalid");
+    let bad_port = light("sign-in-manual-invalid-port");
     assert!(
-        pop3.contains("The port isn’t valid. Check it and try again."),
-        "{pop3}"
+        bad_port.contains("The port isn’t valid. Check it and try again."),
+        "{bad_port}"
     );
 }
 

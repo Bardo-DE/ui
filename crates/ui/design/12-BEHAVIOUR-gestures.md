@@ -110,7 +110,7 @@ from the contact set for its whole lifetime.
 | Rule | Specification | Status |
 | --- | --- | --- |
 | P1 Light touch | size < 8: may continue a gesture it is already part of, never starts one or counts toward a new contact set | proposed (floor from R17 H) |
-| P2 Resting grip | a contact that lands in the side bands (`x < -900` or `x > 1060`) or the rear band (rear 15 % of the y span, sign pinned by fixture) and moves < 30 units in its first 150 ms is Resting | proposed (L, tune with `mouse_gestures record`) |
+| P2 Resting grip | a contact that lands in the side bands (`x < -900` or `x > 1060`) or the rear band (rear 15 % of the y span, sign pinned by fixture) and moves < 30 units in its first 150 ms is Resting | proposed (L, tune on the device) |
 | P3 Large contact | `major >= 64` raw is Palm | proposed (L, units unverified) |
 | P4 Click in progress | while a physical button bit is set and for 200 ms after release: no gesture starts, taps are void, the running scroll gesture is Cancelled at press | proposed (R7 H: clicks are not taps) |
 | P5 Mouse moving | while mouse motion exceeds 200 counts/s over the last 100 ms, the axis-lock threshold doubles (40 -> 80) | proposed (L) |
@@ -246,7 +246,7 @@ their toolkit via O2's `axis_stop`.
 | Pure core | `decode`, `Tracker::step(tracker, report, now) -> (Tracker, Vec<Out>)`, `feel`, `gestures`, `action_for` |
 | Device discovery | scan `/sys/class/hidraw/*/device/uevent` for vendor 004C product 0269 (Python `find_hidraw_device`); reconnect backoff 1 s x2 up to 30 s; 10 consecutive read errors = disconnect (Python) |
 | Service | `bardo-mouse-gestures.service` (systemd user, `graphical-session.target`, `Restart=on-failure`); installing it disables the Python service; uinput ACL wait loop as Python `wait_for_scroll_output` (1 s x2 up to 5 s) |
-| Tools | `mouse_gestures record FILE` (raw reports + monotonic times), `mouse_gestures replay FILE` (drives the pure core; used by tests and tuning), `mouse_gestures --check-uinput` |
+| Tools | `bardo-mouse-gestures --check-uinput` (can this user create virtual devices), `--print-config` |
 | Config | `~/.config/bardo/mouse-gestures/config.toml`, watched (debounce 30 ms); the Python env vars (`SCROLL_SPEED`, `SCROLL_LOCK_*`, `SCROLL_VELOCITY_GAIN_MAX`, `SCROLL_ACCEL_MAX`, `SWIPE_*`) still override for parity runs |
 
 ## 12.4 State machine
@@ -415,7 +415,7 @@ Platform limits:
    alternative `Native`: send only the horizontal 2-finger scroll on O2 and let browsers do
    their own overscroll navigation (no double effect in horizontally scrollable views).
 3. Treat nibble 1-2 (in range) as contact (Python parity) or only 3-4 (kernel "down").
-4. Rejection zones and the palm size are guesses; tune with `mouse_gestures record`.
+4. Rejection zones and the palm size are guesses; tune them on the device.
 5. The kernel `u/mm` constants make X 2.7x coarser than Y per mm; the Python thresholds are in
    raw units, so horizontal locks need ~2.7x more finger travel. Keep (feel) or normalise to mm.
 6. `emulate_3button=1` gives a middle click that macOS does not have; keep or set 0.
