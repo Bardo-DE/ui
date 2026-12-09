@@ -96,9 +96,7 @@ fn test_sources() -> Vec<PathBuf> {
         .filter(|path| path.is_dir())
         .flat_map(|path| sources(&path));
     let gallery = crates.join("ui-gallery/src/tests.rs");
-    tests
-        .chain(gallery.is_file().then_some(gallery))
-        .collect()
+    tests.chain(gallery.is_file().then_some(gallery)).collect()
 }
 
 /// Files that still build a harness without naming a clock, each with the lane that owns the fix.

@@ -137,9 +137,9 @@ pub use keymap_detect::system_key_source;
 pub use launch::{AppConfig, RuntimeGuard, enter_runtime, launch, launch_idle};
 pub use link_open::{LinkFailureHandler, LinkOpenError};
 pub use net_policy::{AppNet, NetDecision, NetPolicy, NetReply, NetRequest};
-pub use outputs::{OutputArea, OutputRect, Outputs};
 pub use open_window::{WindowHandle, WindowSpec, open_window, open_window_with, use_window_handle};
 pub use origin::FrameId;
+pub use outputs::{OutputArea, OutputRect, Outputs};
 #[cfg(feature = "pdf")]
 pub use pdf::{
     ContentPx, Margins, PageSize, PageSpec, PdfError, Pt, content_size, pdf, print_document,
