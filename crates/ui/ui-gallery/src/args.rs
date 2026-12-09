@@ -1,7 +1,6 @@
 //! The gallery's command line: `ui-gallery [--page PAGE]
-//! [--snapshot DIR [--scale PERCENT]] [--detail-frames DIR]
-//! [--accent-sheet DIR] [--progress]`. A sheet is written only to its DIR; `--progress` also
-//! copies it into the progress page's tracked shots.
+//! [--snapshot DIR [--scale PERCENT]] [--progress]`. A sheet is written only to its DIR;
+//! `--progress` also copies it into the progress page's tracked shots.
 
 use crate::page::Page;
 use crate::progress_copy::ProgressCopy;
@@ -15,15 +14,9 @@ pub struct Args {
     pub page: Option<Page>,
     /// Render every page and state into this directory as a contact sheet, then exit.
     pub snapshot: Option<PathBuf>,
-    /// Render the accent candidates' contact sheets into this directory, then exit
-    /// (design/03-COLOR.md section 20).
-    pub accent_sheet: Option<PathBuf>,
-    /// Render the small-state details' frames through each moment into this directory, then
-    /// exit (design/26).
-    pub detail_frames: Option<PathBuf>,
     /// With `--snapshot`, the device scale in percent (100 when absent; 100 to 300).
     pub scale: Option<u16>,
-    /// Whether `--snapshot` and `--accent-sheet` also refresh the progress
+    /// Whether `--snapshot` also refreshes the progress
     /// page's tracked pictures (`--progress`; skipped when absent).
     pub progress: ProgressCopy,
 }
@@ -36,7 +29,7 @@ impl std::fmt::Display for ArgsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{}\nusage: ui-gallery [--page {}] [--snapshot DIR [--scale PERCENT]] [--detail-frames DIR] [--accent-sheet DIR] [--progress]",
+            "{}\nusage: ui-gallery [--page {}] [--snapshot DIR [--scale PERCENT]] [--progress]",
             self.0,
             slugs()
         )
@@ -73,28 +66,6 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Args, ArgsError> {
                     return Err(ArgsError("--snapshot needs a directory".into()));
                 }
                 parsed.snapshot = once(parsed.snapshot.as_ref(), PathBuf::from(dir), "--snapshot")?;
-            }
-            "--accent-sheet" => {
-                let dir = value("a directory")?;
-                if dir.is_empty() {
-                    return Err(ArgsError("--accent-sheet needs a directory".into()));
-                }
-                parsed.accent_sheet = once(
-                    parsed.accent_sheet.as_ref(),
-                    PathBuf::from(dir),
-                    "--accent-sheet",
-                )?;
-            }
-            "--detail-frames" => {
-                let dir = value("a directory")?;
-                if dir.is_empty() {
-                    return Err(ArgsError("--detail-frames needs a directory".into()));
-                }
-                parsed.detail_frames = once(
-                    parsed.detail_frames.as_ref(),
-                    PathBuf::from(dir),
-                    "--detail-frames",
-                )?;
             }
             "--scale" => {
                 let word = value("a percentage")?;
@@ -157,8 +128,6 @@ mod tests {
         Args {
             page,
             snapshot: snapshot.map(PathBuf::from),
-            accent_sheet: None,
-            detail_frames: None,
             scale: None,
             progress: ProgressCopy::Skip,
         }
@@ -181,37 +150,11 @@ mod tests {
                     ..args(None, Some("out"))
                 }),
             ),
-            (
-                &["--accent-sheet", "out", "--progress"],
-                Ok(Args {
-                    accent_sheet: Some(PathBuf::from("out")),
-                    progress: ProgressCopy::Refresh,
-                    ..args(None, None)
-                }),
-            ),
             (&["--progress=yes"], Err("--progress takes no value")),
             (&["--progress", "--progress"], Err("--progress given twice")),
             (
-                &["--accent-sheet", "shots"],
-                Ok(Args {
-                    accent_sheet: Some(PathBuf::from("shots")),
-                    ..args(None, None)
-                }),
-            ),
-            (
-                &["--snapshot=target/gallery", "--page", "matrix"],
-                Ok(args(Some(Page::Matrix), Some("target/gallery"))),
-            ),
-            (
-                &["--accent-sheet", ""],
-                Err("--accent-sheet needs a directory"),
-            ),
-            (
-                &["--detail-frames", "out"],
-                Ok(Args {
-                    detail_frames: Some(PathBuf::from("out")),
-                    ..args(None, None)
-                }),
+                &["--snapshot=target/gallery", "--page", "lists"],
+                Ok(args(Some(Page::Lists), Some("target/gallery"))),
             ),
             (&["--page"], Err("--page needs a page")),
             (&["--page", "motionlab"], Err("no page is called")),

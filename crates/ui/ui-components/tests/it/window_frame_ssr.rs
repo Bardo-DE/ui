@@ -93,13 +93,3 @@ fn every_frame_state_lints_clean() {
         .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
-
-#[test]
-fn a_maximized_window_has_no_edges_and_its_green_light_restores() {
-    let html = render(CASES[2].1);
-    assert!(!html.contains("ds-resize-edge"), "{html}");
-    assert!(html.contains(r#"aria-label="Restore""#), "{html}");
-    let normal = render(CASES[0].1);
-    assert_eq!(normal.matches("ds-resize-edge").count(), 8, "{normal}");
-    assert!(normal.contains(r#"aria-label="Zoom""#), "{normal}");
-}

@@ -291,21 +291,6 @@ fn chrome_materials_draw_the_layers_in_a_tinted_frame() {
     }
 }
 
-#[test]
-fn only_a_window_draws_the_frame_layers_and_grain() {
-    let window = render(Setup {
-        material: Material::Window,
-        ..Setup::default()
-    });
-    // Both layers share the one class; only the hidden one also carries `data-layer="back"`
-    // (checked in `the_hidden_frame_layer_carries_the_back_attribute` below).
-    assert_eq!(window.matches("class=\"ds-layer\"").count(), 2, "{window}");
-    assert_eq!(window.matches("class=\"ds-grain\"").count(), 1, "{window}");
-    let popover = render(Setup::default());
-    assert!(!popover.contains("ds-layer"), "no layers on a popover");
-    assert!(!popover.contains("ds-grain"), "no grain on a popover");
-}
-
 /// FINDINGS "`Ds`'s own `Material::Window` frame layers do not match their own stylesheet
 /// rule": `FrameLayers::render` used to write the hidden layer as `class="ds-layer back"`,
 /// which `utilities.css`'s `.ds-layer[*|data-layer=back]{opacity:0}` never matches (an

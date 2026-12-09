@@ -303,6 +303,13 @@ fn resting_on_the_green_light_opens_the_menu_and_passing_over_it_does_not() {
 #[test]
 fn an_edge_resizes_from_that_edge() {
     let mut harness = start(Normal);
+    assert_eq!(harness.count(".ds-resize-edge"), 8);
+    assert_eq!(
+        harness
+            .attr(".ds-light[*|data-light=zoom]", "aria-label")
+            .as_deref(),
+        Some("Zoom")
+    );
     for (point, _) in [(at(478.0, 120.0), "right"), (at(2.0, 238.0), "bottom-left")] {
         harness.send(Input::pointer_move(point));
         harness.send(Input::pointer_down(point));
