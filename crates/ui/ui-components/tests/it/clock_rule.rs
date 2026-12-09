@@ -95,10 +95,8 @@ fn test_sources() -> Vec<PathBuf> {
         .map(|path| path.join("tests"))
         .filter(|path| path.is_dir())
         .flat_map(|path| sources(&path));
-    let consumer = crates.join("examples/consumer/tests");
     let gallery = crates.join("ui-gallery/src/tests.rs");
     tests
-        .chain(sources(&consumer))
         .chain(gallery.is_file().then_some(gallery))
         .collect()
 }

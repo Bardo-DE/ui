@@ -9,6 +9,7 @@
 //! Every window's root can also read its app's handle with [`use_app_handle`].
 
 use crate::open_window::WindowSpec;
+use crate::outputs::Outputs;
 use crate::screen_area::ScreenArea;
 use crate::window_requests::Root;
 use crate::window_size::Extent;
@@ -16,7 +17,6 @@ use dioxus::prelude::*;
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use ui_desktop::Outputs;
 use ui_host_hooks::{AppControl, AppEndedError};
 
 /// What a thread asked of the loop. The root is built on the loop's thread (a `Root` holds an
@@ -129,8 +129,7 @@ impl AppHandle {
         self.push(Remote::Redraw)
     }
 
-    /// Tell the app what the shell reports of its outputs (`ui_desktop::Outputs::read`, or each
-    /// change of an `OutputsWatch`), and wake the loop to read the screen again. From then on
+    /// Tell the app what the shell reports of its outputs, and wake the loop to read the screen again. From then on
     /// [`screen_area`](AppHandle::screen_area) answers with the shell's work area and scale
     /// where it matches the monitor (`WorkBasis::Desktop`); empty outputs return it to the
     /// window system's own size.
@@ -394,7 +393,7 @@ mod tests {
         let handle = AppHandle::new();
         let woken = counting(&handle);
         assert!(handle.desktop_outputs().areas().is_empty());
-        let shell = Outputs::new(vec![ui_desktop::OutputArea::default()]);
+        let shell = Outputs::new(vec![crate::outputs::OutputArea::default()]);
         handle
             .set_desktop_outputs(shell.clone())
             .expect("not ended yet");

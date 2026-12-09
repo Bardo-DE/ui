@@ -2,7 +2,6 @@
 
 use super::Category;
 use dioxus::prelude::*;
-use ui_components::components::chrome::tab_view::TabView;
 use ui_components::components::controls::checkbox::Checkbox;
 use ui_components::components::controls::radio_group::Arrangement;
 use ui_components::components::controls::segmented::Tracking;
@@ -98,13 +97,12 @@ fn AppearancePane() -> Element {
         }
         FieldGroup { title: "Sidebar",
             FieldRow { label: label("Sidebar icon size"),
-                TabView::<u8> {
+                SegmentedControl::<u8> {
                     label: "Sidebar icon size",
-                    tabs: Choice::pairs([(0u8, "Small"), (1, "Medium"), (2, "Large")]),
-                    value: sidebar(),
+                    choices: Choice::pairs([(0u8, "Small"), (1, "Medium"), (2, "Large")]),
+                    tracking: Tracking::SelectOne(sidebar()),
                     size: ControlSize::Small,
                     onchange: move |next| sidebar.set(next),
-                    p { "Rows are 28, 32 or 36 points tall." }
                 }
             }
         }

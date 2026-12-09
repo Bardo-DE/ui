@@ -5,12 +5,10 @@ use dioxus::prelude::*;
 use ui_components::components::chrome::capsule::model::{CapsuleSlot, LevelSlot, ScrubSlot};
 use ui_components::components::chrome::capsule::priority::essentials;
 use ui_components::components::chrome::capsule::view::Capsule;
-use ui_components::components::chrome::document_tabs::{DocumentTab, DocumentTabs};
 use ui_components::components::chrome::sidebar::Sidebar;
 use ui_components::components::chrome::sidebar_model::{SidebarFill, SidebarSection};
 use ui_components::components::chrome::split_view::model::{PaneSpec, SplitPane};
 use ui_components::components::chrome::split_view::view::SplitView;
-use ui_components::components::chrome::tab_view::TabView;
 use ui_components::components::chrome::titlebar_parts::TitleParts;
 use ui_components::components::chrome::toolbar::model::{ToolbarItem, ToolbarRoom};
 use ui_components::components::chrome::toolbar::view::Toolbar;
@@ -123,18 +121,6 @@ fn places() -> Vec<ListItem<u8>> {
         )
     };
     vec![place(1, "Inbox", true), place(2, "Archive", false)]
-}
-
-fn tabs(count: u8) -> Vec<Choice<u8>> {
-    (0..count)
-        .map(|at| Choice::new(at, format!("Tab {}", at + 1)))
-        .collect()
-}
-
-fn titles(count: u8) -> Vec<DocumentTab> {
-    (0..count)
-        .map(|at| DocumentTab::new(format!("Document {}", at + 1)))
-        .collect()
 }
 
 fn pane(shown: bool) -> Vec<SplitPane> {
@@ -261,31 +247,6 @@ pub const CASES: &[Case] = &[
                 }
             }
         },
-    },
-    Case {
-        component: "tab_view",
-        state: "second",
-        make: || rsx! { TabView::<u8> { label: "Settings", tabs: tabs(4), value: 1, onchange: |_| {}, p { "Body" } } },
-    },
-    Case {
-        component: "tab_view",
-        state: "six-at-most",
-        make: || rsx! { TabView::<u8> { label: "Settings", tabs: tabs(8), value: 0, onchange: |_| {}, p { "Body" } } },
-    },
-    Case {
-        component: "document_tabs",
-        state: "second",
-        make: || rsx! { DocumentTabs { label: "Documents", tabs: titles(3), selected: 1, onselect: |_| {}, onclose: |_| {}, onnew: |()| {} } },
-    },
-    Case {
-        component: "document_tabs",
-        state: "reorderable",
-        make: || rsx! { DocumentTabs { label: "Documents", tabs: titles(2), selected: 0, onselect: |_| {}, onclose: |_| {}, onnew: |()| {}, onreorder: |_| {} } },
-    },
-    Case {
-        component: "document_tabs",
-        state: "seven-no-limit",
-        make: || rsx! { DocumentTabs { label: "Documents", tabs: titles(7), selected: 0, onselect: |_| {}, onclose: |_| {}, onnew: |()| {} } },
     },
     Case {
         component: "field_row",

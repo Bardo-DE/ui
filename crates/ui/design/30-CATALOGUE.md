@@ -321,7 +321,6 @@ hover appearance. Every entry inherits `Common` (R8).
 | Capsule | a media player's floating controls (QuickTime, Preview's zoom bar) | a pill of `CapsuleSlot`s (toolbar buttons, tabular readouts, hairline dividers, and for a recording a `Scrub` bar that fills the free width, at least 160 wide, and a fixed 96 wide `Level` volume slider; `onscrub` hears a `ScrubEvent {Start, Move, End, Cancel, Seek}` and `onlevel` the level; a capsule with a `Scrub` slot is `data-span=wide`) in the `Osd` material at the bottom centre of the content it floats over; the owner decides when it shows (`shown`), it fades over `--t-quick` and reports the pointer entering and leaving it so the owner can keep it up; 52 tall | Z- | shown, hidden | button, readout, divider, scrub, level | the viewer's hand-made hover controls | ADD | P2 |
 | SplitView | `NSSplitView` | hairline divider, 6 px drag zone, min widths, collapse by spring, double-click resets; a pane folds by clipping its body, unless it is `peeking` (`Folded::Peeks`): its body is an `EdgePeek`, and once the pane has folded away it stops clipping, so the strip at the window's edge takes the pointer and the sidebar floats out over the content beside it (a hidden pane takes no pointer otherwise) | Z- | dragging, collapsed | divider, pane | fixed layouts | ADD | P2 |
 | Sidebar | `NSSplitViewItem` sidebar | a plain Mac source list: `SplitView` pane of `SidebarSection`s, top to bottom: `List{SourceList}` (its group headings are its own) or `Custom` content (pinned tiles, Today tabs), scrolling between a `header` and a `foot` that stays at the bottom; one cursor runs across every list; `SidebarFill {Material, Clear}`: material is the sidebar's own ground, `Clear` paints nothing so the window's flat Space tint (3.3) shows through, in the ordinary inks (no frame inks); no decoration beyond the source list | `SidebarSize` | collapsed | header, section, foot | none | ADD | P2 |
-| TabView | `NSTabView` | container, at most six tabs, strip is `SegmentedControl` | Z3 | selected | strip, body | `Tabs` container role | ADD | P2 |
 | PaneSwitcher | Control Center module detail | Root / Detail slide on a spring; `PaneHeader {back, title, trailing}`, `PaneFooter` | Z- | mid-slide | header, body, footer | the shell `shell-cc-detail-*` (L5) | MERGE | P1 |
 
 ### 2.8 Content and media
@@ -416,7 +415,7 @@ primitives; 3 `Label`, `Button` (+ `IconButton` merge), `Toggle`, `Checkbox`, `R
 `KeyEquivalent`; 5 `Menu`, `MenuItem`, `PopUpButton`, `Disclosure`; 6 `List`, `Row`, `SectionHeader`;
 7 overlays (`Popover`, `Sheet`, `Alert`, `SidePanel`, `Tooltip`, `HoverCard`, `Toast`,
 `DockLabel`), `EmptyState`, `Skeleton`; 8 shell-only and app features; 9 P2 (Stepper, DatePicker,
-Table, Toolbar, SplitView, Sidebar, TabView, FieldRow, MenuBar model); 10 the shell switch-over
+Table, Toolbar, SplitView, Sidebar, FieldRow, MenuBar model); 10 the shell switch-over
 (L1-L16 of the component inventory); the kept ideas arrive as features (section 3.3).
 
 ### 2.13 The confirmation card

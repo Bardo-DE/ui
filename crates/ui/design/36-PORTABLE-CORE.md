@@ -38,8 +38,8 @@ more: the extras are additive, never a different program.
 
 - **Probe:** `ui_desktop::Desktop` (UI kit crate `ui-desktop`): `Desktop::probe()` answers per
   capability (`Capability::{Intents, Accounts, Appearance, Materials, Peek,
-  Share, Helpers}` → `Presence::{Here, Absent}`), cached and refreshed on the bus's
-  NameOwnerChanged. `use_desktop()` gives components the answer as a signal. Off Linux, or
+  Share, Helpers}` → `Presence::{Here, Absent}`), once, at start; the app keeps the answer in a
+  signal. Off Linux, or
   without the feature, every capability is `Absent` and the crate pulls no D-Bus dependency.
 - **Feature:** each app's `desktop` feature enables its desktop modules
   (`desktop/` directory by convention) and the service clients' D-Bus transports. Core

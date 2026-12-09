@@ -2,9 +2,9 @@
 //! the area a window may use, and the output's scale. What a client can learn is limited (see
 //! [`ScreenArea::work`]); this type says what it learned and how. Pure.
 
+use crate::outputs::OutputArea;
 use crate::window_size::Extent;
 use ui_components::prelude::Scale;
-use ui_desktop::OutputArea;
 
 /// Whose output the area is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -28,8 +28,7 @@ pub enum WorkBasis {
     WholeOutput,
     /// The output less a reserve the app knows of and gave (see [`ScreenArea::less`]).
     LessReserve,
-    /// The work area the shell reports on the bus (`org.bardo.Outputs1`, the `Outputs` capability
-    /// of `ui-desktop`): the output less the bar's and dock's exclusive zones, exact (see
+    /// The work area the shell reports (`AppHandle::set_desktop_outputs`): the output less the bar's and dock's exclusive zones, exact (see
     /// [`ScreenArea::on_desktop`]).
     Desktop,
 }
@@ -163,7 +162,7 @@ mod tests {
     }
 
     fn desktop_area(frame: (u32, u32), work: (u32, u32), scale: u32) -> OutputArea {
-        use ui_desktop::OutputRect;
+        use crate::outputs::OutputRect;
         let rect = |(width, height)| OutputRect {
             x: 0,
             y: 0,

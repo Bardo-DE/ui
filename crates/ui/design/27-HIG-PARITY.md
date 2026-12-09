@@ -649,7 +649,7 @@ connection per window, binds `org_kde_kwin_appmenu_manager` when it is advertise
 | | |
 | --- | --- |
 | **Apple** | Closely related panes; nouns as labels; at most six tabs; control on any side; inset from the window edge |
-| **The UI kit today** | `TabView`, whose strip is a `SegmentedControl` (design/30 §2.7); 09 H2 prefers vertical lists to tab strips |
+| **The UI kit today** | a `SegmentedControl` for a strip of choices; 09 H2 prefers vertical lists to tab strips |
 | **Verdict** | Covered (H2 already limits tabs to settings-like panes); add the six-tab cap as a debug assertion |
 
 ### 5.15 Segmented controls (2025-04-16)

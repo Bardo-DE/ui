@@ -27,8 +27,6 @@ pub mod clipboard;
 mod close_request;
 mod content_fit;
 mod contexts;
-#[cfg(feature = "desktop-outputs")]
-mod desktop_outputs;
 mod drop_hit;
 mod edit;
 mod edit_align;
@@ -73,6 +71,7 @@ mod net_policy;
 mod node_ref;
 mod open_window;
 mod origin;
+mod outputs;
 #[cfg(feature = "pdf")]
 mod pdf;
 #[cfg(feature = "pdf")]
@@ -138,6 +137,7 @@ pub use keymap_detect::system_key_source;
 pub use launch::{AppConfig, RuntimeGuard, enter_runtime, launch, launch_idle};
 pub use link_open::{LinkFailureHandler, LinkOpenError};
 pub use net_policy::{AppNet, NetDecision, NetPolicy, NetReply, NetRequest};
+pub use outputs::{OutputArea, OutputRect, Outputs};
 pub use open_window::{WindowHandle, WindowSpec, open_window, open_window_with, use_window_handle};
 pub use origin::FrameId;
 #[cfg(feature = "pdf")]

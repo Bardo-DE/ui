@@ -2,7 +2,6 @@
 //! browser, the emoji grid, the preview pane and the appearance picker.
 
 pub mod collection_view;
-pub mod column_browser;
 pub mod emoji_grid;
 pub mod list;
 pub(crate) mod marquee;

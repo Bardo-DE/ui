@@ -77,14 +77,14 @@ pub fn entry(page: Page) -> Entry {
         Page::Structure => Entry {
             page: Page::Structure,
             title: "Structure",
-            lede: "Stepper with its field and bare, a sortable resizable Table, Toolbar with its overflow chevron, SplitView dragged and folded, Sidebar at each size, TabView, DocumentTabs, FieldRow and FieldGroup, the MenuBar model's menus, the drag image with its count badge and the window titlebar with its subtitle, proxy icon and edited dot.",
+            lede: "Stepper with its field and bare, a sortable resizable Table, Toolbar with its overflow chevron, SplitView dragged and folded, Sidebar at each size, FieldRow and FieldGroup, the MenuBar model's menus, the drag image with its count badge and the window titlebar with its subtitle, proxy icon and edited dot.",
             height: 5900,
             body: pages::structure::StructurePage,
         },
         Page::SettingsWindow => Entry {
             page: Page::SettingsWindow,
             title: "Settings window",
-            lede: "A System-Settings-like window from the catalogue's own parts: a titlebar over a SplitView of a Sidebar and the content, the content's Toolbar over FieldGroups of FieldRows holding a Toggle, PopUpButton, SegmentedControl, RadioGroup, Slider, Stepper, Checkbox, TextField and a TabView.",
+            lede: "A System-Settings-like window from the catalogue's own parts: a titlebar over a SplitView of a Sidebar and the content, the content's Toolbar over FieldGroups of FieldRows holding a Toggle, PopUpButton, SegmentedControl, RadioGroup, Slider, Stepper, Checkbox, TextField.",
             height: 1100,
             body: pages::settings_window::SettingsWindowPage,
         },

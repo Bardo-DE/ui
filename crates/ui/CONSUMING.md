@@ -1,19 +1,17 @@
 # Consuming Bardo
 
 This is the guide for a program that draws with Bardo instead of hand-rolling its own CSS and
-markup: `examples/consumer` (a minimal, fully worked example — read its `Cargo.toml`,
-`src/lib.rs` and `tests/it/coherence.rs` alongside this doc), the shell and mailo. It assumes you have read
+markup: the shell, the Files app (`crates/files/files-ui`: read its `Cargo.toml` and
+`tests/it/coherence.rs` alongside this doc) and mailo. It assumes you have read
 `design/README.md`'s reading order at least through `04-COMPONENTS.md`; this doc does not repeat
 what a component looks like, only how to reach it from your own crate.
 
 Citations below follow `design/README.md#3-citation-convention`:
 `design/<file>.md#<heading-anchor>`.
 
-**Every snippet here is compiled.** A block fenced `rust` is a doc test of `examples/consumer`
-(`cargo test -p consumer`, part of the workspace test run).
-A fragment that needs an app around it (`YourApp`, `YourPage`, a handler you own) is fenced
-`rust,ignore` and has its compiled twin in `examples/consumer/tests/it/guide.rs`, under a doc
-comment naming the section. Change a snippet and its twin together.
+**The snippets are not compiled here.** A block fenced `rust` is a whole example and a
+fragment that needs an app around it (`YourApp`, `YourPage`, a handler you own) is fenced
+`rust,ignore`; the real apps' own tests are what keep the public API honest.
 
 ## 1. Adding Bardo
 
@@ -41,7 +39,7 @@ re-exported as modules. `#[derive(Word)]` and `#[derive(Token)]` find the crate 
 your manifest, so a crate that depends on `ds` alone derives them (`::ds::base`, `::ds::style`).
 
 **A path dependency.** The UI kit has no published version, so every consumer depends on it by
-path, the way `examples/consumer/Cargo.toml` does:
+path, the way the Files app's `Cargo.toml` does:
 
 ```toml
 [dependencies]
@@ -97,7 +95,7 @@ section 6, "For a bar"), and tracks the input modality. `AppConfig` also takes
 `WindowFrame::Titlebar`, `with_context(value)` (read with `use_context` anywhere in the app),
 `with_net`, `with_file_roots`, `with_frame_links` and `with_focus_fallback`. An app that reads local
 files through `file:` URLs (an icon directory, a wallpaper cache) names those directories with
-`with_file_roots(FileRoots::new([dir, ..]))`; with no roots set, no `file:` URL loads. `examples/consumer/src/main.rs` is the
+`with_file_roots(FileRoots::new([dir, ..]))`; with no roots set, no `file:` URL loads. `crates/settings-app/settings-app/src/main.rs` shows the
 whole call.
 
 **Windows and when the app ends.** Windows are independent: closing any window, the first
@@ -264,8 +262,8 @@ owned by this doc). If you also run on Blitz (`ui-blitz`), your own crate that c
 `[workspace]` table so Cargo does not treat it as an orphaned member of the workspace above it. A
 workspace root is also the only place `[patch.crates-io]` applies, so a consumer that builds a
 renderer copies the UI kit's root patch block (the vello and anyrender forks) verbatim into its own
-root manifest. (`examples/consumer` is a member of this repository's workspace, so it takes the
-root's patches and needs neither.)
+root manifest. (A program in this repository's workspace takes the root's patches and needs
+neither.)
 
 ## 2. The `Ds` root
 
@@ -443,7 +441,7 @@ process-wide, lazily built Tokio runtime (multi-thread, two workers;
 in anything launched with `launch` or rendered inside a `Harness`. A test never reaches the real
 config or the session bus: it passes `ConfigRoot::Scratch(dir)` and
 `SystemPrefsSource::Fixed(prefs)` (`crates/ui-conformance/tests/driven_components.rs::
-use_environment_does_not_panic_under_the_harness`). `examples/consumer::App` shows the real
+use_environment_does_not_panic_under_the_harness`). `crates/settings-app/settings-app/src/main.rs` shows the real
 wiring.
 
 ### `use_scope` — reading the resolved scope
@@ -491,8 +489,8 @@ asserts each override).
 ## 5. The four coherence rules
 
 `ARCHITECTURE.md#repo-rules` states the coherence rules every downstream crate
-enforces on itself. Each one below is the exact test a consumer adds — `examples/consumer/
-tests/it/coherence.rs` is these four, verbatim, run against a real app.
+enforces on itself. Each one below is the exact test a consumer adds — `crates/files/files-ui/
+tests/it/coherence.rs` is these four, run against a real app.
 
 ### Rule 1 — no literal design values in your own CSS
 
@@ -533,7 +531,7 @@ logical forms included) or `gap`/`row-gap`/`column-gap` is an offence; `0`, `aut
 percentage, an `em` and `var()` pass. The steps are `ds::style::tokens::spacing::SpacingToken`, emitted on `.ds` as
 `--s-1`, `--s-1-5`, `--s-2` … `--s-12`, `--s-13`, `--s-14`, `--s-15`, `--s-16`, `--s-18`,
 `--s-22`, `--s-26`, `--s-36`, each named by its pixel value (design/01-LAYOUT.md §2). A length
-between steps takes the nearest one, as the UI kit's own sheets and the gallery's do. `examples/consumer/src/style.css` is Strict-clean.
+between steps takes the nearest one, as the UI kit's own sheets and the gallery's do.
 
 `Rule::UnknownAnimation` reads the `animation` shorthand as well as `animation-name`: in each comma-separated animation the name is the first identifier that is not a keyword
 (an easing, `infinite`, a direction, a fill mode, a play state, a CSS-wide keyword), with times,
@@ -594,7 +592,7 @@ instance to its own stylesheet (the Space's `--f-*` frame and `--f-grad`, an ava
 a provider mark's `--pc`), so the UI kit's own markup lints clean with no exception. The same
 literal in a non-custom property (`background:#fff`) is an offence on any element, and a custom
 property on your own element is one too: put your values in your stylesheet as tokens.
-`examples/consumer/tests/it/coherence.rs::no_raw_form_control_or_svg_is_rendered` filters to
+`crates/files/files-ui/tests/it/coherence.rs::no_raw_form_control_or_svg_is_rendered` filters to
 `Rule::RawMarkup` alone, so its name says exactly what regressing it means: someone wrote a bare
 `button`/`input`/`svg` where a UI kit component belongs. Filtering the same call two different
 ways, rather than one `offences.is_empty()` assertion, is what keeps a future failure legible —
@@ -604,7 +602,7 @@ ways, rather than one `offences.is_empty()` assertion, is what keeps a future fa
 
 Not a runtime test: if a page needs a component, token or motion value the UI kit does not have, stop
 and add it to Bardo first (or ask the UI kit's maintainers to), never draw it by hand in your own
-crate. `examples/consumer` never needed this escape hatch; note in your own report if you do.
+crate. Note it in your own report if you do.
 
 ### Rule 4 — motion only through the UI kit's own timers
 
@@ -613,7 +611,6 @@ drive a class toggle. Use `ds::prelude::use_motion_timer` (`MotionTimer::start(o
 `ds::prelude::settle(anim, level)`); both read the enclosing `Ds`'s resolved motion level, so
 `MotionLevel::Reduced` collapses them automatically. Prove it with `ui_harness::Harness`, which
 drives a real Blitz document on a real (if fast-forwarded) clock — the test below is
-`examples/consumer/tests/it/coherence.rs::the_sent_badge_times_out_on_ds_motions_own_clock`,
 shortened:
 
 ```rust,ignore
@@ -900,8 +897,6 @@ rsx! {
     }
 }
 ```
-
-`examples/consumer/src/lib.rs::Page` is this pattern, whole.
 
 ### Frame
 
@@ -1256,20 +1251,8 @@ For a bar (FINDINGS "Bar gaps"):
   `CommandFace::Action(ActionName("mail.draft.create".into()))` or
   `CommandFace::UiOnly(UiOnlyReason::new("window chrome")?)`; `ActionName` is a plain string, so
   `ds` does not depend on the manifest that declares it). A shortcut outside any menu is a
-  `ShortcutBinding { keys, command }`. A test walks the bar, your own menus and the table into
-  `ds::components::menus::ui_manifest::{bar_rows, menu_rows, shortcut_rows}` and writes the file
-  the intents tooling reads, beside the intents manifest:
-
-  ```rust,ignore
-  let rows = [bar_rows(&bar), menu_rows(&tray_items), shortcut_rows(&SHORTCUTS)].concat();
-  let text = UiManifest::new(IntentsApp("org.bardo.Mail".into()), rows)?.to_toml()?;
-  std::fs::write("dist/intents/org.bardo.Mail.ui.toml", text)?;
-  ```
-
-  A menu item in the bar and in a context menu is one row; a shortcut and a menu item for the same
-  command are a row each; one id declared with two faces is an error. The file is
-  `vocab = 1`, `app`, `[[commands]] id, source = "menu" | "shortcut", chord?, action?` and
-  `[[ui_only]] id, reason`; a chord is written `cmd+n` (`Shortcut::chord`).
+  `ShortcutBinding { keys, command }`. The kit writes no file from them; an app that wants the
+  conformance file builds it from those faces.
 - **Status lines.** `MenuItem::Info { title, detail: Option<String> }` is a row at an item's
   weight without the header's eyebrow, never a choice: keys, hover and picks pass it by. Use it
   for a network's address or a battery's time left, instead of headers.
@@ -2187,15 +2170,15 @@ is the rule and the table of who is what). Three things follow for a consumer.
   entry your packaging sets). Core modules never import `crate::desktop` or zbus, and
   `cargo check --workspace --no-default-features` must pass. Run that command from your lane
   gate to check it.
-- **Probe.** `ui-desktop` (features `dbus`, `dioxus`) answers `Capability::{Intents, Accounts,
+- **Probe.** `ui-desktop` (feature `dbus`) answers `Capability::{Intents, Accounts,
   Appearance, Materials, Peek, Share, Helpers}` as `Presence::{Here,
-  Absent}`. `Desktop::probe().await` once, `Desktop::watch()` to follow services starting and
-  stopping, or `use_desktop()` in a component for a signal. Without `dbus` everything is `Absent`.
+  Absent}`. `Desktop::probe().await` once, at start; the app keeps the answer in a signal.
+  Without `dbus` everything is `Absent`.
 - **Gate the entry point, not the behaviour.** An extra's menu item, button or settings pane is
   rendered only under `Here`; there is no disabled twin.
 
 ```text
-let desktop = use_desktop();
+let desktop = use_signal(Desktop::default); // set once from `Desktop::probe().await`
 rsx! {
     Menu {
         MenuItem { label: "Open", on_select: open }

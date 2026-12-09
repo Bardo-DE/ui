@@ -30,10 +30,6 @@ pub(crate) const SHEETS: [(&str, &str); 97] = [
         include_str!("../components/chrome/column/column.css"),
     ),
     (
-        "column_browser",
-        include_str!("../components/lists/column_browser/column_browser.css"),
-    ),
-    (
         "command_line",
         include_str!("../components/controls/command_line.css"),
     ),
@@ -48,10 +44,6 @@ pub(crate) const SHEETS: [(&str, &str); 97] = [
     (
         "disclosure",
         include_str!("../components/controls/disclosure.css"),
-    ),
-    (
-        "document_tabs",
-        include_str!("../components/chrome/document_tabs.css"),
     ),
     (
         "drag_ghost",
@@ -261,10 +253,6 @@ pub(crate) const SHEETS: [(&str, &str); 97] = [
     (
         "status_glyph",
         include_str!("../components/content/status_glyph.css"),
-    ),
-    (
-        "tab_view",
-        include_str!("../components/chrome/tab_view.css"),
     ),
     ("table", include_str!("../components/lists/table/table.css")),
     (

@@ -11,18 +11,18 @@
 //!   sent to clients, so the work area is the whole output (`WorkBasis::WholeOutput`), and a
 //!   fitted window is capped to 85% of it. winit has no work-area query on X11 either. Under
 //!   our shell the app can learn it anyway: `AppHandle::set_desktop_outputs` feeds what
-//!   `ui-desktop` read from `org.bardo.Outputs1` (`WorkBasis::Desktop`).
+//!   the shell reports (`WorkBasis::Desktop`).
 //! - Which output a new window opens on is the compositor's choice and is not announced: before
 //!   the window exists it is the primary monitor, or the first one listed on Wayland (which has
 //!   no primary); once the window is mapped, `Window::current_monitor` is its output.
 
+use crate::outputs::Outputs;
 use crate::screen_area::{ScreenArea, ScreenOf};
 use crate::window_size::Extent;
 use dioxus_native::winit::event_loop::ActiveEventLoop;
 use dioxus_native::winit::monitor::MonitorHandle;
 use dioxus_native::winit::window::Window;
 use ui_components::prelude::Scale;
-use ui_desktop::Outputs;
 
 /// The area of the monitor a new window is likeliest to open on (the primary monitor, or the
 /// first listed), if winit lists one.

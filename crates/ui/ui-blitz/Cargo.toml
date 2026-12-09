@@ -14,9 +14,6 @@ blitz-embed-types = {path = "../../blitz-embed/blitz-embed-types"}
 base-fs = { path = "../../base/base-fs" }
 base-xdg = { path = "../../base/base-xdg" }
 ui-components = {path = "../ui-components"}
-# The shell's work areas as plain data (`Outputs`); its D-Bus reading is the opt-in `desktop-outputs`
-# feature, so an app that never asks builds no D-Bus client.
-ui-desktop = {path = "../ui-desktop"}
 # The colour emoji face's detection, shared with temor's terminal (no renderer, only fontique).
 ui-emoji = {path = "../ui-emoji"}
 # Portable Blitz repairs shared with layer-shell-host: `data:` decoding, the local file read, hover sync,
@@ -120,10 +117,6 @@ menus = ["desktop", "dep:zbus", "dep:serde", "dep:dbus-kit"]
 # (the caller-identity library's `shell` role at the full proof). Linux only. Off by default; without it an app passes
 # its own `MenuPermit` to `MenuExport::start`, because there is no default permit.
 caller_identity = ["menus", "dep:caller-identity-dbus", "dep:caller-roles"]
-# `AppHandle::follow_desktop_outputs`: the shell's work area and scale from `org.bardo.Outputs1`
-# (ui-desktop's `Outputs`), fed to `AppHandle::screen_area`. Off by default, so an app that never asks
-# builds no D-Bus client for it.
-desktop-outputs = ["ui-desktop/dbus"]
 # PDF output (`pdf`, `PageSpec`) and `PdfFileThumb`: a PDF's first page rasterised off the UI
 # thread and cached, drawn by `ds::PdfThumb`. Off by default, so an app that writes and shows no
 # PDF builds no PDF writer or reader.

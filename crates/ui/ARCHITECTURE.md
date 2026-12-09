@@ -29,7 +29,7 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-settings` | the look's settings I/O over `crates/settings` (`settings-types`, `settings-store`, `settings-store-fs`, which services use without the toolkit): the adapter from the desktop's preferences (`settings-portal`) to the toolkit's types, the icon-theme lookup, the Spaces and style files. The appearance file and its words are `appearance-settings` |
 | `ui-helpers` | the safe file reader and writer every UI kit crate shares (`files`: `read_capped`, `read_text_capped`, `write_atomic`, `update_atomic` (read, edit and write back under an in-process lock and a sidecar `flock`), `move_aside`; std plus `rustix` for the lock on Unix, no UI), and missing helpers: the helpers file (capability, probe, per-distro package alternatives), the PATH probe, the distro family and its install command, `Family::detect` (built on `xdg-core`'s `OsRelease`), the PackageKit installer (and a fake), the availability feed, and for a request nothing can install (no PackageKit, as on a stock Arch) the `Missing::install_lines` to copy |
 | `ui-extensions` | Extensions, as a library with no UI, runtime or bus: `Search` (explicit roots, or `from_env`) scans `<data>/bardo/extensions/<id>/extension.toml` through the plugin host's folder layout and returns every copy of every id unranked with the turned-off ones apart and named (`Found`, `Off`); `Found::resolve` checks and ranks the entries of this crate's words (`Capability`: `file_icons`, `look`; `Provision` is the plugin host `Provides` type and claims only those words, so another owner reparses the raw candidates itself); the checks (paths inside the folder, a stylesheet under `STYLESHEET_CAP_BYTES`) and the plain-words `Problem`; `Choices`/`choices_for`/`chosen` for a `Provided` settings key; `look::stylesheet_for`; the file-icon resolver `FileIcons` (`build` from a scan and the stored `appearance.file_icons`, then `of(&FileFacts)` answers `IconPick`: Your changes, then the chosen pack, then the standard set from `ui-style`'s `kind_for_mime`) and `YourChanges` (the person Extension `user.YourChanges` and its atomic writes); `ExtensionsFile` (`bardo/extensions.toml`, `extensions.off`) |
-| `ui-desktop` | which extras of our desktop are here: `Capability` with its D-Bus name, `Desktop::probe` and `watch` over name ownership (feature `dbus`), `Outputs` (the shell's per-output work area and scale from `org.bardo.Outputs1`, empty without it; `Outputs::read`/`watch` need `dbus`), `use_desktop` (feature `dioxus`); everything `Absent` without `dbus` |
+| `ui-desktop` | which extras of our desktop are here: `Capability` with its D-Bus name and `Desktop::probe` over name ownership (feature `dbus`); everything `Absent` without `dbus` |
 | `ui-host-hooks` | what a component calls on the document that hosts it, with no Blitz, GPU or windowing type: `provide_host` (+ `set_standalone_host`, the seam `ui-blitz` fills), `StylesGuard`, `use_resolved` / `use_tokens` (+ the `TokenSource` seam), `clipboard` (`Clipboard`, `write_text`, ...), `TokioSpawner`, `use_app_control`, `use_window_control`, `FocusFallback`. A UI library takes this instead of `ui-blitz` |
 | `ui-blitz` | `DocumentHost` on Blitz, app window host, launch, clipboard, `TextureLayer` and the window's GPU; features `pdf`, `print`, `spell`, `menus`, `debug-probe` (a test build only: `BARDO_DEBUG_PROBE=<dir>` makes each window write its controls by role and name with their boxes, `ui-blitz::probe`) |
 | `ui-emoji` | the machine's colour emoji face, found and put first in a `fontique::Collection`: `prefer_colour`, `EmojiChoice` (`BARDO_EMOJI_FAMILY`), `colrv1_emoji_file`, `table_listed`. Depends on fontique alone, so a program without Blitz (temor's terminal) shares ui-blitz's detection |
@@ -55,9 +55,9 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-style` | also `appearance-settings`: the theme, accent, motion, transparency and icon-style words are defined there once |
 | `ui-extensions` | `ui-core`, `settings-types` and `settings-store-fs` (the `Provided` kind and the schema'd `extensions.toml`), `xdg-core` (the MIME database the resolver reads) and `file-types` (a file's name and type), `ui-style` (the file kinds, folder kinds, extension label and `kind_for_mime` the standard set is; `ds` is above it, so the resolver answers in its own `IconPick` and the app maps it to `ds::FileIconChoice`); `plugin-core` for manifests and the registry, `plugin-host` for the folder scan. `ui-settings` never names it |
 | `ui-helpers` | `base-time` (`deadline`), `xdg-core` (`OsRelease`) |
-| `ui-desktop` | `base-time` (`deadline`), `outputs-dbus` |
+| `ui-desktop` | `base-time` (`deadline`) |
 | `ui-host-hooks` | `ui-components`, `base-fs`, `dioxus`, `tokio` (feature `rt`: the spawner's `Handle`), `thiserror` |
-| `ui-blitz` | `ui-host-hooks`, `blitz-embed-types`, `ui-emoji`, `ds`, `ui-style`, `ui-core`, `ui-helpers` (feature `spell`: the capped file reader), `ui-desktop` (the shell's `Outputs` as data; feature `desktop-outputs` adds its D-Bus reading), `base-time` (`deadline`: the print portal's deadlines), `dbus-kit` (feature `menus`: `SenderName`, `Verdict`), `blitz-embed`; feature `pdf`: `pdfrum-anyrender` (git dependency from the pdfrum repo) |
+| `ui-blitz` | `ui-host-hooks`, `blitz-embed-types`, `ui-emoji`, `ds`, `ui-style`, `ui-core`, `ui-helpers` (feature `spell`: the capped file reader), `base-time` (`deadline`: the print portal's deadlines), `dbus-kit` (feature `menus`: `SenderName`, `Verdict`), `blitz-embed`; feature `pdf`: `pdfrum-anyrender` (git dependency from the pdfrum repo) |
 | `ui-harness` | `ui-blitz`, `ui-host-hooks`, `ui-core`, `blitz-embed` |
 | `ui-conformance` | dev-dependencies only: `ds`, `ui-shell`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` |
 | `ui-gallery` | `ds`, `ui-shell`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` (snapshots) |
@@ -65,7 +65,7 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 
 Dev-dependencies follow the same table, plus: every crate may dev-depend on `ds` with feature
 `testing`; `ds`, `ui-shell` and `ui-style` may dev-depend on `ui-lint`. Consumers (the shell, mailo,
-anyview, `examples/consumer`) depend on `ds` (+ `ui-shell` for the account and helper sheets,
+anyview) depend on `ds` (+ `ui-shell` for the account and helper sheets,
 `ui-settings`, `ui-blitz`, and `ui-lint`,
 `ui-harness` as dev-dependencies); they never name `ui-core`, `ui-style` or `ui-motion` because
 `ds` re-exports what they need (section 6).
@@ -82,7 +82,7 @@ anyview, `examples/consumer`) depend on `ds` (+ `ui-shell` for the account and h
 | `ui-settings` | every `blitz*`, `dioxus-native*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (it takes a `Spawner`); `dioxus` unless feature `dioxus` |
 | `ui-extensions` | `zbus`, `tokio`, `winit`, `dioxus`, every `blitz*`, `dioxus-native*`, `anyrender*`, `wgpu`, `wgpu_context`, `pdfrum*` (a library every host links: no UI, no runtime, no bus) |
 | `ui-helpers` | every `blitz*`, `dioxus*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (zbus brings its own executor; the tests use tokio as a dev-dependency) |
-| `ui-desktop` | every `blitz*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (dev-dependency only); `zbus` unless feature `dbus`; `dioxus` unless feature `dioxus` |
+| `ui-desktop` | every `blitz*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (dev-dependency only); `zbus` unless feature `dbus`; `dioxus` |
 | `ui-blitz` | `zbus` unless feature `print` or `menus`; `memfd` unless `print`; `pdfrum*` unless `pdf` |
 | `blitz-embed` | every `ds*` crate, `dioxus*` |
 
@@ -115,7 +115,7 @@ Component groups inside `ds` and the layer order inside the components tier: `co
 images, avatars, status glyphs, rich text, marks, PDF thumbs) < `controls` (buttons, toggles, sliders, chips, `CommandLine` with its `CopyState`, ...) < `overlays` (alert,
 popover, sheet, tooltip, toast, scrim, hover card, drag ghost, panel, flow) < `forms` (`Form`, `FormSection`, `IconTile`, `PaneStack` with `PageHeader` and `PanePath`: the grouped page, the tile a row leads with and the in-pane drill-in; `PaneStack` sits here, above `controls` for its back `Button` and below `lists` since the caller's pages hold the lists, and its motion is `ui-motion::use_pane_slide`, shared with the preview switcher) < `lists` (rows,
 settings rows, headers, animated, leaving and virtual lists, preview pane, emoji grid, appearance picker)
-< `fields` (text input, search field, selection bubble) < `menus` (menu, palette, entries, `ui_manifest`, `export`) <
+< `fields` (text input, search field, selection bubble) < `menus` (menu, palette, entries, `export`) <
 `editor` (`EditSurface` and its spell menu) < `chrome` (window frame, traffic lights) < `app`.
 
 ## 3. From -> to (mechanical move)
@@ -297,7 +297,7 @@ The single place a concept lives. Extend it; never write a second one.
 | Scrolling a window's containers: wheel, touchpad, keys, `ScrollCmd` | `blitz_embed::scroll` (the engine, shared with layer-shell-host) driven by `ui-blitz::window_scroll::WindowScroll`, which the window loop runs on every winit event and the harness runs before each layout |
 | What a touchpad's run and a zoom wheel say to an eased listener (the glide after a lift, Control delivered whole) | `ui-blitz::window_scroll::{coast, state}` over `blitz_embed::scroll::{momentum, velocity}`; the vocabulary is `ds::host::gesture::{Gesture, ScrollSource}` |
 | A window's size: the cap to the screen, who resized it, whether a request was answered | `ui-blitz::window_fit` (`Fit`, `Extent::fit_with`, `WindowSize::fitting_with`), `size_ledger` (`SizeOrigin`, `SizeRequest`, the 500 ms answer window), `window_sizer` (`WindowSizer`, `use_window_sizer`) over `sized_window::SizedWindow` |
-| The output a window is on: size, work area, scale | `ui-blitz::screen_area` (`ScreenArea`, `ScreenOf`, `WorkBasis`, `Reserve`), read from winit's monitors by `window_screen` and, under our shell, replaced by `ui-desktop::Outputs` (`ScreenArea::on_desktop`, `AppHandle::set_desktop_outputs`) |
+| The output a window is on: size, work area, scale | `ui-blitz::screen_area` (`ScreenArea`, `ScreenOf`, `WorkBasis`, `Reserve`), read from winit's monitors by `window_screen` and, under our shell, replaced by `ui-blitz::Outputs` (`ScreenArea::on_desktop`, `AppHandle::set_desktop_outputs`) |
 | A scroller's range, its clamp and its rubber-band stretch | `ui-blitz::window_scroll::ScrollBounds`, over `blitz_embed::scroll::rubber::Band` |
 | A stand-in window for a component that sizes its window | `ui-harness::fake_window` (`SizerAck`, `WindowScreen`) behind `HarnessConfig::with_sizer_ack` and the `Harness::{window_requests, window_size, resize_window, window_sizer}` methods |
 | What a component asks the host to publish after layout, and the writes it queues for it | `ds::host::phase` (`Observe`, `Watch`, `PhaseWrite`) through `GeometryHost::{observe, write}`; the step is `ui-blitz::phase::Phase`, run by the window loop after each frame and by the harness after each layout. `Observe::Caret` is also run **before** a frame paints when the caret or selection moved (`Phase::early`: lay out, publish, render, then the draw paints), so an app's caret and selection (`ds::edit::caret::use_caret_rect`, `ds::edit::selection::use_selection_rects`) is drawn in the frame of the text it follows |
@@ -309,7 +309,7 @@ The single place a concept lives. Extend it; never write a second one.
 | A window's handle (raise, close) and the activation token it is created with | `ui-blitz::{use_window_handle, WindowHandle}`; `ui-blitz::startup_token`, `ui-blitz::window_platform` |
 | Overlay stack, hover hub, toast hub | `ds::stack` |
 | Menu data | `ds::menus::{MenuItem, MenuPlacement, MenuImage}` |
-| What a menu item or shortcut is the face of (an action, or UI-only with a reason) and the `<AppName>.ui.toml` written from it | `ui-core::command` (`AppCommand`, `CommandFace`, `ActionName`); `ds::menus::ui_manifest` |
+| What a menu item or shortcut is the face of (an action, or UI-only with a reason) | `ui-core::command` (`AppCommand`, `CommandFace`, `ActionName`) |
 | Menu pointer tracking | `ds::stack::menu_track` |
 | Popup menu view | `ds::menus::Menu` |
 | A search field with suggestions under it: the panel it owns, its keys (Up, Down, Enter, Escape), its sections; and a menu hung from any field | `ds::menus::search` (`SearchField`, `SuggestionSection`, `step`); `ds::menus::menu::hung` (`Hung`, `PanelWidth`) |
@@ -772,7 +772,7 @@ are reached as `ds::components::app::X`, not through the prelude.
 2. Vocabulary it needs (known variables, keyframes, grammar) is read from the `Kits` in
    `LintConfig`, never from a hand list.
 3. Tests: `ui-lint/tests/<name>.rs` with a failing and a passing fixture; then
-   `ds`, `ui-shell` and `examples/consumer` must still pass their own lint tests.
+   `ds` and `ui-shell` must still pass their own lint tests.
 4. Message the shell session before it lands: the shell reads Bardo by path, so a new failing
    rule breaks the shell master at once.
 
@@ -841,7 +841,7 @@ Add a variant to `ui_extensions::Capability` (its word is the manifest's capabil
 | Settings | `Store` on `ConfigRoot::Scratch`, `SystemPrefsSource::Fixed` | `ui-settings/tests` |
 | Pixels | `Harness::render`, probed pixel by pixel; no stored pictures | the owning crate |
 | Content inset (text, glyphs, images 8 px off a painted box edge) | `ui_harness::inset::assert_insets(&harness, &Policy::bardo())` | `ui-gallery/src/inset_tests.rs` (every page, light and dark); `ui-harness/tests/it/inset.rs` (the detector) |
-| A consumer | `examples/consumer/tests/it/coherence.rs` | `examples/consumer` |
+| A consumer | `files-ui/tests/it/coherence.rs` | `crates/files/files-ui` |
 
 The one harness is `ui-harness`: `Harness` implements `Driver` and `DocQuery` over one headless
 Blitz document with the same providers `launch` installs (`ui-blitz::provide_host`, `blitz-embed`
@@ -884,9 +884,6 @@ the components the design holds under `--s-8`, each with its reason; an app adds
   so a use of zbus that is not behind `desktop` fails to build: ui-settings, ui-helpers and ui-blitz keep their
   desktop integration (portal, live modules, PackageKit, xdg-activation, print portal, menus)
   behind `desktop` (default on), and each workspace member forwards it.
-
-  `examples/consumer` is a member of the root workspace, so the workspace build, clippy and test
-  runs reach it and `CONSUMING.md`'s snippets and coherence rules stay true to the public API.
 
   `layers.toml` fails `cargo xtask check layers` when `ui-blitz/debug-probe`, `ui-blitz/testing` or
   `ui-core/testing` is on in a normal build of a shipped program that links the UI kit (features unify

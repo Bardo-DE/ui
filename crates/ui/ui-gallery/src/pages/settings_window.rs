@@ -1,6 +1,6 @@
 //! The Settings window specimen: a System-Settings-like window built from the P2 components: a
 //! titlebar, a `SplitView` of a `Sidebar` and the content, the content's `Toolbar`, and panes of
-//! `FieldGroup`s of `FieldRow`s holding real controls, one `TabView` among them.
+//! `FieldGroup`s of `FieldRow`s holding real controls.
 
 mod panes;
 
@@ -142,7 +142,7 @@ pub fn SettingsWindowPage() -> Element {
         }
     };
     rsx! {
-        Section { title: "Settings window", note: "A System-Settings-like window from the catalogue's own parts: WindowTitlebar over a SplitView whose first pane is a Sidebar (search header, source list, folds on a spring from the toolbar's first button or a drag of the divider) and whose content is a Toolbar (back and forward walk the history) over FieldGroups of FieldRows with a Toggle, PopUpButton, SegmentedControl, RadioGroup, Slider, Stepper, Checkbox, TextField and a TabView.",
+        Section { title: "Settings window", note: "A System-Settings-like window from the catalogue's own parts: WindowTitlebar over a SplitView whose first pane is a Sidebar (search header, source list, folds on a spring from the toolbar's first button or a drag of the divider) and whose content is a Toolbar (back and forward walk the history) over FieldGroups of FieldRows with a Toggle, PopUpButton, SegmentedControl, RadioGroup, Slider, Stepper, Checkbox, TextField.",
             div { class: "g-window",
                 div { class: "g-window-bar", WindowTitlebar { title: "System Settings" } }
                 div { class: "g-window-body",

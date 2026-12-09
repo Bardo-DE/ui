@@ -22,8 +22,6 @@ dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
 keymap = {path = "../../keymap/keymap"}
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
-# `ui_manifest`: the conformance file an app's menu items and shortcuts are written to.
-toml = { workspace = true }
 
 [features]
 # `style::icon::classify::classify_with`: decoding a status icon's PNG to decide symbolic or image.

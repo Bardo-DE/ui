@@ -3,7 +3,6 @@
 
 mod capsule;
 mod column;
-mod document_tabs;
 mod drag_ghost;
 mod field_row;
 mod menu_bar;
@@ -13,7 +12,6 @@ mod sidebar_sections;
 mod split_view;
 mod status_bar;
 mod stepper;
-mod tab_view;
 mod table;
 mod titlebar;
 mod toolbar;
@@ -35,8 +33,6 @@ pub fn StructurePage() -> Element {
         sidebar_sections::SidebarSectionsSection {}
         path_control::PathControlSection {}
         status_bar::StatusBarSection {}
-        tab_view::TabViewSection {}
-        document_tabs::DocumentTabsSection {}
         field_row::FieldRowSection {}
         menu_bar::MenuBarSection {}
         drag_ghost::DragGhostSection {}
