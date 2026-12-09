@@ -144,13 +144,6 @@ pub fn entry(page: Page) -> Entry {
             height: 2250,
             body: crate::pages::foundations::blitz_limits::BlitzLimitsPage,
         },
-        Page::Matrix => Entry {
-            page: Page::Matrix,
-            title: "Matrix",
-            lede: "One component in a Surface cell for each scheme and accent: pick the component.",
-            height: 900,
-            body: crate::pages::foundations::matrix::MatrixPage,
-        },
         Page::MotionLab => Entry {
             page: Page::MotionLab,
             title: "Motion lab",

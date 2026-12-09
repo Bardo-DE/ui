@@ -419,7 +419,7 @@ lint (`Rule::RawControlHeight`).
   appearance picker are not yet moved (a separate branch owns them).
 - F3: `icon/tone_band.rs`; `retint_in` and `PlateStops::tinted_in` take the scheme, `retint`
   keeps the light rule for existing callers.
-- `ui-gallery --snapshot/--level-sheet/--accent-sheet` write only to DIR; `--progress` asks for
+- `ui-gallery --snapshot` writes only to DIR; `--progress` asks for
   the progress page's copy.
 - Still open: R7's sweep of the off-grid spacing steps (section 12 step 6), the
   `Rule::RawControlHeight` lint, the shell reading these sizes (R9), mailo's own density step.

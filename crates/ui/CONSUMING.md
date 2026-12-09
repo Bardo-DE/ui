@@ -1862,7 +1862,7 @@ and every Bardo timer uses), registering a bundled font through a shared `FontCo
 ## 9. Comparing your surface against the reference
 
 `ui-gallery` (`crates/ui-gallery`) is the UI kit's own contact sheet: every component across its
-pages (tokens, type, controls, lists, overlays, materials, motion, space, gaps, matrix,
+pages (tokens, type, controls, lists, overlays, materials, motion, space, gaps,
 motion-lab), with a toolbar for theme, accent, motion, material, blur and Space preset. Its
 "Gaps" page lists what the UI kit does not draw yet, each with the FINDINGS section that owns it.
 

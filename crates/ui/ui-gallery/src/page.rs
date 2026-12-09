@@ -48,8 +48,6 @@ pub enum Page {
     /// What Blitz cannot do and what the UI kit draws instead, and what the design names that Bardo
     /// does not draw yet.
     BlitzLimits,
-    /// Every component in every state, one grid.
-    Matrix,
     /// Fire each animation; the Rust `settle` beside the CSS declaration.
     MotionLab,
     /// The edit surface over an app's own text, with the caret the app draws from its rect.

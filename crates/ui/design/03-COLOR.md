@@ -505,8 +505,7 @@ toggle read by their shape and knob, not their colour, which WCAG 1.4.11 allows 
 the state is not shown by colour alone.
 
 The candidate sheets (proposal commit): `tools/progress/shots/accent/accent-candidates-{light,dark}.png`
-and one crop per column. The settled sheet (`ui-gallery --accent-sheet DIR`,
-`crates/ui-gallery/src/accent_sheet.rs`) draws B alone, per scheme, over the calm wallpaper and a Popover, Widget and Sheet material:
+and one crop per column. The settled sheet draws B alone, per scheme, over the calm wallpaper and a Popover, Widget and Sheet material:
 the primary button, a toggle on, the segmented control (it selects in `--ink`, unchanged by any
 band), a chip, a link, the focus ring, a menu highlight, a selected row, the control center's
 tiles, the compact calendar (month title, today disc, dots), the launcher's selected row, and the

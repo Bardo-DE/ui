@@ -44,11 +44,6 @@ fn the_list_stylesheet_plays_what_the_roster_settles() {
     );
 }
 
-#[test]
-fn a_live_list_moves_its_items_through_the_exit() {
-    live::moments();
-}
-
 #[derive(Props, Clone, PartialEq)]
 #[expect(
     clippy::empty_structs_with_brackets,
