@@ -268,7 +268,18 @@ pub async fn serve(connection: &Connection, behaviour: Behaviour) -> Calls {
         .at("/org/freedesktop/PackageKit", root)
         .await
         .expect("root served");
-    dbus_kit::ready::serving(connection)
+    // The object server answers once a Ping to this connection comes back.
+    let me = connection
+        .unique_name()
+        .map(|name| name.as_str().to_owned());
+    connection
+        .call_method(
+            me.as_deref(),
+            "/",
+            Some("org.freedesktop.DBus.Peer"),
+            "Ping",
+            &(),
+        )
         .await
         .expect("the object server answers");
     connection.request_name(NAME).await.expect("name claimed");
