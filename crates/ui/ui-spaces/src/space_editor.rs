@@ -12,7 +12,6 @@ pub(crate) mod parts;
 pub mod rows;
 pub mod swatches;
 
-use ui_style::appearance::theme::Theme;
 use base_words::Word;
 use dioxus::prelude::*;
 use handles::Field;
@@ -25,6 +24,7 @@ use ui_components::components::controls::segmented::Tracking;
 use ui_components::components::lists::section_header::SectionHeader;
 use ui_components::root::common::Common;
 use ui_style::appearance::theme::Scheme;
+use ui_style::appearance::theme::Theme;
 use ui_style::space::look::SpaceLook;
 
 /// Which of a Space's dots is being edited: 0, 1 or 2.

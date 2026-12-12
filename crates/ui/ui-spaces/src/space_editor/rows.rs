@@ -2,8 +2,6 @@
 //! Motion row, and the contrast measured in each scheme under its own heading.
 
 use super::parts::CheckRows;
-use ui_style::appearance::motion::Motion;
-use ui_style::appearance::theme::Theme;
 use base_words::Word;
 use dioxus::prelude::*;
 use ui_components::components::controls::choice::Choice;
@@ -11,7 +9,9 @@ use ui_components::components::controls::segmented::SegmentedControl;
 use ui_components::components::controls::segmented::Tracking;
 use ui_components::components::fields::text_field::TextField;
 use ui_components::components::lists::section_header::SectionHeader;
+use ui_style::appearance::motion::Motion;
 use ui_style::appearance::theme::Scheme;
+use ui_style::appearance::theme::Theme;
 use ui_style::space::dot_paint::DotPaint;
 use ui_style::space::{
     look::SpaceLook,
@@ -126,8 +126,8 @@ pub(super) fn EachScheme(look: SpaceLook) -> Element {
 #[cfg(test)]
 mod tests {
     use super::schemes_of;
-    use ui_style::appearance::theme::Theme;
     use ui_style::appearance::theme::Scheme;
+    use ui_style::appearance::theme::Theme;
 
     #[test]
     fn a_system_space_is_measured_in_both_schemes_and_a_fixed_one_in_its_own() {
