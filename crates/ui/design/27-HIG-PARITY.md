@@ -510,19 +510,18 @@ entry; the emphasis keyframes (bump, gulp, seal-pop, pop-in, rise, fold, curl) a
 | **Apple** | Leading side: system menu, then the active app's menus in order **App (name in bold), File, Edit, Format, View, app-specific, Window, Help**; trailing side: menu bar extras, which open a **menu, not a popover**, unless the content is too complex. App menu: About, Settings… (Cmd+,), Services, Hide (Cmd+H), Hide Others (Opt+Cmd+H), Show All, Quit (Cmd+Q). Edit: Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, Find, Spelling, Substitutions, Transformations, Speech, Dictation, Emoji & Symbols. View: toolbar, sidebar, tab bar, Enter Full Screen. Window: Minimize, Zoom, tabs, Bring All to Front, window list. Help: search and the app's help. Every toolbar command also lives in a menu. Dynamic items change with Option. One-word menu titles |
 | **The UI kit today** | Bar left: app name and workspace indicator (00 §8.4, 20 §1.1); right: tray and status items; every status item opens a ds `Menu` or a popover (control center, calendar) |
 | **Verdict** | Adopt for our own apps; Adapt for foreign apps |
-| **Rule** | (a) `ds::commands::MenuModel`: the standard menus and items as data (`StandardMenu`, `StandardItem` with their reserved shortcuts, 6.2), plus app sections; ui-blitz apps export it over a session-bus interface (the `com.canonical.dbusmenu` format existing global-menu implementations read, so foreign Qt and GTK apps that export one also appear). (b) the shell's bar renders the active window's model with the one menu machine (13.3.2 hover switch applies). (c) Foreign apps without a model show only the App menu (Hide, Quit, which the shell performs through the toplevel protocol). (d) Status items open menus; the control center and calendar stay popovers (they are too complex for a menu, the page's exception). 13 new §13.3.13; `ds::commands`; the shell bar; test: a harness app's Edit menu lists Undo with its title |
+| **Rule** | (a) `ds::commands::MenuModel`: the standard menus and items as data (`StandardMenu`, `StandardItem` with their reserved shortcuts, 6.2), plus app sections; the model is exported as data in the `com.canonical.dbusmenu` format existing global-menu implementations read, so foreign Qt and GTK apps that export one also appear. (b) the shell's bar renders the active window's model with the one menu machine (13.3.2 hover switch applies). (c) Foreign apps without a model show only the App menu (Hide, Quit, which the shell performs through the toplevel protocol). (d) Status items open menus; the control center and calendar stay popovers (they are too complex for a menu, the page's exception). 13 new §13.3.13; `ds::commands`; the shell bar; test: a harness app's Edit menu lists Undo with its title |
 
 **Status 2026-10-06 (rule a, Bardo half).** Built. The model is `ds::components::menus::export`
 (pure: `MenuTree`, the `com.canonical.dbusmenu` layout and properties, an `Event` mapped back to a
-`CommandId`, the revision book); the server is `ui_blitz::menus::MenuExport` (feature `menus`).
+`CommandId`, the revision book).
 Every command item of the tree carries the `CommandId` it runs (an item without one is refused), ids
 are hashed from those `CommandId`s so they are stable, and a bar that changes (`MenuBarModel::availability`,
 a check, an added item) is announced with `LayoutUpdated` (and `ItemsPropertiesUpdated` for a
-property-only change). Test: `crates/ui-harness/tests/menu_export.rs` (a harness app's Edit menu lists
-Undo with its title and ⌘Z on a private bus; a click runs the app's Undo; disabling announces a layout).
+property-only change).
 The `ds::commands::MenuModel` named above is `MenuBarModel` (design/30 section 2.4); no second type.
 
-**Discovery today (the compositor offers no `org_kde_kwin_appmenu`).** An app serves its menu under a
+**Discovery today (the compositor offers no `org_kde_kwin_appmenu`).** An app that serves its menu under a
 well-known name derived from its Wayland `app_id` and nothing else: bus name
 `org.bardo.AppMenu.<app_id>` (each dot-separated element made legal: other characters become `_`, one
 starting with a digit gets a `_` first), object `/org/bardo/AppMenu`, interface
@@ -538,11 +537,11 @@ window (the Mac's model); a second process with the same `app_id` is queued for 
 (`NameOutcome::Queued`), serves on its unique name meanwhile and inherits the name when the first
 exits, which suits single-instance apps and their restarts.
 
-**Compositor path (the compositor P3-MN, not built here).** `ui-blitz` can reach a toplevel's `wl_surface`
+**Compositor path (the compositor P3-MN, not built here).** An app can reach a toplevel's `wl_surface`
 without new unsafe (`wayland_raw_handle::adopt`), but not keep an `org_kde_kwin_appmenu` object alive:
 the compositor drops the address when that object is destroyed, `adopt` is a borrow tied to one call,
 and an object on a one-shot queue would be orphaned. The client half therefore waits for a compositor
-that offers the global (the compositor P3-MN, wl/appmenu.rs): then ui-blitz holds a persistent adopted
+that offers the global (the compositor P3-MN, wl/appmenu.rs): then the app holds a persistent adopted
 connection per window, binds `org_kde_kwin_appmenu_manager` when it is advertised, and calls
 `create(surface)` and `set_address(service, path)` with the address above. Until then the
 `app_id` mapping is the only path, and it stays the fallback after.
@@ -844,7 +843,7 @@ hide unavailable items (and show shortcuts, owner override 5.4), the one-popover
 but links. Gallery contact sheet reviewed beside macOS screenshots.
 
 **H4: Commands, undo, modality (Bardo + the shell).** `MenuModel` with the standard menus and items;
-ui-blitz apps export it; the shell's bar renders the active app's menus (App, File, Edit, View,
+the model is exported as data; the shell's bar renders the active app's menus (App, File, Edit, View,
 Window, Help) and the App menu for foreign apps; toolbar items bound to commands; `UndoStack`
 in `ds::edit` with titled Undo/Redo and Cmd+Z / Shift+Cmd+Z; `ModalScope` focus trap;
 `Attach::{Window, Centre}` on `Sheet`; the `Alert` component and its button types; power menu buttons

@@ -3,7 +3,7 @@
 //! The serialisable tree ([`MenuTree`]) built from the app's
 //! [`MenuBarModel`](crate::components::menus::menu_bar::MenuBarModel), its conversion to the
 //! `com.canonical.dbusmenu` layout and properties ([`dbusmenu`]), and the revision book the
-//! exporter keeps ([`MenuState`]). Pure data: ui-blitz's `menus` feature puts it on the session bus
+//! exporter keeps ([`MenuState`]). Pure data: a host serves it on a bus
 //! (design/27 section 5.2 rule a).
 
 mod address;

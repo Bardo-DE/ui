@@ -9,8 +9,8 @@
 //! There is no process-wide runtime. [`launch`](crate::launch) builds one it owns for the call
 //! (two worker threads: a document's own tasks and a portal round-trip can both be in flight) or
 //! enters the [`Handle`] the app gave with
-//! [`AppConfig::with_runtime`](crate::AppConfig::with_runtime). A test driver (`Harness`) and
-//! [`MenuExport`](crate::menus) use [`enter_runtime`], which enters a runtime owned by the calling
+//! [`AppConfig::with_runtime`](crate::AppConfig::with_runtime). A test driver (`Harness`) uses
+//! [`enter_runtime`], which enters a runtime owned by the calling
 //! thread. Its guards share one Tokio entry per thread and count themselves, so they may drop in
 //! any order (Tokio's own guards panic unless they drop newest first).
 

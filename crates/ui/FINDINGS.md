@@ -22,23 +22,14 @@ that rev.
   settable; `AGENT_SETTABLE_PROPOSED` stays a proposal that tests check). A consumer whose schema
   marks a key under one of the three new prefixes agent-settable now fails to compile (derive) or
   to load (`Schema::from_toml`, `LiveSchema::check`); the shell and the Settings app must be told before they re-pin.
-- **Menu export and owner check: what is not covered (BARDO-03, BARDO-12, SETTINGS-05; production audit
-  wave 2, 2026-10-16).** `MenuExport::start` takes a required `MenuPermit` and `LiveClient::new` a required
-  `OwnerCheck`; both policies belong to the consumer (the desktop's are the caller-identity roles: `ShellOnly`
-  for menus, the Settings app's `BusPeers` check for the live modules). Deferred or decided here:
-  (1) reads of the menu (`GetLayout`, `GetGroupProperties`, `GetProperty`, `AboutToShow`) are not
-  gated: the layout is what the window already shows, and the shell's bar reads it; (2) a single
-  `Event` is gated but not paced (the permit is what bounds it; only `EventGroup` has the 8-a-second
-  limit the audit asked for); (3) the focused-app check (the menu's owner is the focused window's
-  app, BARDO-12 the shell side) is the shell's; (4) a second copy of an app no longer queues for the menu name
-  and shows no menu in the bar: its `start` fails with `NameTaken` and the app decides (run without a
-  menu, or exit); (5) `LiveClient` caps `Describe`/`Snapshot`/`Get`/`Changed` replies
+- **Owner check: what is not covered (BARDO-12, SETTINGS-05; production audit
+  wave 2, 2026-10-16).** `LiveClient::new` takes a required `OwnerCheck`; the policy belongs to the consumer
+  (the desktop's is the Settings app's caller-identity `BusPeers` check for the live modules). Deferred or decided here:
+  (1) `LiveClient` caps `Describe`/`Snapshot`/`Get`/`Changed` replies
   (`ui_settings::live::limits`), but the Settings app's own `Holds`/`NeedsConfirmation` parsing (Sync1) is
-  The Settings app's to cap; (6) the first check after a name changes hands costs one `GetNameOwner` on every
+  The Settings app's to cap; (2) the first check after a name changes hands costs one `GetNameOwner` on every
   call (the owner is looked up each time so a name that moved is never trusted for one call), and a
-  refused owner is asked again on every call, not cached; (7) `ShellOnly` has no test of its own in
-  Bardo (the caller-identity library's `fake` seam would need a second feature); its logic is one `require` call. The
-  values of the caps (64, 8, 1024 and the rest) are ours; the owner has not confirmed them.
+  refused owner is asked again on every call, not cached. The values of the caps are ours; the owner has not confirmed them.
 - **Watched directory deleted and recreated (BARDO-18).** `Watch` starts its watcher before the
   first read and re-reads on every event, but the inotify watch dies with a deleted directory
   while `state()` stays `Live`. The portal and output watches still end silently on a bus error
@@ -1662,22 +1653,12 @@ the decisions and what was verified:
   already built. (9) `Anim::{MenuPop, BubblePop, PillUp, RingDrain, LinkPillIn}` and their keyframes
   are deleted.
 
-## Menu export (`ui-blitz::menus`, `ds::components::menus::export`)
+## Menu export data (`ds::components::menus::export`)
 
 - **A bar is served per app, not per window.** The address is derived from the `app_id` alone, so
   every window of an app shows the one menu (the Mac's model). A per-window menu (a document's own
   File menu) needs the compositor to carry an address per toplevel: `org_kde_kwin_appmenu` or
   The compositor's `menu_source` (compositor-scope 03 section 1.11, the compositor P3-MN).
-- **The client half of `org_kde_kwin_appmenu` is not built.** The object must outlive the call that
-  creates it (the compositor drops the address when it is destroyed), and
-  `wayland_raw_handle::adopt` is a one-call borrow of winit's display and surface; a persistent
-  adopted connection per window needs a design of its own (who drops it before winit closes the
-  display). No compositor offered such a global, so nothing could be tested; the compositor P3-MN adds the
-  server side, then ui-blitz binds `org_kde_kwin_appmenu_manager` and sets the same address.
-- **zbus's default name flags replace a running owner.** `request_name_with_flags` with the default
-  flags is `AllowReplacement | ReplaceExisting | DoNotQueue`, so a second process of the same
-  `app_id` steals the name (found in the private-bus test). `MenuExport` asks with no flags, so the
-  second process queues and inherits the name when the first exits.
 - **Ids hash the `CommandId`.** Two items that run the same command (the same command in two menus)
   get different ids (the second is hashed again with its position); the first wins a
   `MenuTree::id_of` lookup. Ids of items whose `CommandId` is renamed change with the rename.
@@ -1685,11 +1666,6 @@ the decisions and what was verified:
   alternates, accelerator mnemonics (labels are escaped so no `_` is read as one), and the `visible`
   property (every item is shown; a context menu is not exported). `Info` and `Header` rows become
   disabled labels. `AboutToShow` answers "no update needed": the tree is always current.
-- **Activations arrive on a bus thread.** The callback must hand the `CommandId` to the UI thread
-  (a channel and `AppHandle::redraw`); `ui-blitz` has no such bridge of its own yet, so each app
-  writes the four lines (CONSUMING.md "Exporting the menu bar").
-- **Consumers to wire:** an app turns it on in its own repo (mailo, the Settings app, anyview, the shell's own
-  windows); the shell lane reads `AppMenuAddress::for_app_id` and `GetLayout`. Nothing else changes.
 
 ## Live settings modules (`ui-settings::live`, feature `live`; W1b)
 
@@ -2161,8 +2137,7 @@ apps (first the Settings app's Settings, "install llama.cpp" with a copyable com
   before it reads, on one connection, and a portal that does not answer within `START` is the defaults. `start` still awaits its first
   read (the compositor and anyview call it), so only `use_environment` stopped waiting.
 - **Not done.** (BARDO-03 and BARDO-12's library side landed in wave 2: see Open items.) BARDO-25's owner check (is the holder
-  of `org.bardo.Outputs1` the shell?) belongs with the shell; Bardo now drops rows with no size or no scale and caps the list at 16. The dbusmenu
-  `RequestName` in `ui-blitz::menus` is a call to the bus daemon itself and has no deadline. The frame-link channel (BARDO-21) is still
+  of `org.bardo.Outputs1` the shell?) belongs with the shell; Bardo now drops rows with no size or no scale and caps the list at 16. The frame-link channel (BARDO-21) is still
   unbounded. The Settings app's half of SETTINGS-07 (feeding `Failed` on `LiveError::Timeout`, awaiting `invoke` off the effect loop) and the same
   convention in account-dbus are theirs.
 

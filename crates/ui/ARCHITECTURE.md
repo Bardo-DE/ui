@@ -31,7 +31,7 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-extensions` | Extensions, as a library with no UI, runtime or bus: `Search` (explicit roots, or `from_env`) scans `<data>/bardo/extensions/<id>/extension.toml` through the plugin host's folder layout and returns every copy of every id unranked with the turned-off ones apart and named (`Found`, `Off`); `Found::resolve` checks and ranks the entries of this crate's words (`Capability`: `file_icons`, `look`; `Provision` is the plugin host `Provides` type and claims only those words, so another owner reparses the raw candidates itself); the checks (paths inside the folder, a stylesheet under `STYLESHEET_CAP_BYTES`) and the plain-words `Problem`; `Choices`/`choices_for`/`chosen` for a `Provided` settings key; `look::stylesheet_for`; the file-icon resolver `FileIcons` (`build` from a scan and the stored `appearance.file_icons`, then `of(&FileFacts)` answers `IconPick`: Your changes, then the chosen pack, then the standard set from `ui-style`'s `kind_for_mime`) and `YourChanges` (the person Extension `user.YourChanges` and its atomic writes); `ExtensionsFile` (`bardo/extensions.toml`, `extensions.off`) |
 | `ui-desktop` | which extras of our desktop are here: `Capability` with its D-Bus name and `Desktop::probe` over name ownership (feature `dbus`); everything `Absent` without `dbus` |
 | `ui-host-hooks` | what a component calls on the document that hosts it, with no Blitz, GPU or windowing type: `provide_host` (+ `set_standalone_host`, the seam `ui-blitz` fills), `StylesGuard`, `use_resolved` / `use_tokens` (+ the `TokenSource` seam), `clipboard` (`Clipboard`, `write_text`, ...), `TokioSpawner`, `use_app_control`, `use_window_control`, `FocusFallback`. A UI library takes this instead of `ui-blitz` |
-| `ui-blitz` | `DocumentHost` on Blitz, app window host, launch, clipboard, `TextureLayer` and the window's GPU; features `pdf`, `print`, `spell`, `menus`, `debug-probe` (a test build only: `BARDO_DEBUG_PROBE=<dir>` makes each window write its controls by role and name with their boxes, `ui-blitz::probe`) |
+| `ui-blitz` | `DocumentHost` on Blitz, app window host, launch, clipboard, `TextureLayer` and the window's GPU; features `pdf`, `print`, `spell`, `debug-probe` (a test build only: `BARDO_DEBUG_PROBE=<dir>` makes each window write its controls by role and name with their boxes, `ui-blitz::probe`) |
 | `ui-emoji` | the machine's colour emoji face, found and put first in a `fontique::Collection`: `prefer_colour`, `EmojiChoice` (`BARDO_EMOJI_FAMILY`), `colrv1_emoji_file`, `table_listed`. Depends on fontique alone, so a program without Blitz (temor's terminal) shares ui-blitz's detection |
 | `ui-harness` | dev-only test driver: `Harness` with its `send` and query methods, snapshots, painters |
 | `ui-conformance` | test-only crate: every component's behaviour tests, one file per component |
@@ -57,7 +57,7 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-helpers` | `base-time` (`deadline`), `xdg-core` (`OsRelease`) |
 | `ui-desktop` | `base-time` (`deadline`) |
 | `ui-host-hooks` | `ui-components`, `base-fs`, `dioxus`, `tokio` (feature `rt`: the spawner's `Handle`), `thiserror` |
-| `ui-blitz` | `ui-host-hooks`, `blitz-embed-types`, `ui-emoji`, `ds`, `ui-style`, `ui-core`, `ui-helpers` (feature `spell`: the capped file reader), `base-time` (`deadline`: the print portal's deadlines), `dbus-kit` (feature `menus`: `SenderName`, `Verdict`), `blitz-embed`; feature `pdf`: `pdfrum-anyrender` (git dependency from the pdfrum repo) |
+| `ui-blitz` | `ui-host-hooks`, `blitz-embed-types`, `ui-emoji`, `ds`, `ui-style`, `ui-core`, `ui-helpers` (feature `spell`: the capped file reader), `base-time` (`deadline`: the print portal's deadlines), `blitz-embed`; feature `pdf`: `pdfrum-anyrender` (git dependency from the pdfrum repo) |
 | `ui-harness` | `ui-blitz`, `ui-host-hooks`, `ui-core`, `blitz-embed` |
 | `ui-conformance` | dev-dependencies only: `ds`, `ui-shell`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` |
 | `ui-gallery` | `ds`, `ui-shell`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` (snapshots) |
@@ -83,7 +83,7 @@ anyview) depend on `ds` (+ `ui-shell` for the account and helper sheets,
 | `ui-extensions` | `zbus`, `tokio`, `winit`, `dioxus`, every `blitz*`, `dioxus-native*`, `anyrender*`, `wgpu`, `wgpu_context`, `pdfrum*` (a library every host links: no UI, no runtime, no bus) |
 | `ui-helpers` | every `blitz*`, `dioxus*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (zbus brings its own executor; the tests use tokio as a dev-dependency) |
 | `ui-desktop` | every `blitz*`, `anyrender*`, `wgpu`, `wgpu_context`; `tokio` (dev-dependency only); `zbus` unless feature `dbus`; `dioxus` |
-| `ui-blitz` | `zbus` unless feature `print` or `menus`; `memfd` unless `print`; `pdfrum*` unless `pdf` |
+| `ui-blitz` | `zbus` unless feature `print`; `memfd` unless `print`; `pdfrum*` unless `pdf` |
 | `blitz-embed` | every `ds*` crate, `dioxus*` |
 
 `tokio` is named only by `ui-blitz` (the `launch` entry point owns the one runtime and hands a
@@ -346,8 +346,6 @@ The single place a concept lives. Extend it; never write a second one.
 | Hover sync, pixel snap, GPU adapter choice, transform-aware hit test | `blitz-embed::{hover, snap, adapter, hit}` |
 | PDF output, printing | `ui-blitz::{pdf, print}` |
 | An app's menu bar as data for other processes: the tree, its `com.canonical.dbusmenu` layout and properties, an event mapped back to a `CommandId`, the revision book, the bus address derived from the `app_id` | `ds::components::menus::export` (`MenuTree`, `dbusmenu`, `MenuState`, `AppMenuAddress`); pure, no zbus |
-| Serving that menu on the session bus (`com.canonical.dbusmenu`) | `ui-blitz::menus::MenuExport` (feature `menus`) |
-| Who may press an exported menu's items: the policy, its required argument, the shell-only implementation, the per-sender pace | `ui-blitz::menus` (`MenuPermit`, `Caller`, `Verdict`; `ShellOnly` behind feature `caller_identity`, Linux only; `AllowAnyCaller` behind `testing`; `pace` limits `EventGroup`) |
 | Whether the owner of a live module's bus name is the program the module belongs to, and what a module's replies may carry | `ui-settings::live` (`OwnerCheck`, a required argument of `LiveClient::new`, supplied by the consumer; `limits`; `AnyOwner` behind `testing`) |
 | An agent's presence (idle, listening, working, acting, waiting) | `ui-core::vocab::CompanionPresence` |
 | A Space's look as compact JSON of at most 1024 bytes, both ways | `ui_style::space::look_json` (`SpaceLook::to_json`, `SpaceLook::from_json`) |

@@ -31,7 +31,6 @@ dioxus-native = {workspace = true, features = ["accessibility", "html", "svg", "
 # A deadline for each call to the print portal (the `print` feature).
 base-time = {path = "../../base/base-time", optional = true}
 base-machine = { path = "../../base/base-machine" }
-dbus-kit = {path = "../../bus/dbus-kit", default-features = false, optional = true}
 # `open_window`: a second window on the same event loop, each with its own VirtualDom
 # (`crate::windows`), and the two providers dioxus-native keeps private (`crate::native_providers`).
 # `custom-widget`: the shell hands a texture layer's widget the renderer when it resumes and
@@ -60,8 +59,6 @@ pdfrum-anyrender = { workspace = true, optional = true }
 thiserror = { workspace = true }
 # `file:` URIs of a file drag, as paths.
 url = { workspace = true }
-# `menus`: the wire layout derives `Serialize`.
-serde = { workspace = true, features = ["derive"], optional = true }
 # The window's display and surface handles, for the activation token and the window frame (Linux).
 raw-window-handle = { workspace = true }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
@@ -85,11 +82,6 @@ wayland-raw-handle = { path = "../../wayland/wayland-raw-handle", features = ["w
 wayland-protocols = { workspace = true, features = ["client", "staging", "unstable"], optional = true }
 # `bardo_window`: the client bindings of our own bardo_window_v1.
 desktop-protocols = { path = "../../wayland/desktop-protocols", features = ["client"], optional = true }
-# `menus::ShellOnly` (the `caller_identity` feature): which program is calling, by its pidfd and the unit
-# manager's facts. Its own repo, taken by tag; Linux only, because it reads `/proc` and the system
-# manager's bus. `caller-roles` names the shell's role.
-caller-identity-dbus = {optional = true, path = "../../identity/caller-identity-dbus"}
-caller-roles = {optional = true, path = "../../identity/caller-roles"}
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # `Foreign`: a test connection's surface handed to `adopt` in place of a winit window.
@@ -104,19 +96,11 @@ wayland-protocols = { workspace = true, features = ["client", "server", "staging
 default = ["desktop"]
 # Our desktop's integration on Linux (design/36 section 1): xdg-activation on the app's own Wayland
 # connection (`WindowHandle::focus_with_token`). Without it a token is ignored and the window is
-# raised through winit, the same call with the same result type. `print` and `menus` need it too.
+# raised through winit, the same call with the same result type. `print` needs it too.
 desktop = ["dep:wayland-client", "dep:wayland-raw-handle", "dep:wayland-protocols", "dep:desktop-protocols"]
 # `print_dialog`: the system print dialog (the desktop portal on Linux), else the viewer.
 # Off by default, so an app that never prints builds no D-Bus client for it.
 print = ["desktop", "dep:zbus", "dep:memfd", "dep:base-time"]
-# `ui_blitz::menus`: the app's menu bar served as `com.canonical.dbusmenu` on its own bus
-# connection, so the shell's bar shows the focused app's menus (design/27 section 5.2). Off by
-# default, so an app that exports no menu builds no D-Bus client for it.
-menus = ["desktop", "dep:zbus", "dep:serde", "dep:dbus-kit"]
-# `menus::ShellOnly`: the menu permit for our desktop, which lets only the shell press an item
-# (the caller-identity library's `shell` role at the full proof). Linux only. Off by default; without it an app passes
-# its own `MenuPermit` to `MenuExport::start`, because there is no default permit.
-caller_identity = ["menus", "dep:caller-identity-dbus", "dep:caller-roles"]
 # PDF output (`pdf`, `PageSpec`) and `PdfFileThumb`: a PDF's first page rasterised off the UI
 # thread and cached, drawn by `ds::PdfThumb`. Off by default, so an app that writes and shows no
 # PDF builds no PDF writer or reader.

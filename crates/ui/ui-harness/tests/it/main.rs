@@ -6,8 +6,6 @@ mod forwarded_context_menu;
 mod guards;
 mod inset;
 mod live;
-#[cfg(feature = "menus")]
-mod menu_export;
 mod render_loop;
 mod resize;
 mod settle;
