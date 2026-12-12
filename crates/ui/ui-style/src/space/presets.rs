@@ -83,8 +83,8 @@ pub fn default_look(index: usize, default_grain: super::look::Grain) -> SpaceLoo
 #[cfg(test)]
 mod tests {
     use super::{PRESETS, default_look};
-    use crate::space::look::Grain;
     use crate::appearance::theme::Theme;
+    use crate::space::look::Grain;
 
     #[test]
     fn the_presets_are_named_in_the_design_order() {

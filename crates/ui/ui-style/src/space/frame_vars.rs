@@ -128,10 +128,10 @@ fn grain_opacity(grain: Grain, scheme: Scheme) -> String {
 mod tests {
     use super::{FrameVars, grain_opacity};
     use crate::appearance::theme::Scheme;
+    use crate::appearance::theme::Theme;
     use crate::space::look::{Grain, SpaceLook};
     use crate::space::palette::NEUTRAL_DOT;
     use crate::space::presets::PRESETS;
-    use crate::appearance::theme::Theme;
 
     #[test]
     fn grain_is_a_fraction_of_the_scheme_ceiling() {

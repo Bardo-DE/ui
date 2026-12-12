@@ -20,9 +20,9 @@
 //! icon is re-coloured the same way, so a Monochrome dock is one hue.
 
 use super::tone_band::Tone;
+use crate::appearance::icon_style::IconStyle;
 use crate::appearance::theme::Scheme;
 use crate::space::palette::{Dot, derive};
-use crate::appearance::icon_style::IconStyle;
 use ui_core::colour::oklab::{Oklab, Oklch};
 use ui_core::colour::srgb::{LinearRgb, Srgb};
 

@@ -13,6 +13,7 @@
 //! that has to paint all six at once: a swatch written `var(--accent)` would show the selected
 //! hue on every button.
 
+use crate::appearance::accent::Accent;
 use crate::appearance::{system::Contrast, theme::Scheme};
 use crate::emit::{attr_selector, declaration, rule};
 use crate::tokens::{
@@ -20,7 +21,6 @@ use crate::tokens::{
     accent_table::{accent_in, accent_of},
     colour::ColourToken,
 };
-use crate::appearance::accent::Accent;
 use base_words::Word;
 
 /// The accent quads, light and dark.

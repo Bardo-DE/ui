@@ -4,16 +4,16 @@
 //! Always explicit: a root never says "system" and never leans on a media query
 //! (design/05-MOTION.md section 9 rule 11).
 
+use crate::appearance::accent::Accent;
+use crate::appearance::motion::Motion;
+use crate::appearance::theme::Theme;
+use crate::appearance::transparency::Transparency;
 use crate::appearance::{
     appearance::Appearance,
     motion::MotionLevel,
     system::{Contrast, SystemSettings},
     theme::Scheme,
 };
-use crate::appearance::accent::Accent;
-use crate::appearance::motion::Motion;
-use crate::appearance::theme::Theme;
-use crate::appearance::transparency::Transparency;
 use base_words::Word;
 
 /// What a `.ds` root is drawn as.
@@ -82,16 +82,16 @@ fn explicit(theme: Theme) -> Option<Scheme> {
 #[cfg(test)]
 mod tests {
     use super::{Resolved, resolve};
+    use crate::appearance::accent::Accent;
+    use crate::appearance::motion::Motion;
+    use crate::appearance::theme::Theme;
+    use crate::appearance::transparency::Transparency;
     use crate::appearance::{
         appearance::Appearance,
         motion::MotionLevel,
         system::{Contrast, SystemSettings},
         theme::Scheme,
     };
-    use crate::appearance::accent::Accent;
-    use crate::appearance::motion::Motion;
-    use crate::appearance::theme::Theme;
-    use crate::appearance::transparency::Transparency;
 
     const fn prefs(scheme: Scheme, reduced_motion: bool) -> SystemSettings {
         SystemSettings {

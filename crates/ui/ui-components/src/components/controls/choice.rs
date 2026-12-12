@@ -3,9 +3,9 @@
 
 use crate::components::content::icon_source::IconSource;
 use crate::components::content::text_runs::TextLine;
-use ui_style::appearance::accent::Accent;
 use base_words::Word;
 use ui_core::vocab::Availability;
+use ui_style::appearance::accent::Accent;
 use ui_style::css::accents_css::swatch_var;
 
 /// One option: the value it stands for, its label, an optional image and whether it can be

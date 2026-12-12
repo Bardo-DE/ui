@@ -145,10 +145,10 @@ fn look_or_none(entry: serde_json::Value) -> Option<SpaceLook> {
 #[cfg(test)]
 mod tests {
     use super::{SpaceDefaults, SpaceStore, Workspace, WorkspaceId, WorkspaceIndex};
+    use crate::appearance::theme::Theme;
     use crate::space::look::{Grain, SpaceLook};
     use crate::space::palette::Dot;
     use crate::space::presets::PRESETS;
-    use crate::appearance::theme::Theme;
 
     fn look(hue: f32) -> SpaceLook {
         SpaceLook {

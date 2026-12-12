@@ -7,11 +7,11 @@ use crate::components::controls::segmented::SegmentedControl;
 use crate::components::controls::segmented::Tracking;
 use crate::components::fields::text_field::TextField;
 use crate::components::lists::section_header::SectionHeader;
-use ui_style::appearance::motion::Motion;
-use ui_style::appearance::theme::Theme;
 use base_words::Word;
 use dioxus::prelude::*;
+use ui_style::appearance::motion::Motion;
 use ui_style::appearance::theme::Scheme;
+use ui_style::appearance::theme::Theme;
 use ui_style::space::dot_paint::DotPaint;
 use ui_style::space::{
     look::SpaceLook,
@@ -126,8 +126,8 @@ pub(super) fn EachScheme(look: SpaceLook) -> Element {
 #[cfg(test)]
 mod tests {
     use super::schemes_of;
-    use ui_style::appearance::theme::Theme;
     use ui_style::appearance::theme::Scheme;
+    use ui_style::appearance::theme::Theme;
 
     #[test]
     fn a_system_space_is_measured_in_both_schemes_and_a_fixed_one_in_its_own() {

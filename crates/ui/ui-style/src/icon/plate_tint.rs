@@ -12,9 +12,9 @@
 use super::family::{NEUTRAL_DARK, PlateFamily};
 use super::retint::{Tint, recolour};
 use super::tone_band::Tone;
+use crate::appearance::icon_style::IconStyle;
 use crate::appearance::theme::Scheme;
 use crate::tokens::{hex::Hex, name::VarName};
-use crate::appearance::icon_style::IconStyle;
 use base_words::Word;
 use std::fmt::Write as _;
 
@@ -135,12 +135,12 @@ pub fn tint_style(family: PlateFamily, tint: PlateTint) -> String {
 #[cfg(test)]
 mod tests {
     use super::{PlateStops, PlateTint, tint_style};
+    use crate::appearance::icon_style::IconStyle;
     use crate::appearance::theme::Scheme;
     use crate::icon::family::PlateFamily;
     use crate::icon::retint::Tint;
     use crate::space::presets::PRESETS;
     use crate::tokens::hex::Hex;
-    use crate::appearance::icon_style::IconStyle;
 
     fn hue_and_chroma(colour: Hex) -> Tint {
         Tint::from_hex(&colour.css()).expect("a hex colour")

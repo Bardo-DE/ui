@@ -2,9 +2,9 @@
 //! same root. No stylesheet of its own.
 
 use super::chrome::{Ground, RootChrome};
-use ui_style::appearance::accent::Accent;
 use base_words::Word;
 use dioxus::prelude::*;
+use ui_style::appearance::accent::Accent;
 use ui_style::appearance::blur::blur_word;
 use ui_style::appearance::material::Material;
 use ui_style::appearance::{resolve::Resolved, theme::Scheme};
