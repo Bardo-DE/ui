@@ -3,7 +3,10 @@
 
 use crate::appearance::{material::Material, motion::MotionLevel, peek::PeekMode, theme::Scheme};
 use crate::tokens::label_hue::LabelHue;
-use appearance_settings::{Accent, Motion, Theme, Transparency};
+use crate::appearance::accent::Accent;
+use crate::appearance::motion::Motion;
+use crate::appearance::theme::Theme;
+use crate::appearance::transparency::Transparency;
 use ui_core::testing::word_matches_serde;
 
 #[test]

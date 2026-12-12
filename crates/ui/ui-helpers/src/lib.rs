@@ -32,7 +32,7 @@
 //! ```
 //!
 //! The distro family comes from `ID`, then each `ID_LIKE` entry, of `/etc/os-release`
-//! ([`Family::detect`], on the fields `xdg_core::OsRelease::parse` reads; read through
+//! ([`Family::detect`], which reads those two fields itself; the text is read through
 //! [`Environment::os_release`], never written).
 //!
 //! # Why `PackageKit`'s system transaction API, not `Modify2`

@@ -6,7 +6,6 @@
 //! reads its first state from this thread rather than from props.
 
 use crate::page::Page;
-use appearance_settings::AppearanceSettings;
 use std::cell::RefCell;
 use ui_components::prelude::*;
 use ui_components::style::space::presets::default_look;
@@ -75,12 +74,12 @@ impl Default for Axes {
     /// the window material over the Work Space. The gallery shows the defaults, never the
     /// person's own file.
     fn default() -> Self {
-        let settings = AppearanceSettings::default();
+        let settings = Appearance::default();
         Axes {
             page: Page::Tokens,
             theme: settings.theme,
             accent: settings.accent,
-            motion: settings.motion_level,
+            motion: settings.motion,
             material: Material::Window,
             blur: false,
             preset: PresetIndex::default(),

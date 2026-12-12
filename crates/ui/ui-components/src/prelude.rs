@@ -5,11 +5,11 @@
 pub use crate::assembly::app_style::AppStyle;
 pub use crate::assembly::ds::Ds;
 pub use crate::root::surface::Surface;
-pub use appearance_settings::Accent;
-pub use appearance_settings::IconStyle;
-pub use appearance_settings::Motion;
-pub use appearance_settings::Theme;
-pub use appearance_settings::Transparency;
+pub use ui_style::appearance::accent::Accent;
+pub use ui_style::appearance::icon_style::IconStyle;
+pub use ui_style::appearance::motion::Motion;
+pub use ui_style::appearance::theme::Theme;
+pub use ui_style::appearance::transparency::Transparency;
 pub use ui_style::appearance::appearance::Appearance;
 pub use ui_style::appearance::material::Material;
 pub use ui_style::appearance::motion::MotionLevel;

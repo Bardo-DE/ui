@@ -46,7 +46,7 @@ use crate::tokens::{
     type_voice::VoiceToken,
     widget_paint::WidgetPaint,
 };
-use appearance_settings::Accent;
+use crate::appearance::accent::Accent;
 use base_words::Word;
 use std::borrow::Cow;
 

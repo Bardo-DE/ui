@@ -3,7 +3,7 @@
 
 use crate::components::content::icon_source::IconSource;
 use crate::components::content::text_runs::TextLine;
-use appearance_settings::Accent;
+use ui_style::appearance::accent::Accent;
 use base_words::Word;
 use ui_core::vocab::Availability;
 use ui_style::css::accents_css::swatch_var;
@@ -134,7 +134,7 @@ mod tests {
 
     #[test]
     fn an_accent_choice_is_its_own_colour_circle() {
-        use appearance_settings::Accent;
+        use ui_style::appearance::accent::Accent;
         let choice = Choice::accent(Accent::Red);
         assert_eq!(choice.swatch.as_deref(), Some("--swatch-red"));
         assert_eq!(choice.value, Accent::Red);

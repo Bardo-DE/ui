@@ -16,7 +16,7 @@ use crate::appearance::theme::Scheme;
 use crate::tokens::accent_table::accent_of;
 use crate::tokens::hex::{Colour, Hex};
 use crate::tokens::token::{CssValue, Token, TokenScope};
-use appearance_settings::Accent;
+use crate::appearance::accent::Accent;
 use base_words::Word;
 
 const fn rgb(value: u32) -> Colour {
@@ -183,7 +183,7 @@ mod tests {
     use crate::appearance::theme::Scheme;
     use crate::tokens::hex::Hex;
     use crate::tokens::token::{Token, TokenScope};
-    use appearance_settings::Accent;
+    use crate::appearance::accent::Accent;
     use base_words::Word;
     use ui_core::colour::contrast::ratio;
 

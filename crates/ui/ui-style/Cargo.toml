@@ -9,7 +9,6 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
-appearance-settings = { path = "../../settings/appearance-settings" }
 base-ids = { path = "../../base/base-ids" }
 base-words = { path = "../../base/base-words" }
 base-time = { path = "../../base/base-time" }
@@ -19,7 +18,6 @@ base-clock = { path = "../../base/base-clock" }
 base-machine = { path = "../../base/base-machine" }
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"], optional = true }
 serde = { workspace = true, features = ["derive"] }
-settings-store = { path = "../../settings/settings-store" }
 serde_json = { workspace = true }
 # Decoding a status icon's PNG to decide symbolic or image (design/08-ICONS.md section 1.5), behind
 # `icon-classify`.
@@ -36,12 +34,11 @@ ui-style = {path = ".", default-features = false, features = ["dioxus", "icon-cl
 default = []
 # `icon::classify::classify_with`: decoding a status icon's PNG to decide symbolic or image. It links
 # the `image` decoder, so only a crate that classifies status icons (shell-bar, through
-# ui-components' `icon-classify`) turns it on; everything else, the compositor and the apps that
-# only read appearance settings included, takes ui-style without it.
+# ui-components' `icon-classify`) turns it on; everything else takes ui-style without it.
 icon-classify = ["dep:image"]
 # The scope, scale, task and busy hooks and the `Glyph` component. Without it the crate is plain
-# data (appearance, tokens, palettes, icons, CSS text), so a crate that only reads settings can
-# name the appearance enums without linking Dioxus.
+# data (appearance and its enums, tokens, palettes, icons, CSS text), so a crate that only needs
+# the appearance enums can name them without linking Dioxus.
 dioxus = ["dep:dioxus"]
 
 [lints]

@@ -7,7 +7,8 @@ use crate::components::controls::segmented::SegmentedControl;
 use crate::components::controls::segmented::Tracking;
 use crate::components::fields::text_field::TextField;
 use crate::components::lists::section_header::SectionHeader;
-use appearance_settings::{Motion, Theme};
+use ui_style::appearance::motion::Motion;
+use ui_style::appearance::theme::Theme;
 use base_words::Word;
 use dioxus::prelude::*;
 use ui_style::appearance::theme::Scheme;
@@ -125,7 +126,7 @@ pub(super) fn EachScheme(look: SpaceLook) -> Element {
 #[cfg(test)]
 mod tests {
     use super::schemes_of;
-    use appearance_settings::Theme;
+    use ui_style::appearance::theme::Theme;
     use ui_style::appearance::theme::Scheme;
 
     #[test]

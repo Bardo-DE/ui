@@ -131,7 +131,7 @@ mod tests {
     use crate::space::look::{Grain, SpaceLook};
     use crate::space::palette::NEUTRAL_DOT;
     use crate::space::presets::PRESETS;
-    use appearance_settings::Theme;
+    use crate::appearance::theme::Theme;
 
     #[test]
     fn grain_is_a_fraction_of_the_scheme_ceiling() {
@@ -158,7 +158,7 @@ mod tests {
         let look = SpaceLook {
             dots: vec![NEUTRAL_DOT],
             grain: Grain(35),
-            theme: appearance_settings::Theme::System,
+            theme: crate::appearance::theme::Theme::System,
         };
         let vars = FrameVars::of(&look, Scheme::Light);
         let style = vars.style_attr();

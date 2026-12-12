@@ -13,7 +13,7 @@ use super::recall::Recall;
 use crate::space::look::{Grain, SpaceLook};
 use crate::space::palette::{Dot, NEUTRAL_DOT};
 use crate::space::presets::default_look;
-use appearance_settings::Theme;
+use crate::appearance::theme::Theme;
 use base_words::Word;
 use serde::de::{DeserializeOwned, Error, IgnoredAny};
 use serde::{Deserialize, Deserializer, Serialize};

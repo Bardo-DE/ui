@@ -1,7 +1,5 @@
 //! The distro family, which decides whose package names to try.
 
-use xdg_core::OsRelease;
-
 /// A package-name family: the distros that share one set of package names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Family {
@@ -60,13 +58,31 @@ impl Family {
     }
 
     /// The family of the distro an `os-release` file describes: `ID` first, then each `ID_LIKE`
-    /// entry in order (see [`OsRelease`]). `None` when none of them is known.
+    /// entry in order. `None` when none of them is known.
+    ///
+    /// The text is read as the shell that sources the file would: one `KEY=value` per line, the
+    /// value optionally in single or double quotes, `#` lines and lines of other shapes ignored,
+    /// the last assignment of a key winning, values compared in lower case.
     pub fn detect(os_release: &str) -> Option<Family> {
-        let release = OsRelease::parse(os_release);
-        std::iter::once(release.id.as_str())
-            .chain(release.id_like.iter().map(String::as_str))
+        let id = os_release_value(os_release, "ID");
+        let id_like = os_release_value(os_release, "ID_LIKE");
+        std::iter::once(id.as_str())
+            .chain(id_like.split_whitespace())
             .find_map(Family::of_id)
     }
+}
+
+/// The lower-cased value of `key` in an `os-release` text, empty when it has none.
+fn os_release_value(text: &str, key: &str) -> String {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with('#'))
+        .filter_map(|line| line.split_once('='))
+        .filter(|(name, _)| name.trim() == key)
+        .map(|(_, value)| value.trim().trim_matches(|c| c == '"' || c == '\''))
+        .next_back()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 #[cfg(test)]

@@ -20,7 +20,7 @@ use crate::tokens::{
     accent_table::{accent_in, accent_of},
     colour::ColourToken,
 };
-use appearance_settings::Accent;
+use crate::appearance::accent::Accent;
 use base_words::Word;
 
 /// The accent quads, light and dark.

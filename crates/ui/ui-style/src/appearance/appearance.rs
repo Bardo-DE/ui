@@ -4,7 +4,10 @@
 //! Loading is lenient: a missing field is the first-run value and an unknown word for one field
 //! is that field's default, never a failure of the whole value.
 
-use appearance_settings::{Accent, AppearanceSettings, Motion, Theme, Transparency};
+use super::accent::Accent;
+use super::motion::Motion;
+use super::theme::Theme;
+use super::transparency::Transparency;
 use base_words::Word;
 use serde::de::Deserializer;
 use serde::{Deserialize, Serialize};
@@ -32,18 +35,6 @@ pub struct Appearance {
         skip_serializing_if = "is_system"
     )]
     pub transparency: Transparency,
-}
-
-impl From<&AppearanceSettings> for Appearance {
-    /// The choices a `.ds` root resolves, from the person's stored settings.
-    fn from(settings: &AppearanceSettings) -> Appearance {
-        Appearance {
-            theme: settings.theme,
-            accent: settings.accent,
-            motion: settings.motion_level,
-            transparency: settings.transparency,
-        }
-    }
 }
 
 #[expect(
@@ -116,7 +107,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::Appearance;
-    use appearance_settings::{Accent, Motion, Theme, Transparency};
+    use crate::appearance::accent::Accent;
+    use crate::appearance::motion::Motion;
+    use crate::appearance::theme::Theme;
+    use crate::appearance::transparency::Transparency;
 
     #[test]
     fn a_partial_value_keeps_the_fields_it_has() {

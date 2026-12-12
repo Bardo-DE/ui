@@ -10,7 +10,7 @@ use crate::appearance::theme::Scheme;
 use crate::space::look::SpaceLook;
 use crate::space::palette::card::card;
 use crate::tokens::{accent_table::accent_of, hex::Hex};
-use appearance_settings::Accent;
+use crate::appearance::accent::Accent;
 use ui_core::colour::contrast::ratio;
 
 /// One measured pair, and the floor it has to clear.

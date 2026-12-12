@@ -1473,9 +1473,9 @@ pacman = ["libheif"]
 
 Families are `dnf`, `apt`, `pacman`, `zypper`, chosen from `ID` then `ID_LIKE` in
 `/etc/os-release`. A family you leave out, or any other distro, is `Outcome::Unsupported`.
-To know the release too (an app that shows a different command for Ubuntu 24.04 and 26.04), read the same text
-with `xdg_core::OsRelease::parse(&text)`: `id`, `id_like` and `version_id` (`None` on Arch and Debian testing,
-which carry none); `Family::detect` is built on it.
+`Family::detect(&text)` takes the file's text as a value and reads only those two fields itself, so the library
+links no desktop crate. To know the release too (an app that shows a different command for Ubuntu 24.04 and
+26.04), read `VERSION_ID` from the same text in the app.
 
 **The API.**
 
@@ -1883,7 +1883,7 @@ look each workspace wears. `store.look_for_workspace(&Workspace { id, index }, d
 up by compositor id, then by position, then falls back to `PRESETS[index % 8]`;
 `store.look_for(WorkspaceIndex(i), defaults)` skips the id. `SpaceDefaults` carries
 `spaces.default_grain` (default 0; was 40); a Space has no card accent, since the card wears the desktop's. `store.with_look(&workspace, look)`
-records a look under the id (when there is one) and always under the position.
+records a look under the id (when there is one) and always under the position. The value holds no file I/O: the host reads `spaces.json` and hands the value over.
 
 **Settings files** (`ui_settings::{SettingsDoc, Store}`). A file is a serde type that names
 its file and format; a `Store` is one program's config directory, and the only way to load, save
@@ -2017,7 +2017,7 @@ chose (`@layer look`, found by the look Extension machinery, not by `Ds`), the p
 `~/.config/<app>/style.css`. The last two are unlayered, desktop-wide first. The UI kit owns the
 mechanism; you wire two things.
 
-**Load and watch them into `Ds`.** `ui_settings::UserStyle` is a `SettingsDoc` for `style.css`: a
+**Load and watch them into `Ds`.** `ui_settings::StyleFile` is a `SettingsDoc` for `style.css` (its `.0` is the `UserStyle` text `Ds` takes): a
 missing file is an empty style and no text is refused at load. The desktop-wide file is the same
 document under `AppName::BARDO`, so you load and `Store::watch` two stores. `Ds` takes the three
 sheets as one value, `styles: ReadSignal<Styles>` (`ds::style::kit::Styles { look, desktop, app,
@@ -2031,16 +2031,16 @@ Extension's folder, the config folders); a sheet with no home may name `data:` a
 the three.
 
 ```rust,ignore
-use ds::style::kit::{Styles, UserStyle};
-use ui_settings::{AppName, ConfigRoot, Store};
+use ds::style::kit::Styles;
+use ui_settings::{AppName, ConfigRoot, Store, StyleFile};
 
 let desktop = Store::new(ConfigRoot::Xdg, AppName::BARDO);
 let own = Store::new(ConfigRoot::Xdg, AppName("your-app-id"));
 let mut styles = use_signal({
     let (desktop, own) = (desktop.clone(), own.clone());
     move || Styles {
-        desktop: desktop.load::<UserStyle>().value,
-        app: own.load::<UserStyle>().value,
+        desktop: desktop.load::<StyleFile>().value.0,
+        app: own.load::<StyleFile>().value.0,
         ..Styles::default() // the look: your app fills it from the chosen look Extension
     }
 });
@@ -2050,9 +2050,9 @@ use_future({
         let desktop = desktop.clone();
         async move {
             let spawner = ui_blitz::TokioSpawner::current();
-            let mut watch = desktop.watch::<UserStyle>(&spawner);
+            let mut watch = desktop.watch::<StyleFile>(&spawner);
             while let Some(loaded) = watch.changed().await {
-                styles.write().desktop = loaded.value;
+                styles.write().desktop = loaded.value.0;
             }
         }
     }
@@ -2061,9 +2061,9 @@ use_future(move || {
     let own = own.clone();
     async move {
         let spawner = ui_blitz::TokioSpawner::current();
-        let mut watch = own.watch::<UserStyle>(&spawner);
+        let mut watch = own.watch::<StyleFile>(&spawner);
         while let Some(loaded) = watch.changed().await {
-            styles.write().app = loaded.value;
+            styles.write().app = loaded.value.0;
         }
     }
 });

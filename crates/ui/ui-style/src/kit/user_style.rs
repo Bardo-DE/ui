@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 /// rules after it and nothing else (`ui_lint::user_stylesheet` reports them).
 ///
 /// It lives beside [`super::KitRank::User`], which puts it last in the cascade, so `ds` can take
-/// it as a prop while `ui-settings` stores it.
+/// it as a prop; the host reads the file and hands the text over.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct UserStyle(pub String);
@@ -20,11 +20,4 @@ impl UserStyle {
     pub fn is_blank(&self) -> bool {
         self.0.trim().is_empty()
     }
-}
-
-/// `style.css` as a settings document: the person's own stylesheet, raw text. A missing file is an empty
-/// style, and no text is refused at load.
-impl settings_store::SettingsDoc for UserStyle {
-    const FILE: settings_store::FileName = settings_store::FileName("style.css");
-    const FORMAT: settings_store::Format = settings_store::Format::Css;
 }

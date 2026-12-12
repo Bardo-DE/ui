@@ -13,7 +13,7 @@ use crate::appearance::theme::Scheme;
 use crate::tokens::file_icon::FileIconColour;
 use crate::tokens::hex::Hex;
 use crate::tokens::name::VarName;
-use appearance_settings::IconStyle;
+use crate::appearance::icon_style::IconStyle;
 use base_words::Word;
 use std::fmt::Write as _;
 

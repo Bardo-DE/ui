@@ -15,7 +15,6 @@ ui-core = {path = "../ui-core"}
 ui-components = {path = "../ui-components"}
 ui-shell = {path = "../ui-shell"}
 ui-lint = {path = "../ui-lint"}
-appearance-settings = { path = "../../settings/appearance-settings" }
 # `pdf`: so a workspace build compiles and tests `PdfFileThumb` (its tests need it).
 ui-blitz = {path = "../ui-blitz", default-features = false, features = ["pdf", "spell"]}
 ui-harness = {path = "../ui-harness", default-features = false}

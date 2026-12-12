@@ -1,8 +1,8 @@
 //! Which look each workspace wears: the `spaces.json` store (design/21-SPACES.md section 10)
 //! and the lookup that falls back to the preset table (section 4).
 //!
-//! Data and a pure lookup only; a consumer reads, writes and watches the file through
-//! `ui_settings`'s generic settings file API (ds stays effect-free).
+//! Data and a pure lookup only; the host reads, writes and watches the file and hands the value
+//! over (the library stays effect-free).
 
 use super::look::{Grain, SpaceLook};
 use super::presets::default_look;
@@ -48,7 +48,7 @@ impl Default for SpaceDefaults {
 ///
 /// `by_index` holds `None` for a position with no stored look, so a look stored for workspace
 /// 3 does not invent looks for 0 to 2. A malformed entry there costs that position only; the
-/// lenient reader in ui-settings handles every other key. The `card_accent` key older files
+/// host's lenient reader handles every other key. The `card_accent` key older files
 /// carry in each look is a key the look does not know, so reading drops it and keeps the rest.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -142,20 +142,13 @@ fn look_or_none(entry: serde_json::Value) -> Option<SpaceLook> {
         .flatten()
 }
 
-/// `spaces.json` as a settings document: `by_id` is read key by key, so a stale value costs only its own
-/// key; `by_index` is salvaged entry by entry here.
-impl settings_store::SettingsDoc for SpaceStore {
-    const FILE: settings_store::FileName = settings_store::FileName("spaces.json");
-    const FORMAT: settings_store::Format = settings_store::Format::Json;
-}
-
 #[cfg(test)]
 mod tests {
     use super::{SpaceDefaults, SpaceStore, Workspace, WorkspaceId, WorkspaceIndex};
     use crate::space::look::{Grain, SpaceLook};
     use crate::space::palette::Dot;
     use crate::space::presets::PRESETS;
-    use appearance_settings::Theme;
+    use crate::appearance::theme::Theme;
 
     fn look(hue: f32) -> SpaceLook {
         SpaceLook {

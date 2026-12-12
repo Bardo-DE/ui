@@ -17,7 +17,7 @@ use crate::components::controls::segmented::SegmentedControl;
 use crate::components::controls::segmented::Tracking;
 use crate::components::lists::section_header::SectionHeader;
 use crate::root::common::Common;
-use appearance_settings::Theme;
+use ui_style::appearance::theme::Theme;
 use base_words::Word;
 use dioxus::prelude::*;
 use handles::Field;

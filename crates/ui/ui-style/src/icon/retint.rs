@@ -22,7 +22,7 @@
 use super::tone_band::Tone;
 use crate::appearance::theme::Scheme;
 use crate::space::palette::{Dot, derive};
-use appearance_settings::IconStyle;
+use crate::appearance::icon_style::IconStyle;
 use ui_core::colour::oklab::{Oklab, Oklch};
 use ui_core::colour::srgb::{LinearRgb, Srgb};
 

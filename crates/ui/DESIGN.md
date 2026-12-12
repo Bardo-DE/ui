@@ -32,10 +32,10 @@ and every other name is at its home path (the root keeps only the stylesheet ass
 
 | Module | Implements | Notes |
 | --- | --- | --- |
-| `appearance-settings/theme.rs` | 30 §3 (the one Look), 22-SETTINGS §3.1 `appearance.theme`; 03-COLOR §3 (two schemes) | `Theme` (the choice); `Scheme` (in `ui-style/appearance/theme.rs`) is the resolved light/dark |
-| `appearance-settings/accent.rs` | 03-COLOR §5 and §20; 22-SETTINGS §3.1 `appearance.accent` | the eight macOS accents |
-| `appearance-settings/motion.rs` | 05-MOTION §3.2; 22-SETTINGS §3.1-3.2 `motion_level` | `Motion` (the preference); `MotionLevel` (resolved) is in `ui-style/appearance/motion.rs` |
-| `appearance-settings/transparency.rs` | 27-HIG-PARITY §3.1 Reduce Transparency; 22-SETTINGS §3.1 `appearance.transparency` | `Transparency` (`System`, `Reduced`); `Resolved` carries it and a root writes `data-transparency=reduced` only for `Reduced` |
+| `ui-style/appearance/theme.rs` | 30 §3 (the one Look), 22-SETTINGS §3.1 `appearance.theme`; 03-COLOR §3 (two schemes) | `Theme` (the choice); `Scheme` is the resolved light/dark |
+| `ui-style/appearance/accent.rs` | 03-COLOR §5 and §20; 22-SETTINGS §3.1 `appearance.accent` | the eight macOS accents |
+| `ui-style/appearance/motion.rs` | 05-MOTION §3.2; 22-SETTINGS §3.1-3.2 `motion_level` | `Motion` (the preference); `MotionLevel` (resolved) beside it |
+| `ui-style/appearance/transparency.rs` | 27-HIG-PARITY §3.1 Reduce Transparency; 22-SETTINGS §3.1 `appearance.transparency` | `Transparency` (`System`, `Reduced`); `Resolved` carries it and a root writes `data-transparency=reduced` only for `Reduced` |
 | `ui-style/appearance/appearance.rs` | 04-COMPONENTS §26 (O-16: Theme, Accent, Motion) | lenient read |
 | `ui-style/appearance/system.rs` | plan "ui-settings" portal mapping | `SystemPrefs{scheme, motion, contrast}` |
 | `ui-style/appearance/resolve.rs` | 05-MOTION §9 rule 11 (explicit `data-motion`); 03-COLOR open decision 13 | `resolve()`, `Resolved::attrs()` |

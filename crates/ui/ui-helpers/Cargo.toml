@@ -10,7 +10,6 @@ publish.workspace = true
 
 [dependencies]
 base-time = { path = "../../base/base-time" }
-xdg-core = { path = "../../xdg/xdg-core" }
 serde = { workspace = true, features = ["derive"] }
 thiserror = { workspace = true }
 toml = { workspace = true }

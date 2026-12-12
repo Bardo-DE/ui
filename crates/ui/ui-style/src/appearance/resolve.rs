@@ -10,7 +10,10 @@ use crate::appearance::{
     system::{Contrast, SystemSettings},
     theme::Scheme,
 };
-use appearance_settings::{Accent, Motion, Theme, Transparency};
+use crate::appearance::accent::Accent;
+use crate::appearance::motion::Motion;
+use crate::appearance::theme::Theme;
+use crate::appearance::transparency::Transparency;
 use base_words::Word;
 
 /// What a `.ds` root is drawn as.
@@ -85,7 +88,10 @@ mod tests {
         system::{Contrast, SystemSettings},
         theme::Scheme,
     };
-    use appearance_settings::{Accent, Motion, Theme, Transparency};
+    use crate::appearance::accent::Accent;
+    use crate::appearance::motion::Motion;
+    use crate::appearance::theme::Theme;
+    use crate::appearance::transparency::Transparency;
 
     const fn prefs(scheme: Scheme, reduced_motion: bool) -> SystemSettings {
         SystemSettings {
