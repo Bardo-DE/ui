@@ -71,6 +71,9 @@ const INLINE_VARS: &[&str] = &[
     "--cv-thumb",
     "--cv-pitch",
     "--cv-thumb-h",
+    // How far a top-edge surface drops in from (`drop-in`, `lift-out`); the surface sets it (the
+    // shell's Spaces bar), and the keyframes fall back to `--s-48`.
+    "--drop-dy",
 ];
 
 const EXCEPTIONS: &[Exception] = &[

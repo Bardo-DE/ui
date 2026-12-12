@@ -3,7 +3,7 @@
 //! reads the list to find one sheet by name.
 
 /// `(sheet name, css)`, in cascade order.
-pub(crate) const SHEETS: [(&str, &str); 80] = [
+pub(crate) const SHEETS: [(&str, &str); 81] = [
     ("alert", include_str!("../components/overlays/alert.css")),
     ("avatar", include_str!("../components/content/avatar.css")),
     ("badge", include_str!("../components/controls/badge.css")),
@@ -79,6 +79,10 @@ pub(crate) const SHEETS: [(&str, &str); 80] = [
     (
         "hover_card",
         include_str!("../components/overlays/hover_card.css"),
+    ),
+    (
+        "hover_strip",
+        include_str!("../components/app/hover_strip.css"),
     ),
     (
         "icon_tile",
