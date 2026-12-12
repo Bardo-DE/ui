@@ -5,7 +5,7 @@ use base_machine::time::clock::now;
 use dioxus::prelude::*;
 use std::time::Duration;
 use ui_components::prelude::*;
-use ui_harness::{Clock, Harness, HarnessConfig, Viewport};
+use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
 use ui_spaces::today_tabs::{TodayTab, TodayTabs};
 
 const VIEW: Viewport = Viewport {

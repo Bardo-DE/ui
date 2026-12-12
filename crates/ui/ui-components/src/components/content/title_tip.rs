@@ -1,6 +1,7 @@
-//! A control's `title` as a Mac tooltip (`NSView.toolTip`, design/30 section 2.5): the control
-//! feeds the hover hub from its own pointer events and a hooked [`Tooltip`] draws the tip, so
-//! nothing wraps the control and its box, its siblings and its selectors are what they were.
+//! A control's `title` as a Mac tooltip (`NSView.toolTip`, design/30 section 2.5).
+//!
+//! The control feeds the hover hub from its own pointer events and a hooked [`Tooltip`] draws the
+//! tip, so nothing wraps the control and its box, its siblings and its selectors are what they were.
 //! The tip waits by the Tip profile (at once by default, 1 s cold under `TipDelay::Standard`, at once while the hub is warm), never takes focus,
 //! never blocks a click and goes on a press.
 //!
@@ -54,6 +55,12 @@ pub struct Tip {
     element: Signal<Option<MountedRef>>,
 }
 
+impl std::fmt::Debug for Tip {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Tip").finish_non_exhaustive()
+    }
+}
+
 /// How `title` is shown here. Called unconditionally, every render, as it holds hooks.
 pub fn use_tip(title: Option<TipText>) -> Tip {
     let key = use_hook(own_key);
@@ -72,6 +79,7 @@ pub fn use_tip(title: Option<TipText>) -> Tip {
 
 impl Tip {
     /// The value of the control's `title` attribute.
+    #[must_use]
     pub fn native(&self) -> Option<String> {
         match &self.say {
             Say::Native(text) => Some(text.clone()),
@@ -132,6 +140,10 @@ impl Tip {
     }
 
     /// The tip's surface, drawn beside the control (it takes no place in the layout).
+    ///
+    /// # Errors
+    ///
+    /// Never: an `Element` is a `Result` only because Dioxus renders through one.
     pub fn surface(&self) -> Element {
         match &self.say {
             Say::Tip(text, port) => (port.surface)(text.clone(), self.key.clone()),

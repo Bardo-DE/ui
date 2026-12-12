@@ -9,7 +9,6 @@ use ui_components::components::lists::row::shape::{Expiry, RowShape};
 use ui_components::components::overlays::drag_ghost::DropLine;
 use ui_components::prelude::*;
 use ui_style::tokens::control_size::ControlSize;
-use ui_style::tokens::hex::{Colour, Hex};
 
 /// One component in one state.
 pub struct Case {
@@ -17,8 +16,6 @@ pub struct Case {
     pub state: &'static str,
     pub make: fn() -> Element,
 }
-
-const VIOLET: Colour = Colour::Solid(Hex([0x5b, 0x4f, 0xc4]));
 
 fn mark(provider: MarkProvider, size: ControlSize) -> Element {
     rsx! { ProviderMark { provider, size, style: MarkStyle::Letter } }

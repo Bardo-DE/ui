@@ -10,6 +10,7 @@
     clippy::cast_possible_truncation,
     reason = "pixel lengths and unit fractions are far inside f32's exact range"
 )]
+#[must_use]
 pub fn f32_of(value: f64) -> f32 {
     value as f32
 }
@@ -28,6 +29,7 @@ pub(crate) fn count_f32(count: usize) -> f32 {
     clippy::cast_precision_loss,
     reason = "counts of cells and rows are far under 2^53, where f64 is exact"
 )]
+#[must_use]
 pub fn count_f64(count: usize) -> f64 {
     count as f64
 }
@@ -62,16 +64,6 @@ pub(crate) fn whole_usize(value: f32) -> usize {
     value as usize
 }
 
-/// [`whole_usize`] for a `u32`.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "a saturating cast, which is the meaning wanted: negative and NaN are 0, the fraction is dropped"
-)]
-pub(crate) fn whole_u32(value: f32) -> u32 {
-    value as u32
-}
-
 /// [`whole_usize`] for a `u16`, as a fixed-point thousandths value or a width in pixels.
 #[expect(
     clippy::cast_possible_truncation,
@@ -98,6 +90,7 @@ pub(crate) fn whole_u8(value: f32) -> u8 {
     clippy::cast_sign_loss,
     reason = "a saturating cast, which is the meaning wanted: negative and NaN are 0, the fraction is dropped"
 )]
+#[must_use]
 pub fn byte_of(value: f64) -> u8 {
     value as u8
 }

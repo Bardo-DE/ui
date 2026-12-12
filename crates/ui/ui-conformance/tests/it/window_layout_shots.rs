@@ -23,6 +23,7 @@ use ui_components::style::space::frame_vars::FrameVars;
 use ui_components::style::space::presets::PRESETS;
 use ui_components::style::tokens::control_size::ControlSize;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::prelude::SpaceDot;
 
 const VIEW: Viewport = Viewport {
     width: 1000,
