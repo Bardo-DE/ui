@@ -83,7 +83,10 @@ fn spawn_runs_the_program_in_the_env_and_guards_it() {
     let mut child = env
         .spawn(
             "/bin/sh",
-            ["-c", "echo $HOME > \"$HOME/seen\"; exec sleep 300"],
+            [
+                "-c",
+                "echo $HOME > \"$HOME/seen.part\" && mv \"$HOME/seen.part\" \"$HOME/seen\"; exec sleep 300",
+            ],
         )
         .expect("spawn");
     base_testkit::eventually_blocking("the program wrote its HOME", || {

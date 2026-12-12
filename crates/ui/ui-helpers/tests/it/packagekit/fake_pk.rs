@@ -268,20 +268,29 @@ pub async fn serve(connection: &Connection, behaviour: Behaviour) -> Calls {
         .at("/org/freedesktop/PackageKit", root)
         .await
         .expect("root served");
-    // The object server answers once a Ping to this connection comes back.
+    // The object server answers once a Ping to this connection comes back. A Ping sent before
+    // the server's task has started can go unanswered, so it is sent again with a longer wait.
     let me = connection
         .unique_name()
         .map(|name| name.as_str().to_owned());
-    connection
-        .call_method(
+    let mut wait = std::time::Duration::from_millis(25);
+    loop {
+        let ping = connection.call_method(
             me.as_deref(),
             "/",
             Some("org.freedesktop.DBus.Peer"),
             "Ping",
             &(),
-        )
-        .await
-        .expect("the object server answers");
+        );
+        match tokio::time::timeout(wait, ping).await {
+            Ok(answer) => {
+                answer.expect("the object server answers");
+                break;
+            }
+            Err(_) if wait < std::time::Duration::from_secs(5) => wait *= 2,
+            Err(late) => panic!("the object server took no Ping: {late}"),
+        }
+    }
     connection.request_name(NAME).await.expect("name claimed");
     calls
 }
