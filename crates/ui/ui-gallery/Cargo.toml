@@ -25,11 +25,6 @@ thiserror = { workspace = true }
 [dev-dependencies]
 dioxus-ssr = { workspace = true }
 
-[features]
-default = ["desktop"]
-# Desktop integration of UI kit crates this one uses (design/36 section 1).
-desktop = ["ui-blitz/desktop"]
-
 [lints]
 workspace = true
 [[bin]]

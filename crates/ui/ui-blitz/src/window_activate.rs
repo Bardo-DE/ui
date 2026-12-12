@@ -1,9 +1,10 @@
 //! Raising a window that exists, with or without an activation token. On X11, and with no
 //! token, it is winit's `focus_window` (`_NET_ACTIVE_WINDOW`); on Wayland a token is the only
-//! way to ask, and it goes to the compositor as xdg-activation's `activate`
-//! (`crate::xdg_activation`) for the window's own surface. A request that cannot be sent falls
-//! back to `focus_window`, which a Wayland compositor ignores.
+//! way to ask, and it goes to the desktop host (`crate::desktop::DesktopHost::activate`), which
+//! hands it to the compositor for the window's own surface. With no host, or a request that
+//! cannot be sent, it falls back to `focus_window`, which a Wayland compositor ignores.
 
+use crate::desktop::DesktopHost;
 use dioxus_native::winit::window::Window;
 use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
 
@@ -27,47 +28,17 @@ fn route(token: Option<String>, display: Option<RawDisplayHandle>) -> Route {
 }
 
 /// Raise `window`; with `token`, as the activation the compositor was handed it for.
-pub(crate) fn raise(window: &dyn Window, token: Option<String>) {
+pub(crate) fn raise(window: &dyn Window, token: Option<String>, host: Option<&dyn DesktopHost>) {
     let display = window.display_handle().ok().map(|handle| handle.as_raw());
     match route(token, display) {
         Route::Focus => window.focus_window(),
         Route::Token(token) => {
-            if activate(window, &token).is_err() {
+            let sent = host.is_some_and(|host| host.activate(window, &token).is_ok());
+            if !sent {
                 window.focus_window();
             }
         }
     }
-}
-
-#[cfg(all(target_os = "linux", feature = "desktop"))]
-fn activate(window: &dyn Window, token: &str) -> Result<(), ActivateError> {
-    use crate::xdg_activation;
-    use raw_window_handle::HasWindowHandle;
-    use wayland_raw_handle::adopt;
-    let adopted = adopt(window.display_handle()?, window.window_handle()?)?;
-    Ok(xdg_activation::activate(&adopted, token)?)
-}
-
-/// Elsewhere, or without `desktop`, there is no Wayland to ask.
-#[cfg(not(all(target_os = "linux", feature = "desktop")))]
-fn activate(_window: &dyn Window, _token: &str) -> Result<(), ActivateError> {
-    Err(ActivateError::NotLinux)
-}
-
-/// Why a token could not be handed over.
-#[derive(Debug, thiserror::Error)]
-enum ActivateError {
-    #[error("the window has no handle: {0}")]
-    Handle(#[from] raw_window_handle::HandleError),
-    #[cfg(all(target_os = "linux", feature = "desktop"))]
-    #[error(transparent)]
-    Adopt(#[from] wayland_raw_handle::AdoptError),
-    #[cfg(all(target_os = "linux", feature = "desktop"))]
-    #[error(transparent)]
-    Activation(#[from] crate::xdg_activation::ActivationError),
-    #[cfg(not(all(target_os = "linux", feature = "desktop")))]
-    #[error("xdg-activation needs Linux and the `desktop` feature")]
-    NotLinux,
 }
 
 #[cfg(test)]

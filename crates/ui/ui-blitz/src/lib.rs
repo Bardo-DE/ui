@@ -6,6 +6,10 @@
 //! driver lives in `ui-harness`, which builds its document from the parts in `seam` (feature
 //! `testing`).
 //!
+//! It reads no desktop. What one desktop supplies (activation tokens, the window frame, its own
+//! keymap source) comes in through [`DesktopHost`], installed with `AppConfig::with_desktop`; a
+//! launch with none is the plain winit path.
+//!
 //! It is also the only UI kit crate that may depend on `tokio` (`cargo xtask check layers`
 //! forbids it to `ds`): `launch` owns the process-wide runtime (`launch::runtime`), so the
 //! `ui_host_hooks::TokioSpawner` it hands `ui_settings::use_environment` has a runtime to run its
@@ -18,14 +22,13 @@
 mod app_handle;
 mod app_id;
 mod app_life;
-#[cfg(all(target_os = "linux", feature = "desktop"))]
-mod bardo_window;
 mod blitz_host;
 mod click_focus;
 pub mod clipboard;
 mod close_request;
 mod content_fit;
 mod contexts;
+pub mod desktop;
 mod drop_hit;
 mod edit;
 mod edit_align;
@@ -56,7 +59,6 @@ mod gpu_request;
 mod host;
 mod install;
 mod keymap_choice;
-mod keymap_detect;
 pub mod launch;
 mod layout_chain;
 mod link_open;
@@ -110,8 +112,6 @@ mod window_scroll;
 mod window_shell;
 mod window_size;
 mod window_sizer;
-#[cfg(all(target_os = "linux", feature = "desktop"))]
-mod xdg_activation;
 
 pub use app_handle::{AppHandle, AppHold, use_app_handle};
 pub use app_id::AppId;
@@ -122,6 +122,7 @@ pub use blitz_host::use_standalone_host;
 pub use close_request::use_close_request;
 pub use content_fit::{ContentFit, use_content_fit};
 pub use contexts::RootContexts;
+pub use desktop::{DesktopHost, HostError};
 pub use error::LaunchError;
 pub use fonts::font_context;
 pub use frame_hover::{FrameLinkHover, HoverPhase};
@@ -130,7 +131,6 @@ pub use frame_links::{FrameHandler, FrameLink, FrameLinks};
 pub use frame_menu::FrameLinkMenu;
 pub use frame_tag::FrameTag;
 pub use gpu_request::GpuRequest;
-pub use keymap_detect::system_key_source;
 pub use launch::{AppConfig, RuntimeGuard, enter_runtime, launch, launch_idle};
 pub use link_open::{LinkFailureHandler, LinkOpenError};
 pub use net_policy::{AppNet, NetDecision, NetPolicy, NetReply, NetRequest};

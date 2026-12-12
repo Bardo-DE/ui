@@ -18,6 +18,7 @@ use crate::app_handle::AppHandle;
 use crate::app_id::AppId;
 use crate::app_life::{LastWindowClosed, Lifecycle};
 use crate::contexts::RootContexts;
+use crate::desktop::DesktopHost;
 use crate::frame_links::FrameLinks;
 use crate::gpu_request::GpuRequest;
 use crate::keymap_choice::KeymapChoice;
@@ -62,6 +63,8 @@ pub struct AppConfig {
     keymap: KeymapChoice,
     /// The app's own keymap changes, laid over whatever source the keymap comes from.
     keymap_overrides: Option<Overrides>,
+    /// The desktop's integration; none is the plain winit path.
+    desktop: Option<Arc<dyn DesktopHost>>,
 }
 
 impl AppConfig {
@@ -76,7 +79,18 @@ impl AppConfig {
             runtime: None,
             keymap: KeymapChoice::default(),
             keymap_overrides: None,
+            desktop: None,
         }
+    }
+
+    /// Install the desktop's integration: activation tokens, the window frame and the desktop's
+    /// own keymap source (see [`DesktopHost`]). Without one the windows are raised through winit,
+    /// the compositor is told nothing about their frames, and the keymap is the platform's
+    /// conventions.
+    #[must_use]
+    pub fn with_desktop(mut self, host: Arc<dyn DesktopHost>) -> Self {
+        self.desktop = Some(host);
+        self
     }
 
     /// What the app does when its last window closes (default [`LastWindowClosed::Exit`]).
@@ -115,9 +129,8 @@ impl AppConfig {
     }
 
     /// Where the app's keymap comes from, loaded for the platform the environment names
-    /// (default: the chord keymap's own source for that platform: kdeglobals on KDE, a saved
-    /// dconf dump on GNOME, else the platform's conventions). Our desktop's launcher passes
-    /// The key remap's source here. The source is called from any thread when its settings change
+    /// (default: the desktop host's source if one is installed, else the platform's
+    /// conventions). A launcher with a key remap of its own passes the remap's source here. The source is called from any thread when its settings change
     /// (`KeymapSource::watch`), so it is `Send + Sync`.
     #[must_use]
     pub fn with_keymap_source(mut self, source: Box<dyn KeymapSource + Send + Sync>) -> Self {
@@ -312,7 +325,9 @@ fn run(first: Option<fn() -> Element>, config: AppConfig) -> Result<(), LaunchEr
     // The one read of the environment for the keymap: the platform and, for it, the settings file.
     let setup = Setup {
         keys: layered(
-            config.keymap.resolve(&|name| std::env::var(name).ok()),
+            config
+                .keymap
+                .resolve(&|name| std::env::var(name).ok(), config.desktop.as_deref()),
             config.keymap_overrides,
         ),
         ..config.setup
@@ -325,6 +340,7 @@ fn run(first: Option<fn() -> Element>, config: AppConfig) -> Result<(), LaunchEr
         requests: Requests::new(move || waker.wake_up()),
         handle: config.handle.clone(),
         gpu: config.gpu.clone(),
+        desktop: config.desktop.clone(),
     };
     if let Some(app) = first {
         base.requests.open(config.first, Root::Plain(app));

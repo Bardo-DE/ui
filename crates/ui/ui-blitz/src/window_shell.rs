@@ -37,6 +37,7 @@
 use crate::app_handle::Remote;
 use crate::app_life::Lifecycle;
 use crate::close_request::CloseGuard;
+use crate::desktop::DesktopHost;
 use crate::open_window::WindowHandle;
 use crate::phase::Phase;
 use crate::startup_token::LaunchTokens;
@@ -70,7 +71,7 @@ struct Sub {
     scroll: WindowScroll,
     /// What the window's components decide about a request to close it.
     close: CloseGuard,
-    /// What the compositor was told about the window's shadow and corners.
+    /// What the desktop host told the compositor about the window's shadow and corners.
     frame: WindowFrame,
     /// The window's animation clock as the early step keeps it: the instant this application was
     /// built, a hair before its renderer's own animation timer starts.
@@ -114,9 +115,9 @@ impl Sub {
     }
 
     /// Tell the compositor how the window's frame is drawn, before the commit that shows it.
-    fn tell_frame(&mut self) {
+    fn tell_frame(&mut self, desktop: Option<&dyn DesktopHost>) {
         if let Some(window) = self.slot.window() {
-            self.frame.tell(window.as_ref());
+            self.frame.tell(window.as_ref(), desktop);
         }
     }
 
@@ -337,8 +338,9 @@ impl Windows {
                     self.window_event(event_loop, window, WindowEvent::SurfaceResized(size));
                 }
                 Request::Focus { key, token } => {
+                    let desktop = self.base.desktop.clone();
                     if let Some(window) = self.sub_mut(key).and_then(|sub| sub.slot.window()) {
-                        raise(&*window, token);
+                        raise(&*window, token, desktop.as_deref());
                     }
                 }
             }
@@ -522,9 +524,10 @@ impl ApplicationHandler for Windows {
         }
         let drawn = matches!(event, WindowEvent::RedrawRequested);
         let mut closes = Vec::new();
+        let desktop = self.base.desktop.clone();
         if let Some(sub) = self.key_of(window_id).and_then(|key| self.sub_mut(key)) {
             if drawn {
-                sub.tell_frame();
+                sub.tell_frame(desktop.as_deref());
                 closes = sub.scroll_step(event_loop);
                 closes.extend(sub.before_paint(event_loop));
             }

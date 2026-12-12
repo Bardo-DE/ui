@@ -8,6 +8,7 @@
 use crate::app_handle::AppHandle;
 use crate::app_id::AppId;
 use crate::close_request::CloseGuard;
+use crate::desktop::DesktopHost;
 use crate::fonts::font_context;
 use crate::gpu_request::GpuRequest;
 use crate::host::{Host, HostProps};
@@ -46,6 +47,8 @@ pub(crate) struct Base {
     pub(crate) handle: AppHandle,
     /// What the windows' devices are requested with.
     pub(crate) gpu: GpuRequest,
+    /// The desktop's integration, when the app installed one.
+    pub(crate) desktop: Option<Arc<dyn DesktopHost>>,
 }
 
 /// How one window starts.

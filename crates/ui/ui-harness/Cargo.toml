@@ -46,9 +46,6 @@ tempfile = { workspace = true }
 tokio = {workspace = true, features = ["rt-multi-thread", "sync", "time", "macros"]}
 
 [features]
-default = ["desktop"]
-# Desktop integration of UI kit crates this one uses (design/36 section 1).
-desktop = ["ui-blitz/desktop"]
 # `pdf_app` and `Harness::pdf`: a harness's document printed as it is now.
 pdf = ["ui-blitz/pdf"]
 

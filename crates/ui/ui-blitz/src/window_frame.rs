@@ -1,43 +1,67 @@
-//! A window's frame effects, asked of the compositor: once the window exists, on a Wayland
-//! compositor that offers `bardo_window_v1`, the compositor is told to draw the shadow and clip
-//! the corners at the radius of the window's own drawn edge (`crate::bardo_window`). Anywhere else
-//! (X11, GNOME, KDE, macOS, a build without `desktop`) nothing is asked and nothing is shown.
+//! A window's frame effects, asked of the compositor through the desktop host: once the window
+//! exists, the host may make the window's frame object, and the compositor is then told the
+//! radius of the window's own drawn edge. With no host, or a host with nothing to offer for the
+//! window, nothing is asked and nothing is shown.
 
+use crate::desktop::{DesktopHost, WindowFrame as FrameObject};
 use dioxus_native::winit::window::Window;
+use ui_components::style::tokens::shape::Radius;
 
 /// What one window has told the compositor about its frame.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub(crate) struct WindowFrame {
-    #[cfg(all(target_os = "linux", feature = "desktop"))]
     state: State,
 }
 
+impl std::fmt::Debug for WindowFrame {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WindowFrame")
+            .field("state", &self.state)
+            .finish()
+    }
+}
+
 /// How far the asking has got.
-#[cfg(all(target_os = "linux", feature = "desktop"))]
-#[derive(Debug, Default)]
+#[derive(Default)]
 enum State {
     /// Not tried yet.
     #[default]
     Unasked,
     /// The compositor has the window's object, kept until the window goes.
-    Told(crate::bardo_window::BardoWindow),
-    /// No Wayland window, or no such global: left as it was.
+    Told(Box<dyn FrameObject>),
+    /// No host, no such object, or a refusal: left as it was.
     Declined,
 }
 
-#[cfg(all(target_os = "linux", feature = "desktop"))]
+impl std::fmt::Debug for State {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            State::Unasked => "Unasked",
+            State::Told(_) => "Told",
+            State::Declined => "Declined",
+        })
+    }
+}
+
+/// The corner radius a window's edge is drawn with, in logical pixels: `--r-window`, the token the
+/// stylesheet reads. A titlebar-only window's `--r-window-plain` is the same number, so one value
+/// serves every window; if a look gives it its own, this takes the window's kind.
+fn window_radius() -> u32 {
+    u32::from(Radius::Window.px())
+}
+
 impl WindowFrame {
     /// Tell the compositor, once, and again if the radius has changed. Cheap after the first.
-    pub(crate) fn tell(&mut self, window: &dyn Window) {
-        let radius = crate::bardo_window::window_radius();
+    pub(crate) fn tell(&mut self, window: &dyn Window, host: Option<&dyn DesktopHost>) {
+        let radius = window_radius();
         match &mut self.state {
             State::Unasked => {
-                self.state = match attach(window) {
-                    Some(mut told) => match told.set_radius(radius) {
+                self.state = match host.map(|host| host.window_frame(window)) {
+                    Some(Ok(Some(mut told))) => match told.set_radius(radius) {
                         Ok(()) => State::Told(told),
                         Err(_) => State::Declined,
                     },
-                    None => State::Declined,
+                    Some(Ok(None) | Err(_)) | None => State::Declined,
                 };
             }
             State::Told(told) => {
@@ -50,21 +74,12 @@ impl WindowFrame {
     }
 }
 
-/// The window's object, if it is a Wayland window and the compositor offers the global.
-#[cfg(all(target_os = "linux", feature = "desktop"))]
-fn attach(window: &dyn Window) -> Option<crate::bardo_window::BardoWindow> {
-    use crate::bardo_window;
-    use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-    use wayland_raw_handle::adopt;
-    let display = window.display_handle().ok()?;
-    let handle = window.window_handle().ok()?;
-    let adopted = adopt(display, handle).ok()?;
-    bardo_window::attach(&adopted, window).ok().flatten()
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-/// Elsewhere, or without `desktop`, there is no compositor to ask.
-#[cfg(not(all(target_os = "linux", feature = "desktop")))]
-impl WindowFrame {
-    /// Nothing to tell.
-    pub(crate) fn tell(&mut self, _window: &dyn Window) {}
+    #[test]
+    fn the_window_radius_is_the_stylesheets_token() {
+        assert_eq!(window_radius(), 10);
+    }
 }

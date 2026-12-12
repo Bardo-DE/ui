@@ -17,7 +17,7 @@
 //! a lost print is not detected here.
 
 mod open;
-#[cfg(all(target_os = "linux", feature = "desktop"))]
+#[cfg(target_os = "linux")]
 mod portal;
 
 use std::path::PathBuf;
@@ -56,12 +56,12 @@ pub enum PrintError {
 /// [`PrintError::Write`] when the PDF cannot be written for the viewer; [`PrintError::NoViewer`]
 /// when no viewer opens it (the text then also says why there was no print dialog).
 pub fn print_dialog(pdf: &[u8], title: &str) -> Result<PrintOutcome, PrintError> {
-    #[cfg(all(target_os = "linux", feature = "desktop"))]
+    #[cfg(target_os = "linux")]
     let no_dialog = match portal::print(pdf, title) {
         portal::Attempt::Answered(outcome) => return outcome,
         portal::Attempt::Unavailable(why) => Some(why),
     };
-    #[cfg(not(all(target_os = "linux", feature = "desktop")))]
+    #[cfg(not(target_os = "linux"))]
     let no_dialog: Option<String> = None;
     open::open(pdf, title).map_err(|error| match (error, no_dialog) {
         (PrintError::NoViewer(text), Some(why)) => {

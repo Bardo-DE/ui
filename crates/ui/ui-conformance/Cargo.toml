@@ -19,10 +19,5 @@ ui-harness = {path = "../ui-harness", default-features = false}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
 image = { workspace = true, features = ["png", "jpeg"] }
 
-[features]
-default = ["desktop"]
-# Desktop integration of UI kit crates this one uses (design/36 section 1).
-desktop = ["ui-blitz/desktop"]
-
 [lints]
 workspace = true
