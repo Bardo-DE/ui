@@ -1,26 +1,11 @@
 //! The mail-app states, as data: the name each renders under and how to make it.
 
 use dioxus::prelude::*;
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
 use ui_components::components::content::mark_face::MarkFace;
 use ui_components::components::content::provider_mark::{MarkProvider, MarkStyle};
 use ui_components::components::controls::button_model::Bezel;
 use ui_components::prelude::*;
 use ui_style::tokens::control_size::ControlSize;
-use ui_style::tokens::hex::{Colour, Hex};
-
-/// An account colour.
-const SLATE: Colour = Colour::Solid(Hex([0x2f, 0x7f, 0x6e]));
-
-/// A local-folders account: no provider, so the neutral folder mark.
-fn local() -> PinFace {
-    PinFace::Account {
-        initial: 'L',
-        colour: SLATE,
-        provider: MarkProvider::Local,
-        address: None,
-    }
-}
 
 /// One state and its name.
 pub struct Case {
@@ -29,10 +14,6 @@ pub struct Case {
 }
 
 pub const CASES: &[Case] = &[
-    Case {
-        name: "lists/pin_tile/one-local",
-        make: || rsx! { PinTile { face: local(), selection: true, unread: 2, onclick: |_| {} } },
-    },
     Case {
         name: "lists/provider_mark/local-row",
         make: || rsx! { ProviderMark { provider: MarkProvider::Local, size: ControlSize::Mini, style: MarkStyle::Letter } },

@@ -26,6 +26,7 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-behaviour` | pure input machines a shell and a compositor both run: the app switcher, hot corners, the Command key's double tap and hold, the live Space swipe; no Dioxus, no clock |
 | `ds` | generic components (among them `CommandLine`, a copyable command; the host writes the clipboard), the `DocumentHost` seam and its hooks, overlay stack, root, `Ds`, stylesheet assembly, `ds::prelude` |
 | `ui-shell` | app-facing parts above `ds`, cross-platform: the account sheets and consent alert, the missing-helper sheet (its `Unsupported` phase shows the install command for the person's distro as a selectable line with a Copy button), the confirm card, with their sheets and `KIT`. The surfaces only our desktop shell draws live in the shell's `shell-kit` (see "Moved to shell" in section 3) |
+| `ui-spaces` | the Spaces for an app that has them, over `ds`: the controller hooks (`use_spaces`, `use_today`), the switch chord and keys, the sidebar head and foot, the Space's menu and its Edit Space sheet, the Today section and tabs, and the Space editor with the Space dots, with their two sheets and `KIT` (an app lists it with `ui_shell::KIT` among its kits) |
 | `ui-settings` | the look's settings I/O over `crates/settings` (`settings-types`, `settings-store`, `settings-store-fs`, which services use without the toolkit): the adapter from the desktop's preferences (`settings-portal`) to the toolkit's types, the icon-theme lookup, the Spaces and style files. `style.css` is `StyleFile`, a `SettingsDoc` over `ui-style`'s `UserStyle` text. The appearance file is `appearance-settings`, which turns it into `ui-style`'s `Appearance` value; the words (`Theme`, `Accent`, `Motion`, `Transparency`, `IconStyle`) are `ui-style`'s |
 | `ui-helpers` | the safe file reader and writer every UI kit crate shares (`files`: `read_capped`, `read_text_capped`, `write_atomic`, `update_atomic` (read, edit and write back under an in-process lock and a sidecar `flock`), `move_aside`; std plus `rustix` for the lock on Unix, no UI), and missing helpers: the helpers file (capability, probe, per-distro package alternatives), the PATH probe, the distro family and its install command, `Family::detect` (takes the `os-release` text and reads its `ID` and `ID_LIKE`), the PackageKit installer (and a fake), the availability feed, and for a request nothing can install (no PackageKit, as on a stock Arch) the `Missing::install_lines` to copy |
 | `ui-extensions` | Extensions, as a library with no UI, runtime or bus: `Search` (explicit roots, or `from_env`) scans `<data>/bardo/extensions/<id>/extension.toml` through the plugin host's folder layout and returns every copy of every id unranked with the turned-off ones apart and named (`Found`, `Off`); `Found::resolve` checks and ranks the entries of this crate's words (`Capability`: `file_icons`, `look`; `Provision` is the plugin host `Provides` type and claims only those words, so another owner reparses the raw candidates itself); the checks (paths inside the folder, a stylesheet under `STYLESHEET_CAP_BYTES`) and the plain-words `Problem`; `Choices`/`choices_for`/`chosen` for a `Provided` settings key; `look::stylesheet_for`; the file-icon resolver `FileIcons` (`build` from a scan and the stored `appearance.file_icons`, then `of(&FileFacts)` answers `IconPick`: Your changes, then the chosen pack, then the standard set from `ui-style`'s `kind_for_mime`) and `YourChanges` (the person Extension `user.YourChanges` and its atomic writes); `ExtensionsFile` (`bardo/extensions.toml`, `extensions.off`) |
@@ -52,6 +53,7 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-behaviour` | `ui-core` |
 | `ds` | `ui-motion`, `ui-style`, `ui-core` |
 | `ui-shell` | `ds`, `ui-motion`, `ui-style`, `ui-core` |
+| `ui-spaces` | `ds`, `ui-motion`, `ui-style`, `ui-core`, `keymap`, `base-ids`, `base-machine`, `base-words` |
 | `ui-settings` | `ui-style` (system prefs), `appearance-settings` (the appearance file), `settings-portal` (the desktop's preferences as plain values), `ui-core`, `settings-types`, `settings-store`, `settings-store-fs` |
 | `appearance-settings` | `ui-style` without `dioxus` (the theme, accent, motion, transparency and icon-style words are defined there once, and `Appearance` is what the file converts to) |
 | `ui-extensions` | `ui-core`, `settings-types` and `settings-store-fs` (the `Provided` kind and the schema'd `extensions.toml`), `xdg-core` (the MIME database the resolver reads) and `file-types` (a file's name and type), `ui-style` (the file kinds, folder kinds, extension label and `kind_for_mime` the standard set is; `ds` is above it, so the resolver answers in its own `IconPick` and the app maps it to `ds::FileIconChoice`); `plugin-core` for manifests and the registry, `plugin-host` for the folder scan. `ui-settings` never names it |
@@ -61,8 +63,8 @@ Workspace crates (`crates/<name>`), plus one sibling repo (`blitz-embed`) and on
 | `ui-blitz` | `ui-host-hooks`, `blitz-embed-types`, `ui-emoji`, `ds`, `ui-style`, `ui-core`, `ui-helpers` (feature `spell`: the capped file reader), `base-time` (`deadline`: the print portal's deadlines), `blitz-embed`; feature `pdf`: `pdfrum-anyrender` (git dependency from the pdfrum repo) |
 | `ui-blitz-desktop` | `ui-blitz` (the `DesktopHost` seam), `ds`, `base-xdg`, `keymap`, `keymap-kde`, `keymap-gnome`, `desktop-protocols` and `wayland-raw-handle` (Linux) |
 | `ui-harness` | `ui-blitz`, `ui-host-hooks`, `ui-core`, `blitz-embed` |
-| `ui-conformance` | dev-dependencies only: `ds`, `ui-shell`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` |
-| `ui-gallery` | `ds`, `ui-shell`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` (snapshots) |
+| `ui-conformance` | dev-dependencies only: `ds`, `ui-shell`, `ui-spaces`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` |
+| `ui-gallery` | `ds`, `ui-shell`, `ui-spaces`, `ui-lint`, `ui-settings`, `ui-blitz`, `ui-harness` (snapshots) |
 | `tools/icons` | `ds`, `ui-style`, `ui-settings` (`ds` for the Space palette derivation) |
 
 Dev-dependencies follow the same table, plus: every crate may dev-depend on `ds` with feature
@@ -248,7 +250,6 @@ The single place a concept lives. Extend it; never write a second one.
 | A grid of tiles (thumbnail over a middle-clipped caption) of any number that are never built: windowed by rows, a 2-D cursor, type-select, an `edit` slot, fades by the roster | `ds::components::lists::collection_view` (`CollectionView`, `CollectionItem`, `CollectionSize`, `Flow`; the keys in `model`; `Reach`, the click-and-key report it shares with `VirtualTable`, is `lists::reach`) |
 | A rubber band dragged from empty space that selects rows or tiles, with Shift or the primary modifier adding, and scrolling at the edges | `ds::components::lists::marquee` (crate-private: the pure geometry in `model`, the pointer's drag in `hook` as `use_marquee`, the drawn band in `band`; `CollectionView` and `VirtualTable` take `onmarquee`; the selection arithmetic is `RowSelection::united` in `ui-core`) |
 | A table's first column as an outline (indent, disclosure triangle, Option widens to the subtree, Right and Left) | `ds::components::lists::virtual_table::outline` (`OutlineRow`, `OutlineToggle`, `ToggleReach`; the app keeps which branches are open) |
-| A file list's Name cell (glyph, name cut from the middle to the room) | `ds::components::lists::name_cell` (`NameCell`, `name_chars`) |
 | What a dropped file does (copy, move, link) from the modifiers held at the release | `ds::file_drop::drag` (`DropOperation`, `FileDrop::operation`; the host reads the modifiers from its tracked keyboard state, as `ui-blitz::window_drop` does) |
 | Which rows of a list or table are selected and how a click or key changes it (replace, toggle, extend from the anchor, select all, as ranges) | `ui-core::selection` (`RowSelection`, `Pick`, `PickHow`) |
 | Time, sleep, virtual clock | `base-machine::time` (`now`, `since`, `sleep`) |
@@ -258,9 +259,7 @@ The single place a concept lives. Extend it; never write a second one.
 | The live Space swipe: follow, rubber band, commit, finish | `ui-behaviour::space_swipe` (`Swipe`; the numbers in `numbers`) |
 | The hot-corner setting; the switcher and corner timing are machine constants | `ui-settings::schema::behaviour` (`HotCornerSettings`); the timing is `CornerParams::default()` and `SwitcherParams::default()` in `ui-behaviour` |
 | A timed pure state machine and the one timer that drives it | `base-machine::machine` (`Machine`, `Elapsed`), `ui-motion::machine` (`use_machine`, `use_machine_in`, `use_machine_state`, `MachineRef`, `MachineState`; named `ds::machine` for apps) |
-| A word or state shown for one `DelayToken` and then gone ("Copied", "Sent") | `ds::components::app::hold_for` (`HoldFor`, `use_hold_for`) |
 | A recording's progress bar: loaded stretches, a time tooltip, a captured drag | `ds::components::controls::scrubber` (`Scrubber`; drawing in `scrubber_face`, machine in `scrubber_machine`, `BufferedRange`, `merged` and `time_text` in `scrubber_model`) |
-| A floating pill of controls, and its media slots (progress bar, level) | `ds::components::chrome::capsule` (`Capsule`, `CapsuleSlot::{Item, Readout, Divider, Scrub, Level}`, `ScrubEvent`, `SlotPriority`, `RankedSlot`, `fit`) |
 | Scope-owned tasks, spawning | `ui-style::task` (`spawn_in`); the `Spawner` trait in `base-spawn` |
 | Base vocabulary (`Availability`, `Switch`, `Check`) | `ui-core::vocab`; `Fraction` in `base-ids` |
 | Standard actions, app actions, chords, `Primary`, the keymap and its sources, shortcut display | the chord keymap (own repo); the UI kit keeps none of it. `ui-core::standard_action` re-exports `StandardAction`, `SpaceNumber` and `Conflict`; a `Shortcut` is the design vocabulary over a chord keymap `DefaultChord` (`ui-core::command::shortcut_chord`, `shortcut_text`) |
@@ -278,10 +277,10 @@ The single place a concept lives. Extend it; never write a second one.
 | Material, blur, frame ground | `ui-style::material`; `ds::root::chrome` |
 | Space palettes and `SpaceLook` | `ui-style::space` |
 | The Space a `Ds` root draws, read by what is under it (`use_space_look`, `use_space_frame`) | `ui-style::space::provided` |
-| An app's list of Spaces: `Space<P>` (with its optional desktop `link`), `Spaces<P, R>`, switching with the place restored and the slide direction, `Today<I, K>` (items that expire after 12 h, parked things that never do), the lenient `spaces.json` reading | `ui-style::space::list` (pure, generic over the app's payload; `ds::components::app::spaces` re-exports it) |
+| An app's list of Spaces: `Space<P>` (with its optional desktop `link`), `Spaces<P, R>`, switching with the place restored and the slide direction, `Today<I, K>` (items that expire after 12 h, parked things that never do), the lenient `spaces.json` reading | `ui-style::space::list` (pure, generic over the app's payload; `ui_spaces::spaces` re-exports it) |
 | An app's `spaces.json` (config dir) and `today.json` (state dir): boot with a first run, a raw import and a payload fix-up; atomic writes | `ui-settings::SpacesStorage` (the app's data, not a `SettingsDoc`: the payload is the app's type) |
-| The Spaces controller (`use_spaces`, `use_today`), the switch chord, the sidebar head and foot, the Space's menu and its parts, the Today section | `ds::components::app::spaces` |
-| Mission Control's Spaces bar: names that expand to thumbnails, the plus, the drag highlight, the drop-in and lift-out | `ds::components::overlays::spaces_bar` (`SpacesBar`, `SpaceTile`; motion `Anim::DropIn`, `Exit::LiftOut`, `--t-overview`) |
+| The Spaces controller (`use_spaces`, `use_today`), the switch chord, the sidebar head and foot, the Space's menu and its parts, the Today section | `ui-spaces` (`ui_spaces::spaces`; the Space editor and the Space dot are `ui_spaces::space_editor`, the Switch-to-Space keys `ui_spaces::space_switch`, the Today tabs `ui_spaces::today_tabs`) |
+| Mission Control's Spaces bar: names that expand to thumbnails, the plus, the drag highlight, the drop-in and lift-out | `shell_kit::spaces_bar` (`SpacesBar`, `SpaceTile`; motion `Anim::DropIn`, `Exit::LiftOut`, `--t-overview`) |
 | The Look (one value set, the Mac values) | `ui-style::tokens` (no Look type; design/30 section 3) |
 | Glyphs (the `Icon` enum), plate, retint, classify | `ui-style::icon` |
 | Font faces as bytes | `ui-style::fonts`; registration with the renderer: `blitz-embed::fonts` |
@@ -318,7 +317,6 @@ The single place a concept lives. Extend it; never write a second one.
 | A result row's marked characters, avatar and second line | `ds::menus::item::text` (`Marks`, `ItemText`); `MenuImage::Avatar` |
 | A toolbar's search item that collapses to a magnifier | `ds::chrome::toolbar::search` (`ToolbarSearch`, `SearchSeat`); the threshold is `toolbar::model::search_fit` |
 | A palette's query, selection and what Enter runs, over any row type, named by index: the pure `Machine` a command palette, a launcher or a new-tab bar runs beside `CommandPalette`. Rows come in as params, ranked by the caller and kept in order; `Refreshed` re-clamps the selection when a provider changes them under an open palette | `ds::menus::palette::machine` (`PaletteState`, `PaletteIn`, `PaletteOut`, `PaletteParams`, `PaletteIndex`, `PaletteMove`); the typed query is `ui_core::text::typed::TypedText` |
-| A filterable list in a popover | `ds::menus::pick_list::PickList` (its rows and keys are the palette's) |
 | Toasts | `ds::overlays::toast` + `ds::stack::toast_hub` |
 | The root component and stylesheet assembly | `ds::assembly::{Ds, stylesheet}` |
 | A status glyph and its state (Wi-Fi, battery, Bluetooth, volume) | `ds::content::status` |
@@ -685,11 +683,11 @@ from `ui-core`, `ui-style`, `ui-motion` and `ds`, one `pub use` per name:
 | Chrome | `WindowFrame`, `WindowHost`, `ResizeEdge`, `WindowState` |
 | Motion | `Anim`, `Cue`, `Detailed`, `Moment`, `use_detail` |
 | Host | `DocumentHost`, `use_document_host`, `Focused`, `Measured`, `HostSignals`, `SpellService`, `HostWindow` |
-| Controls, menus and root pieces | `Label`, `Button`, `Choice`, `RadioGroup`, `SegmentedControl`, `Slider`, `Toggle`, `MenuItem`, `MenuImage`, `Menu`, `MenuPlacement`, `CommandPalette`, `CommandPaletteHost`, `PaletteClose`, `PaletteState`, `PaletteIn`, `PaletteOut`, `PaletteParams`, `PaletteIndex`, `PaletteMove`, `EmptyState`, `Flow`, `SidePanel`, `SpacesBar`, `SpaceTile`, `BarSpaceKey`, `BarExpansion`, `RootChrome`, `RootExtent`, `settle`, `use_motion_timer`, `resolve` |
+| Controls, menus and root pieces | `Label`, `Button`, `Choice`, `RadioGroup`, `SegmentedControl`, `Slider`, `Toggle`, `MenuItem`, `MenuImage`, `Menu`, `MenuPlacement`, `CommandPalette`, `CommandPaletteHost`, `PaletteClose`, `PaletteState`, `PaletteIn`, `PaletteOut`, `PaletteParams`, `PaletteIndex`, `PaletteMove`, `EmptyState`, `Flow`, `SidePanel`, `RootChrome`, `RootExtent`, `settle`, `use_motion_timer`, `resolve` |
 
 `ui_shell::prelude` (16 names) holds the account sheets' components and the missing-helper sheet.
 The shell's `shell_kit::prelude` holds the shell components' names and `Widget`, `WidgetKind`,
-`WidgetRegistry`, `WidgetSize`, `WidgetHost`, `WidgetContext`. Mail-only components (`ds::components::app`)
+`WidgetRegistry`, `WidgetSize`, `WidgetHost`, `WidgetContext`. The app features (`ds::components::app`: `CommandPill`, `EdgePeek`, `Peek`)
 are reached as `ds::components::app::X`, not through the prelude.
 
 ### Renamed names (every public type name is unique per crate)

@@ -21,7 +21,7 @@ draws in, the tasks a scope owns; the scope, scale, task, busy and `Glyph` parts
 the keyframes, and `ui-motion/detail/`), `ui-lint` (the linter: strings in, offences out), `ds`
 (the host seams `host/`, `focus/`, `edit/`, `file_drop/`, `spell/`, `window/`, then `stack/`,
 `root/` and `components/`, and `assembly/` on top: the stylesheet's order, the one registration
-of every component sheet, and `Ds`), and `ui-shell` (the app-facing parts above `ds`: the account sheets,
+of every component sheet, and `Ds`), `ui-spaces` (the Spaces: the controller, the sidebar head and foot, the Space menu, the Today tabs and the Space editor, with their two sheets), and `ui-shell` (the app-facing parts above `ds`: the account sheets,
 the consent alert, the missing-helper sheet and their sheets; the shell surfaces' parts, the widgets
 and their catalog and the shell's tokens are the shell's `shell-kit`, see ARCHITECTURE.md section 3). Inside `ds` the layers are directories named in
 that order. `lib.rs` names `ds`'s public surface: `ds::prelude` and `ui_shell::prelude` hold what a
@@ -137,11 +137,10 @@ with its model, parts, mask, area (the multi-line `textarea`) and focus files): 
 `menu_tracker` and `menu_panel`: the choices and keyboard as pure tables, the row drawing, the
 fuzzy matcher, the `MenuTrack` effects and the panel a menu and its `SubMenu`s share; 13 §13.3.3-13.3.4),
 `popover` §21 (with `Arrow` and the `Dismiss` policy; `use_float` places every floating surface), `hover_card` §22 (`Standing`: a card kind, a tip or a label), `tooltip` §18 (`Tooltip` and `Hint`, the one implementation the shell's `DockLabel` shares), `toast` §23 (with `toast_swipe`), `alert` and `alert_model` §55, `sheet` (`Attach`, `SheetWidth`), `side_panel` (design/20 §1.6), `spaces_bar` §57, `empty_state`, `inline_banner` (`InlineBanner`, in a pane's flow, static), `styles_off_notice` (`StylesOffNotice`, the crash guard's one line over an `InlineBanner`), `loadable` (`Loadable` and `Phase`: placeholder, content or Failure by phase) and `skeleton` with `skeleton_row` (design/30 §2.9), `scrim` (the peek's own button only) and
-`peek` §24, `command_palette` §25, `appearance_picker` §26, `pin_tile`, `pin_tiles` and `pin_order` (design/30 §2.11; the old `account_tile` §27),
-`provider_mark` §28, `palette_lines`, `palette_select` and `palette_rows` (§25's pure lines, the
-selection, its own or the caller's, and the selected row's rect; FINDINGS "Launcher gaps"), `link_pill` §29, `icon_view` (08-ICONS §1.5: any icon slot's content),
+`peek` §24, `command_palette` §25, `appearance_picker` §26, `provider_mark` §28, `palette_lines`, `palette_select` and `palette_rows` (§25's pure lines, the
+selection, its own or the caller's, and the selected row's rect; FINDINGS "Launcher gaps"), `icon_view` (08-ICONS §1.5: any icon slot's content),
 `press` (`Press{button, modifiers, at}`, `PointerButton`: what `Button` reports, and the keys that activate a control, FINDINGS "Pointer events", "Bar gaps"), `status::{BOX_VAR, GLYPH_VAR}` (`ui-style/tokens/status.rs`, the stylesheet tokens `MenuBarItem` reads; 13 §13.3.1; FINDINGS "Bar gaps"), `send_pill` §31, `space_editor`
-§32, `edge_peek` (the old `edge_strip` §33), `today_tabs`, `space_switch`, `hover_open`, `drag_ghost` §34, `sync_halo` §35, and the macOS polish pass's `menu_bar_item` §36
+§32, `edge_peek` (the old `edge_strip` §33), `hover_open`, `drag_ghost` §34, `sync_halo` §35, and the macOS polish pass's `menu_bar_item` §36
 (13 §13.3.1, the bar's item button, title or glyph), `workspace_pills` §37 and `dock/` §38 (`DockTile`,
 `DockLabel`, `RunningDot`, `DockFloor`; 10 §10.3.2).
 The P2 components of 30-CATALOGUE 2.1 to 2.7: `fields/stepper/` (`Stepper`, `StepRange`, the hold-repeat machine), `fields/field_row` (`FieldRow`, `FieldGroup`), `fields/fact_list` (`FactList`, a read-only label and value list), `forms/` (design/34 sections 3.5 and 4: `Form` stacks `FormSection`s, a titled `--grp` group with a help footer, and `IconTile` is the 24 px tile or the circular avatar a grouped row leads with; `ListStyle::Grouped` is System Settings' inset list, `Inset` its alias for one release), `lists/table/` (`Table` over `List`, column widths), `lists/virtual_list/` (`VirtualList`, rows of one height or of a height per key windowed over a `Scroller`), `lists/virtual_table/` (`VirtualTable`, `Table`'s header and columns over a row count and a cell callback, only the viewport's rows asked for), `chrome/toolbar/` (`Toolbar`, the overflow rule), `chrome/status_bar` (`StatusBar`, `item_count_text`), `chrome/capsule/` (`Capsule`, the floating pill of controls in the Osd material), `chrome/split_view/` (`SplitView`, its spring pane), `chrome/sidebar` (`Sidebar`), `chrome/tab_view` (`TabView`), `chrome/titlebar_parts` (subtitle, proxy icon, edited dot beside `WindowTitlebar`'s title), `controls/edge_grab` (the drag of a column edge or a divider), `menus/menu_bar` (`MenuBarModel`, data only), `menus/search/` (`SearchField`, a search `TextField` that owns its suggestions panel) and `overlays/drag_ghost` (`DragGhost` with its count badge); `shell-kit/date_picker/` is `DatePicker`, over the shell's `MonthGrid`.
@@ -153,7 +152,7 @@ manifest (`sheet.rs`) and the task that plays the asset's animation once (`play.
 `password.rs`); `battery` the ring (`ring.rs`) and the device glyphs; `kept.rs` the book a banner
 stack and the app switcher keep their leaving rows in.
 
-`components/app/space_editor` is a directory: `space_editor.rs` (the panel, the field and its handles,
+`ui-spaces/src/space_editor` is a directory (the Spaces crate, with `spaces/`, `space_switch.rs` and `today_tabs.rs`): `space_editor.rs` (the panel, the field and its handles,
 `SpaceDot` in `space_editor/dot.rs`), `space_editor/edit.rs` (the pure edits a gesture makes to a `SpaceLook`),
 `space_editor/field.rs` (the hue x chroma colour plane and the tiled round-dot cell over it,
 built once per scheme, and the mapping between a dot and its place on it, O-19),

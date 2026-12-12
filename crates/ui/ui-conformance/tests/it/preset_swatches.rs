@@ -4,9 +4,9 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::space_editor::swatches::PresetSwatches;
 use ui_components::prelude::*;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::space_editor::swatches::PresetSwatches;
 
 const VIEW: Viewport = Viewport {
     width: 600,
@@ -28,7 +28,7 @@ fn Page() -> Element {
     let mut commits = use_signal(|| 0u32);
     let hue = look.read().dots.first().map_or(0.0, |dot| dot.hue.round());
     rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
             div { style: "padding:24px 24px 0 200px",
                 PresetSwatches {
                     look: look(),

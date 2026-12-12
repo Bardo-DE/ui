@@ -1,12 +1,9 @@
 //! Every list, sidebar and Space-frame component in every state, as data: the table the render
 //! test walks.
 
-use super::rows::strip_actions;
 use dioxus::prelude::*;
 use ui_components::components::app::command_pill::CommandPill;
 use ui_components::components::app::edge_peek::EdgePeek;
-use ui_components::components::app::hover_strip::HoverStrip;
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
 use ui_components::components::content::provider_mark::{MarkProvider, MarkStyle};
 use ui_components::components::lists::row::shape::{Expiry, RowShape};
 use ui_components::components::overlays::drag_ghost::DropLine;
@@ -70,47 +67,6 @@ pub const CASES: &[Case] = &[
         state: "image",
         make: || rsx! { ProviderMark { provider: MarkProvider::Google, size: ControlSize::Regular, style: MarkStyle::Image(ImageSource("data:image/png;base64,iVBORw0KGgo=".to_string())) } },
     },
-    // PinTile: All, one selected, one not (its colour muted), nothing unread, the Add tile, a drop line.
-    Case {
-        component: "pin_tile",
-        state: "all-pressed",
-        make: || rsx! { PinTile { face: PinFace::All, selection: true, unread: 4, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "one-pressed",
-        make: || rsx! { PinTile { face: PinFace::Account { initial: 'P', colour: VIOLET, provider: MarkProvider::Google, address: Some("poh@acme.example".to_string()) }, selection: true, unread: 2, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "one-unpressed",
-        make: || rsx! { PinTile { face: PinFace::Account { initial: 'P', colour: VIOLET, provider: MarkProvider::Fastmail, address: None }, selection: false, unread: 2, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "glyph-pressed",
-        make: || rsx! { PinTile { face: PinFace::Glyph { icon: Icon::Terminal, label: "Terminal".to_string() }, selection: true, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "glyph-unpressed",
-        make: || rsx! { PinTile { face: PinFace::Glyph { icon: Icon::Terminal, label: "Terminal".to_string() }, selection: false, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "none-unread",
-        make: || rsx! { PinTile { face: PinFace::All, unread: 0, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "drop-target",
-        make: || rsx! { PinTile { face: PinFace::All, drop: DropState::Target, onclick: |_| {} } },
-    },
-    Case {
-        component: "pin_tile",
-        state: "drag-source",
-        make: || rsx! { PinTile { face: PinFace::All, drop: DropState::Source, onclick: |_| {} } },
-    },
     // EdgePeek: pinned in its column; hidden, with the strip at the edge waiting.
     Case {
         component: "edge_peek",
@@ -143,11 +99,5 @@ pub const CASES: &[Case] = &[
         component: "drag_ghost",
         state: "drop-line",
         make: || rsx! { DropLine {} },
-    },
-    // HoverStrip.
-    Case {
-        component: "hover_strip",
-        state: "default",
-        make: || rsx! { HoverStrip { actions: strip_actions() } },
     },
 ];

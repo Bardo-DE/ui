@@ -56,7 +56,7 @@ pub fn entry(page: Page) -> Entry {
         Page::Lists => Entry {
             page: Page::Lists,
             title: "Lists",
-            lede: "A live List: add rows, remove them with each exit and watch the rows below heal, then undo. Row with every accessory, leading element, height and state; section headers and disclosures; a source list at each sidebar size with an outline and drop places; search hits with a keyboard-shown strip, tiles, the hover strip and the appearance picker.",
+            lede: "A live List: add rows, remove them with each exit and watch the rows below heal, then undo. Row with every accessory, leading element, height and state; section headers and disclosures; a source list at each sidebar size with an outline and drop places, the drag ghost and the appearance picker.",
             height: 4800,
             body: crate::pages::lists::overview::ListsPage,
         },
@@ -105,7 +105,7 @@ pub fn entry(page: Page) -> Entry {
         Page::App => Entry {
             page: Page::App,
             title: "App features",
-            lede: "Pinned tiles (drag one onto another to reorder), Today tabs that expire, the edge-peek sidebar (rest the pointer on the left edge), the link pill, the launcher's commands grouped in a Space's order, and Control and a digit to switch Space.",
+            lede: "Today tabs that expire, the edge-peek sidebar (rest the pointer on the left edge), the launcher's commands grouped in a Space's order, and Control and a digit to switch Space.",
             height: 2600,
             body: crate::pages::shell::app_features::AppFeaturesPage,
         },

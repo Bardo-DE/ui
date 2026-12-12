@@ -10,11 +10,11 @@
 //! `span.ds-toolbar-center` (only with a title and a centre item together) and
 //! `span.ds-toolbar-trailing`.
 
-use crate::components::chrome::path_control::model::{self as path_model, PathSegment};
 use crate::components::chrome::toolbar::model::{
     Kept, Picked, ToolbarItem, ToolbarRoom, search_fit, search_room,
 };
 use crate::components::chrome::toolbar::search::{ToolbarSearch, search_item};
+use crate::components::chrome::toolbar::title_menu::{PathSegment, rows as menu_rows};
 use crate::components::content::icon_source::IconSource;
 use crate::components::content::text_runs::{TextLine, text};
 use crate::components::controls::button::Button;
@@ -282,7 +282,7 @@ pub fn Toolbar<T: Clone + PartialEq + 'static>(
             Menu::<usize> {
                 placement: MenuPlacement::Popup,
                 anchor,
-                items: path_model::rows(&title_menu, 0),
+                items: menu_rows(&title_menu, 0),
                 onpick: move |at: usize| {
                     title_open.set(false);
                     if let Some(hear) = ontitlemenu {

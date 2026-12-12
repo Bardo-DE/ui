@@ -8,13 +8,14 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::space_editor::DotIndex;
 use ui_components::components::overlays::hover_card::target::HoverTarget;
 use ui_components::prelude::*;
 use ui_components::stack::hover_hub::{HoverKey, HoverKind, use_hover_hub};
 use ui_components::style::space::presets::PRESETS;
 use ui_harness::harness::settle_until;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::prelude::SpaceEditor;
+use ui_spaces::space_editor::DotIndex;
 
 const VIEW: Viewport = Viewport {
     width: 480,
@@ -26,7 +27,7 @@ const VIEW: Viewport = Viewport {
 #[component]
 fn Root(children: Element) -> Element {
     rsx! {
-        Ds { sheet: Some(ui_shell::stylesheet()), appearance: Appearance::default(), material: Material::Window, {children} }
+        Ds { sheet: Some(crate::support::sheet::stylesheet()), appearance: Appearance::default(), material: Material::Window, {children} }
     }
 }
 

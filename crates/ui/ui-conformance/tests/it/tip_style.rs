@@ -5,9 +5,6 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
-use ui_components::components::app::row_more::RowMore;
-use ui_components::components::app::thread_row::ThreadRow;
 use ui_components::components::content::avatar::AvatarSize;
 use ui_components::components::content::provider_mark::MarkProvider;
 use ui_components::components::controls::button_model::{Bezel, ImagePosition};
@@ -17,6 +14,7 @@ use ui_components::components::lists::row::row::Outline;
 use ui_components::prelude::*;
 use ui_components::style::space::frame_vars::FrameVars;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::prelude::SpaceDot;
 
 const VIEW: Viewport = Viewport {
     width: 480,
@@ -34,12 +32,8 @@ fn cmd(c: char) -> Shortcut {
 )]
 fn Page() -> Element {
     rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window,
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Window,
             ProviderMark { provider: MarkProvider::Imap }
-            PinTile {
-                face: PinFace::Add { label: "Add account".to_owned(), hint: Some("Add Account".to_owned()) },
-                onclick: |_| {},
-            }
             SpaceDot {
                 name: "Space 1",
                 frame: FrameVars::of(&SpaceLook::default(), Scheme::Light),
@@ -56,22 +50,12 @@ fn Page() -> Element {
                 tracking: Tracking::SelectOne(1),
                 onchange: |_| {},
             }
-            RowMore { shown: Some(true), shortcut: Some(cmd('m')), onclick: |_| {} }
             Chip {
                 variant: ChipVariant::Person(MarkProvider::Imap.avatar(AvatarSize::Size28)),
                 text: "Ada".to_owned(),
                 onremove: |()| {},
             }
             Row { title: "Folder", outline: Outline::Branch(false), on_toggle: |_| {} }
-            ThreadRow {
-                name: "Ada".to_owned(),
-                subject: "Hello",
-                time: "09:41".to_owned(),
-                tags: rsx! {},
-                star: Some((Check::Off, EventHandler::new(|_| {}))),
-                star_shortcut: Some(Shortcut(vec![ShortcutKey::Char('s')])),
-                onclick: |_| {},
-            }
             Button {
                 bezel: Bezel::Toolbar,
                 image: ImagePosition::Only,
@@ -88,13 +72,10 @@ fn Page() -> Element {
 
 /// Each tip-bearing control and the tip it shows.
 const TIPS: &[(&str, &str)] = &[
-    (".ds-pin-tile", "Add Account"),
     (".ds-space-dot", "Space 1  ⌘1"),
     (".ds-segmented-segment:first-child", "Music"),
-    (".ds-row-more", "More  ⌘M"),
     (".ds-chip-remove", "Remove"),
     (".ds-row-disclosure", "Expand"),
-    (".ds-star", "Star  S"),
     ("#newspace", "New Space  ⌘N"),
 ];
 
@@ -184,12 +165,7 @@ fn the_accessible_names_keep_their_full_wording() {
     let mut harness = Harness::new(Page, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
     harness.advance(Duration::from_millis(100));
     let html = harness.html();
-    for name in [
-        "aria-label=\"Star this thread\"",
-        "aria-label=\"More actions\"",
-        "aria-label=\"Remove Ada\"",
-        "aria-label=\"Space 1 Space\"",
-    ] {
+    for name in ["aria-label=\"Remove Ada\"", "aria-label=\"Space 1 Space\""] {
         assert!(html.contains(name), "{name} missing:\n{html}");
     }
 }

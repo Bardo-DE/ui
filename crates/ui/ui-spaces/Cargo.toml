@@ -1,0 +1,28 @@
+[package]
+name = "ui-spaces"
+description = "Spaces for an app: the controller hooks, the sidebar head and foot, the Space's menu and Edit Space sheet, the Today section and the Space editor, with their sheets."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base-ids = { path = "../../base/base-ids" }
+base-machine = { path = "../../base/base-machine" }
+base-words = { path = "../../base/base-words" }
+keymap = { path = "../../keymap/keymap" }
+ui-components = { path = "../ui-components" }
+ui-core = { path = "../ui-core" }
+ui-motion = { path = "../ui-motion", features = ["dioxus"] }
+ui-style = { path = "../ui-style", default-features = false, features = ["dioxus"] }
+dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
+
+[dev-dependencies]
+dioxus-ssr = { workspace = true }
+ui-lint = { path = "../ui-lint" }
+ui-core = { path = "../ui-core", features = ["testing"] }
+
+[lints]
+workspace = true

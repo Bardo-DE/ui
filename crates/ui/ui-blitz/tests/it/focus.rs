@@ -134,7 +134,7 @@ mod keep {
 mod kept_click {
     //! A click a UI kit control keeps to itself still moves the keyboard (mailo, against v0.1.10).
     //!
-    //! A strip button, a row's disclosure triangle and anything in its trailing slot stop their
+    //! A button that stops its click, a row's disclosure triangle and anything in its trailing slot stop their
     //! click, so it never reached `Ds`'s click-focus fallback; Blitz then cleared the focus (or,
     //! with the default prevented, left it where it was), and the keys went to `html`. Each control
     //! now hands its kept click to the host itself: under `FocusFallback::Ancestor` the pressed
@@ -144,7 +144,6 @@ mod kept_click {
     use dioxus::prelude::*;
     use std::time::Duration;
     use ui_components::base::press::Press;
-    use ui_components::components::app::hover_strip::{ActionId, HoverStrip, StripAction};
     use ui_components::components::controls::button_model::{Bezel, ImagePosition};
     use ui_components::components::lists::row::row::Outline;
     use ui_components::focus::request::use_focus_request;
@@ -166,24 +165,18 @@ mod kept_click {
     fn Page() -> Element {
         let mut log = use_signal(Vec::<String>::new);
         let mut note = move |entry: &str| log.with_mut(|log| log.push(entry.to_owned()));
-        let actions = vec![StripAction {
-            id: ActionId("archive".to_string()),
-            icon: Icon::Archive,
-            label: "Archive".to_string(),
-            fly: "Archive → out of Inbox".to_string(),
-            onhover: None,
-            onclick: EventHandler::new(|_| {}),
-        }];
         rsx! {
             Ds { appearance: Appearance::default(), material: Material::Window,
                 div { class: "app", tabindex: "0", style: "padding:20px; width:400px",
                     onkeydown: move |event: KeyboardEvent| note(&format!("key:{}", event.key())),
                     div { class: "row", style: "display:flex; height:40px",
                         onclick: move |_| note("open"),
-                        HoverStrip {
-                            actions,
-                            shown: true,
-                            on_press: move |id: ActionId| note(&format!("press:{}", id.0)),
+                        Button {
+                            bezel: Bezel::Toolbar, image: ImagePosition::Only,
+                            icon: Icon::Archive,
+                            label: "Archive",
+                            stop_propagation: true,
+                            onclick: move |_: Press| note("press:archive"),
                         }
                     }
                     div { class: "tree", style: "width:260px",
@@ -230,7 +223,7 @@ mod kept_click {
         harness.send(Input::click(at));
     }
 
-    const STRIP_BUTTON: &str = ".row .ds-strip .ds-button";
+    const STRIP_BUTTON: &str = ".row .ds-button";
     const TRIANGLE: &str = ".tree .ds-row-disclosure[*|data-outline=branch]";
     const TRAILING: &str = ".tree .ds-row-trailing .ds-button";
 
@@ -253,7 +246,7 @@ mod kept_click {
 
     #[test]
     fn a_kept_click_focuses_the_control_it_pressed() {
-        // The strip button, the row's disclosure triangle and a control in its trailing slot.
+        // The row's button, the row's disclosure triangle and a control in its trailing slot.
         let cases = [
             (STRIP_BUTTON, "press:archive"),
             (TRIANGLE, "toggle:projects"),

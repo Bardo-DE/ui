@@ -8,6 +8,7 @@ use ui_components::prelude::*;
 use ui_components::style::space::frame_vars::FrameVars;
 use ui_components::style::space::presets::PRESETS;
 use ui_harness::{Clock, Harness, HarnessConfig, Viewport};
+use ui_spaces::prelude::SpaceDot;
 
 const VIEW: Viewport = Viewport {
     width: 200,
@@ -40,7 +41,7 @@ fn cases() -> [usize; 2] {
 )]
 fn Dots() -> Element {
     rsx! {
-        Ds { sheet: Some(ui_shell::stylesheet()), appearance: Appearance::default(), material: Material::Popover,
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Popover,
             for (n , index) in cases().into_iter().enumerate() {
                 div { key: "{n}", style: "position:absolute;left:{40 + 60 * n}px;top:30px",
                     SpaceDot {

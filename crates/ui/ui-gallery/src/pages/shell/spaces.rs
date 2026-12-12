@@ -5,13 +5,13 @@
 use crate::pages::Section;
 use dioxus::prelude::*;
 use ui_components::assembly::ds::Inject;
-use ui_components::components::app::spaces::{
-    SpaceHead, SpaceMenu, Spaces, SpacesFoot, SwitchChord, Switched, TodayHandle, TodayRow,
-    TodaySection, use_spaces, use_today,
-};
 use ui_components::components::content::label::LabelStyle;
 use ui_components::prelude::*;
 use ui_core::vocab::RowState;
+use ui_spaces::spaces::{
+    SpaceHead, SpaceMenu, Spaces, SpacesFoot, SwitchChord, Switched, TodayHandle, TodayRow,
+    TodaySection, use_spaces, use_today,
+};
 
 /// What a Space of the toy app holds: the folder it is about.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -50,13 +50,10 @@ pub fn SpacesPage() -> Element {
         move || open.peek().clone(),
         move |arrived: Switched<String>| open.set(arrived.restore),
     );
-    let today: TodayHandle<String, ui_components::components::app::spaces::NoPark> =
-        use_today(Default::default, |_| {});
+    let today: TodayHandle<String, ui_spaces::spaces::NoPark> = use_today(Default::default, |_| {});
     let new_payload = use_callback(|()| Folder::default());
     let scheme = use_scope().scheme;
-    let slide = spaces
-        .slide()
-        .map(ui_components::components::app::spaces::SlideIn::attribute);
+    let slide = spaces.slide().map(ui_spaces::spaces::SlideIn::attribute);
     rsx! {
         Section { title: "Notes", note: "A toy notes app. The sidebar head names the Space (right-click for its menu); the foot has a dot per Space (right-click one for its menu), + makes a Space and opens its name, and Command and 1 to 9 switch. A note you open lands in Today for 12 hours, per Space; each Space reopens the note it was left on, and the page slides in from the side the Space is on.",
             Ds {

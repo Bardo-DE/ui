@@ -1,5 +1,5 @@
 //! Overlays and feedback: the popover every floating surface shares, sheets, alerts, side panels,
-//! the Spaces bar, tooltips, hover cards, toasts.
+//! tooltips, hover cards, toasts.
 //!
 //! The empty state, the fade-out wrapper, the skeleton and its row, the loadable pane, and the drag
 //! ghost.
@@ -27,7 +27,6 @@ pub mod sheet_width;
 pub(crate) mod side_panel;
 pub mod skeleton;
 pub mod skeleton_row;
-pub mod spaces_bar;
 pub mod styles_off_notice;
 pub mod swipe_glue;
 pub mod title_tips;

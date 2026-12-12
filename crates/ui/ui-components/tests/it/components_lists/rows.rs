@@ -1,19 +1,15 @@
-//! The row cases: `ThreadRow` in every weight and star state, Row in every accessory, leading
-//! element and state, and List, with the helpers that draw a thread row the way a consumer does.
+//! The row cases: Row in every accessory, leading element and state, and List, with the helper that
+//! draws a listed row the way a consumer does.
 
 use super::cases::Case;
 use super::scoped::Scoped;
 use dioxus::prelude::*;
-use ui_components::components::app::hover_strip::{ActionId, HoverStrip, StripAction};
-use ui_components::components::app::thread_row::ThreadRow;
 use ui_components::components::content::avatar::{
     AvatarFace, AvatarShape, AvatarSize, AvatarTone, PersonHue,
 };
-use ui_components::components::content::provider_mark::{MarkProvider, MarkStyle};
 use ui_components::components::content::status::battery_state::BatteryState;
 use ui_components::components::controls::button_model::Bezel;
 use ui_components::components::controls::button_model::ImagePosition;
-use ui_components::components::controls::chip::{Chip, ChipVariant};
 use ui_components::components::lists::list::model::ListStyle;
 use ui_components::components::lists::row::confirm::RowConfirm;
 use ui_components::components::lists::row::motion::RowMotion;
@@ -23,69 +19,12 @@ use ui_components::prelude::*;
 use ui_components::root::pass_through::DataAttr;
 use ui_components::root::pass_through::DataName;
 use ui_core::vocab::RowState;
-use ui_style::tokens::control_size::ControlSize;
 use ui_style::tokens::control_size::SidebarSize;
 use ui_style::tokens::hex::Hex;
 
-/// The four strip actions of the Spaces prototype (`S:1286-1288`).
-pub fn strip_actions() -> Vec<StripAction> {
-    [
-        (
-            "archive",
-            Icon::Archive,
-            "Archive",
-            "Archive → out of Inbox",
-        ),
-        ("snooze", Icon::Clock, "Snooze", "Snooze until…"),
-        ("label", Icon::Tag, "Label", "Label…"),
-        ("read", Icon::MailOpen, "Mark read", "Mark read"),
-    ]
-    .into_iter()
-    .map(|(id, icon, label, fly)| StripAction {
-        id: ActionId(id.to_string()),
-        icon,
-        label: label.to_string(),
-        fly: fly.to_string(),
-        onhover: None,
-        onclick: EventHandler::new(|_| {}),
-    })
-    .collect()
-}
-
-/// A thread row, unread or read, with the via, tags and strip filled.
-pub fn thread(emphasis: bool, selection: bool, star: Check) -> Element {
-    thread_in_drag(emphasis, selection, star, DropState::Idle)
-}
-
-/// A read thread row playing `drop` in a drag.
-fn dragged_thread(drop: DropState) -> Element {
-    thread_in_drag(false, false, Check::Off, drop)
-}
-
-/// [`thread`], playing `drop` in a drag.
-fn thread_in_drag(emphasis: bool, selection: bool, star: Check, drop: DropState) -> Element {
-    rsx! {
-        ThreadRow {
-            state: RowState { selection, emphasis, drop, ..RowState::default() },
-            name: "Dana Okafor",
-            via: rsx! {
-                ProviderMark { provider: MarkProvider::Google, size: ControlSize::Mini, style: MarkStyle::Letter }
-                "gmail"
-            },
-            subject: "Re: UIDL stability across servers",
-            snippet: "Treat UIDL as stable only while UIDVALIDITY holds.".to_string(),
-            time: "09:41",
-            tags: rsx! { Chip { variant: ChipVariant::Accent, text: "spec" } },
-            star: (star, EventHandler::new(|_| {})),
-            strip: rsx! { HoverStrip { actions: strip_actions() } },
-            onclick: |_| {},
-        }
-    }
-}
-
-/// A read thread row in a list: what a roster draws per entry, keyed by the consumer.
-pub fn listed_thread(key: &'static str, emphasis: bool) -> ListItem<&'static str> {
-    ListItem::row(key, key, thread(emphasis, false, Check::Off))
+/// A read row in a list: what a roster draws per entry, keyed by the consumer.
+pub fn listed_row(key: &'static str) -> ListItem<&'static str> {
+    ListItem::row(key, key, rsx! { Row { title: key } })
 }
 
 /// A row named `title` with `accessory`, at settings height.
@@ -127,79 +66,6 @@ fn place_name(name: &str) -> Vec<DataAttr> {
 }
 
 pub const ROW_CASES: &[Case] = &[
-    // ThreadRow: weight, selection, star, and a drag.
-    Case {
-        component: "thread_row",
-        state: "unread",
-        make: || thread(true, false, Check::Off),
-    },
-    Case {
-        component: "thread_row",
-        state: "read",
-        make: || thread(false, false, Check::Off),
-    },
-    Case {
-        component: "thread_row",
-        state: "selected",
-        make: || thread(false, true, Check::Off),
-    },
-    Case {
-        component: "thread_row",
-        state: "starred-at-rest",
-        make: || thread(false, false, Check::On),
-    },
-    Case {
-        component: "thread_row",
-        state: "drag-source",
-        make: || dragged_thread(DropState::Source),
-    },
-    Case {
-        component: "thread_row",
-        state: "drop-target",
-        make: || dragged_thread(DropState::Target),
-    },
-    Case {
-        component: "thread_row",
-        state: "bare",
-        make: || {
-            rsx! {
-                ThreadRow {
-                    state: RowState { selection: false, emphasis: false, ..RowState::default() },
-                    name: "Sam Lindqvist",
-                    via: None,
-                    subject: "Notes from the sync review",
-                    snippet: None,
-                    time: "Tue",
-                    tags: rsx! {},
-                    star: None,
-                    strip: None,
-                    onclick: |_| {},
-                }
-            }
-        },
-    },
-    // Gallery fix A: a name longer than the column's 26-character budget fades; "bare" above
-    // is the one that fits and does not.
-    Case {
-        component: "thread_row",
-        state: "name-overflowing",
-        make: || {
-            rsx! {
-                ThreadRow {
-                    state: RowState { selection: false, emphasis: false, ..RowState::default() },
-                    name: "Maximilian Alexander von Hohenberg-Wittelsbach",
-                    via: None,
-                    subject: "Notes from the sync review",
-                    snippet: None,
-                    time: "Tue",
-                    tags: rsx! {},
-                    star: None,
-                    strip: None,
-                    onclick: |_| {},
-                }
-            }
-        },
-    },
     // Row: each accessory.
     Case {
         component: "row",
@@ -436,7 +302,7 @@ pub const ROW_CASES: &[Case] = &[
     Case {
         component: "list",
         state: "plain",
-        make: || rsx! { Scoped { List::<&'static str> { label: "Threads", items: vec![listed_thread("a", true)] } } },
+        make: || rsx! { Scoped { List::<&'static str> { label: "Threads", items: vec![listed_row("a")] } } },
     },
     Case {
         component: "list",

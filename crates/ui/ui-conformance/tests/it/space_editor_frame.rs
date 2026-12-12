@@ -7,10 +7,11 @@ use crate::support::probe;
 use dioxus::prelude::*;
 use probe::{keep, rect};
 use std::time::Duration;
-use ui_components::components::app::space_editor::DotIndex;
-use ui_components::components::app::space_editor::rows::EditorFrame;
 use ui_components::prelude::*;
 use ui_harness::{Clock, Harness, HarnessConfig, Viewport};
+use ui_spaces::prelude::SpaceEditor;
+use ui_spaces::space_editor::DotIndex;
+use ui_spaces::space_editor::rows::EditorFrame;
 
 const VIEW: Viewport = Viewport {
     width: 760,
@@ -22,7 +23,7 @@ const VIEW: Viewport = Viewport {
 fn page(theme: Theme, scheme: Scheme) -> Element {
     let look = SpaceLook::default();
     rsx! {
-        Ds { appearance: Appearance { theme, ..Appearance::default() }, material: Material::Window,
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance { theme, ..Appearance::default() }, material: Material::Window,
             div { style: "display:flex; gap:24px; padding:16px; align-items:flex-start",
                 div { class: "card", style: "width:340px",
                     SpaceEditor { look: look.clone(), scheme, active_dot: DotIndex(0), onchange: |_| {} }

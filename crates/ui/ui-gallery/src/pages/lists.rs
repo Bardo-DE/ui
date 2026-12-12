@@ -4,7 +4,5 @@ pub mod headers;
 pub mod overview;
 pub mod row_actions;
 pub mod rows;
-pub mod search;
 pub mod sidebar;
-pub mod strip;
 pub mod virtual_rows;

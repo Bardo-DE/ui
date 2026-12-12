@@ -57,11 +57,6 @@ const OWN_SHEETS: &[(&str, &str, &str)] = &[
         include_str!("../../src/components/overlays/pinned_bar.css"),
     ),
     (
-        "capsule",
-        "ds-capsule",
-        include_str!("../../src/components/chrome/capsule/capsule.css"),
-    ),
-    (
         "table",
         "ds-table",
         include_str!("../../src/components/lists/table/table.css"),

@@ -20,8 +20,9 @@ pub fn App() -> Element {
     let now = axes();
     rsx! {
         Ds {
-            // The root draws with ui-shell's sheet: the app-facing parts (accounts, confirm, helpers).
-            sheet: Some(ui_shell::stylesheet()),
+            // The root draws with the kits' sheet: ui-shell's app-facing parts (accounts, confirm,
+            // helpers) and the Spaces.
+            sheet: Some(crate::kit::stylesheet()),
             appearance: now.appearance(),
             look: now.look.clone(),
             material: now.material,

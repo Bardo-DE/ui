@@ -1,15 +1,7 @@
-//! The overlays page's second half: hover cards and tooltips, the toast,
-//! the link pill and the send pill.
+//! The overlays page's second half: hover cards and tooltips, and the toast.
 
-use crate::axes::Showcase;
-use crate::pages::overlays::outbox::Outbox;
-use crate::pages::{Section, Specimen};
-use base_machine::time::clock::sleep;
+use crate::pages::Section;
 use dioxus::prelude::*;
-use ui_components::components::app::link_pill::{LinkPill, LinkTarget};
-use ui_components::components::app::send_pill::SEND_COUNTDOWN;
-use ui_components::components::app::send_pill::SEND_TICK;
-use ui_components::components::app::send_pill::SendPill;
 use ui_components::components::content::avatar::{AvatarSize, AvatarTone};
 use ui_components::components::controls::button_model::{Bezel, ImagePosition};
 use ui_components::components::controls::key_equivalent::{KeyEquivalent, KeyStyle};
@@ -124,9 +116,9 @@ pub fn Cards() -> Element {
     }
 }
 
-/// The toast, the link pill both ways, and the send pill with a live countdown.
+/// The toast.
 #[component]
-pub fn Pills(showcase: Showcase) -> Element {
+pub fn Pills() -> Element {
     let toasts = use_toast_hub();
     let mut next = use_signal(|| 10u64);
     rsx! {
@@ -149,70 +141,6 @@ pub fn Pills(showcase: Showcase) -> Element {
                     ),
                 }
                 span { class: "g-code", "last undo: {toasts.last_undo().map_or(\"none\".to_string(), |token| token.0.to_string())}" }
-            }
-        }
-        Section { title: "LinkPill and SendPill", note: "Each sits at its surface's edge; here each surface is a stage. The outbox states: Cancel for a held send, the spinning ring while it waits, a failed mood (nudge, shake, fatal) played once on demand, and a refusal on a second line.",
-            div { class: "g-grid3",
-                Specimen { name: "honest link",
-                    div { class: "g-stage",
-                        LinkPill { href: "https://www.example.org/a".to_string(), oncopy: |_| {}, target: LinkTarget::Honest { scheme_sub: "https://docs.".to_string(), registered: "example.org".to_string(), path: "/guides/imap/uidl".to_string() } }
-                    }
-                }
-                Specimen { name: "lying link",
-                    div { class: "g-stage",
-                        LinkPill { href: "https://www.example.org/a".to_string(), oncopy: |_| {}, target: LinkTarget::Lying { registered: "examp1e-login.net".to_string(), shown: "example.org".to_string() } }
-                    }
-                }
-                Specimen { name: "send, live",
-                    div { class: "g-stage", Countdown { showcase } }
-                }
-                Outbox {}
-            }
-        }
-    }
-}
-
-/// Undo send: five one-second ticks, then Sent.
-#[component]
-fn Countdown(showcase: Showcase) -> Element {
-    let mut elapsed = use_signal(|| match showcase {
-        Showcase::Posed => Fraction(400),
-        Showcase::Live => Fraction(0),
-    });
-    let mut operation = use_signal(|| Operation::Running(PendingToken::start()));
-    let mut run = use_signal(|| 0u32);
-    let start = move |_| {
-        elapsed.set(Fraction(0));
-        operation.set(Operation::Running(PendingToken::start()));
-        run += 1;
-        let this = run();
-        spawn(async move {
-            let ticks = SEND_COUNTDOWN.as_millis() / SEND_TICK.as_millis().max(1);
-            let ticks = u16::try_from(ticks).unwrap_or(5).max(1);
-            for tick in 1..=ticks {
-                sleep(SEND_TICK).await;
-                if run() != this || operation() == Operation::Idle {
-                    return;
-                }
-                elapsed.set(Fraction(1000 * tick / ticks));
-            }
-            operation.set(Operation::Idle);
-        });
-    };
-    rsx! {
-        div { class: "g-stage-pad",
-            Button { size: ControlSize::Mini, label: "Send", onclick: start }
-        }
-        if run() > 0 || showcase == Showcase::Posed {
-            SendPill {
-                key: "{run}",
-                text: match operation() { Operation::Running(_) => "Sending…", Operation::Idle => "Sent" },
-                progress: elapsed(),
-                operation: operation(),
-                onundo: move |()| {
-                    run += 1;
-                    operation.set(Operation::Idle);
-                },
             }
         }
     }

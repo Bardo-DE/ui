@@ -3,4 +3,5 @@
 
 pub mod model;
 pub mod search;
+pub mod title_menu;
 pub mod view;

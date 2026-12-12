@@ -48,6 +48,7 @@ ui-settings = { path = "ui-settings", features = ["dioxus"] }  # `dioxus`: `use_
 ui-blitz    = { path = "ui-blitz" }    # only if you run on Blitz; features `pdf`, `print`, `spell`; `debug-probe` for scenario builds only
 ui-extensions = { path = "ui-extensions" }  # only a program that finds, lists or reads Extensions (a look, file icons, anyview's plugins)
 ui-shell    = { path = "ui-shell" }    # only an app that shows the account sheets, the consent alert or the missing-helper sheet
+ui-spaces   = { path = "ui-spaces" }   # only an app with Spaces: the controller, the sidebar head and foot, the Space menu, the Today tabs, the Space editor
 
 [dev-dependencies]
 ui-lint     = { path = "ui-lint" }     # your own tests call it (section 5 below)
@@ -55,7 +56,7 @@ ui-harness  = { path = "ui-harness" }  # the test driver: `Harness`, `Input`, `s
 ```
 
 The crates and what each holds: `ds` (the components, the `Ds` root, the host seams, the facades),
-`ui-shell` (the app-facing parts above `ds`: account sheets, consent alert, missing-helper sheet; every one cross-platform), `ui-settings` (settings files, the schema derive, the
+`ui-shell` (the app-facing parts above `ds`: account sheets, consent alert, missing-helper sheet; every one cross-platform), `ui-spaces` (the Spaces: controller hooks, sidebar head and foot, the Space menu and editor, the Today tabs), `ui-settings` (settings files, the schema derive, the
 portal, `use_environment`), `ui-blitz` (the Blitz host: `launch`, windows, PDF, print, spell),
 `ui-lint` (the linter), `ui-harness` (the test driver). `ui-core`, `ui-style` and `ui-motion` sit
 under `ds` and are reached as `ds::base`, `ds::style` and `ds::motion`. `ui-conformance` and
@@ -64,7 +65,9 @@ under `ds` and are reached as `ds::base`, `ds::style` and `ds::motion`. `ui-conf
 The linter is its own crate, `ui-lint` (coherence rules 1 and 2, section 5 below), so a consumer
 that never lints does not pull in `cssparser`. The app-facing parts are `ui-shell`, which an app
 depends on next to `ds` and draws with `Ds { sheet: Some(ui_shell::stylesheet()) }`; it lints
-against `ui_shell::kits()` where an app that takes `ds` alone lints against `ds::kits()`. The
+against `ui_shell::kits()` where an app that takes `ds` alone lints against `ds::kits()`. An app with
+Spaces adds `ui_spaces::KIT` to its kits (`Kits::of(&[&STYLE_KIT, &motion::kit::KIT, &ds::KIT, &ui_spaces::KIT])`)
+and draws with that kit set's `stylesheet()`. The
 surfaces only our desktop shell draws (bar, dock, control center, lock, switcher, OSD,
 notifications, widgets, emoji, month grid, date picker) are not Bardo's: they are the shell's
 `shell-kit`, which adds its own kit and `stylesheet()` over these.
@@ -585,7 +588,7 @@ separately because they read differently in a failing CI log: `Rule::UnstyledCla
 nothing in scope styles — usually a typo or a stylesheet you forgot to concatenate),
 `Rule::RawMarkup` (a hand-written `<button>`/`<input>`/`<select>`/`<textarea>` with no `ds-`
 class, or an `<svg>` that is neither `Glyph`'s `.ds-ic` nor marked `data-ds-svg`, the attribute
-a UI kit component that draws its own vector writes, as the SendPill's ring does), and the
+a UI kit component that draws its own vector writes, as the progress indicator's ring does), and the
 inline-style rules below.
 
 Every `style` attribute is checked declaration by declaration (`ui_lint`'s `inline_style`): a
@@ -752,34 +755,7 @@ rsx! {
 
 ### Lists
 
-```rust,ignore
-use ds::components::app::thread_row::ThreadRow;
-use ds::base::vocab::RowState;
-
-rsx! {
-    ThreadRow {
-        state: RowState::default(),
-        name: "Ada Lovelace".to_owned(),
-        via: None,
-        subject: "Re: the analytical engine".to_owned(),
-        snippet: Some("I have translated the memoir...".into()),
-        time: "2:14 PM".to_owned(),
-        tags: rsx! {},
-        star: None,
-        strip: None,
-        onclick: move |_| open_thread(),
-    }
-}
-```
-
-`ThreadRow` is the mail-only row (`ds::components::app`), built on `Row`. Its `more` slot holds one
-quiet trailing action in flow beside the tags, never over the time: `more: rsx! { RowMore { expanded,
-onclick: move |rect: Rect| open_menu_at(rect) } }` (`ds::components::app::row_more`; a 26 px icon-only
-`Icon::Ellipsis` button labelled "More actions", shown on row hover, focus, `shown` or while `expanded`
-is `true`, which the caller owns). `strip` is the older raised pill and still works. A card
-row's height is `thread_card_height(ThreadLines::Two | Three)` (`ds::components::app::thread_height`,
-the row's own box from the same tokens as its CSS, at scale 1) and the gap below it is
-`thread_card_gap()`, so a `VirtualList`'s pitch is their sum. Everything else that lists uses `List`
+Anything that lists uses `List`
 of `Row`s: `Row { leading: RowLeading::Icon(..), title, detail, accessory: Accessory::Chevron,
 state: RowState { selection, ..RowState::default() }, size: RowSize::Settings, onclick }`, where
 `Row { line_height: Some(px) }` is a flush row whose title and detail lines are exactly `px` tall with no padding, gap or minimum height (text over a caller's grid), and `Accessory` is `None`, `Check`, `Toggle`, `Chevron`, `Text`, `Glyph`, `Battery`, `Spinner`, `Badge`
@@ -823,8 +799,7 @@ No modifier replaces the selection (a click on empty space clears it), Shift or 
 column an outline: `OutlineRow::leaf(depth)` or `OutlineRow::branch(depth, shown)` for each mounted row, and
 you hear `OutlineToggle { row, shown, reach }` from a press on the triangle or Right and Left on the cursor's
 row (`reach` is `ToggleReach::Subtree` with Option held). You list the rows that show and keep which
-branches are open; the table keeps nothing. `ds::components::lists::name_cell::NameCell { icon, name, room }`
-is the Name cell: a glyph and a name cut from the middle to `room` (the column's width less padding).
+branches are open; the table keeps nothing.
 Files dropped from outside carry `FileDrop::modifiers`, and `files.operation(platform)` is
 `Some(DropOperation::{Copy, Move, Link})` when Option, Command or both were held (`None`: you choose);
 `FileDragInput::Dropped` became `Dropped { modifiers }`.
@@ -922,9 +897,9 @@ Full catalogue (design doc section in parentheses):
 | Family | Components |
 | --- | --- |
 | Controls | `Label`, `Button` (push, toolbar, inline and help bezels; an image-only button is a toolbar `Button`), `Toggle`, `Checkbox`, `RadioGroup<T>`, `SegmentedControl<T>` (also the tab strip), `Slider` (linear and capsule looks), `TextField` (plain, secure, search and multi-line), `ProgressIndicator` (bar, spinner, ring), `LevelIndicator`, `Badge`, `KeyEquivalent`, `CommandPill`, `Chip` (a label; `onpress` with `pressed` makes it a pressable toggle button, `dot` draws a colour disc, `onremove` adds a remove button on any variant), `Avatar`, `SectionHeader` |
-| Lists | `List`, `Row`, `SectionHeader`, `Disclosure` (design/30 §2), `ThreadRow` (`ds::components::app`), `HoverStrip` (§17) |
-| Overlays | `Tooltip`/`HoverTarget`/`HoverCard` (§18, §22), `Menu`/`MenuItem`/`PopUpButton`/`PullDownButton` (design/30 §2.4), `Popover` (§21), `Toast`/`use_toasts` (§23), `Sheet`/`Alert`/`SidePanel`/`Peek` (§24), `CommandPalette<T>` (§25), `EmptyState`, `InlineBanner` (a message in a pane's own flow), `Skeleton`/`SkeletonRow` (static placeholders), `Loadable` (placeholder, content or failure by phase) |
-| Frame | `Column` (a vertical stack: `gap: SpacingToken`, `align: ColumnAlign`), `Capsule` (design/30 §2.7a), `PinTile`/`PinTiles` (design/30 §2.11), `ProviderMark` (§28), `LinkPill` (§29), `SendPill` (§31), `SpaceEditor` and `SpaceDot` (§32), `EdgePeek`, `TodayTabs`, `space_pressed` (§2.11), `DragGhost` (§34) |
+| Lists | `List`, `Row`, `SectionHeader`, `Disclosure` (design/30 §2) |
+| Overlays | `Tooltip`/`HoverTarget`/`HoverCard` (§18, §22), `Menu`/`MenuItem`/`PopUpButton` (design/30 §2.4), `Popover` (§21), `Toast`/`use_toasts` (§23), `Sheet`/`Alert`/`SidePanel`/`Peek` (§24), `CommandPalette<T>` (§25), `EmptyState`, `InlineBanner` (a message in a pane's own flow), `Skeleton`/`SkeletonRow` (static placeholders), `Loadable` (placeholder, content or failure by phase) |
+| Frame | `Column` (a vertical stack: `gap: SpacingToken`, `align: ColumnAlign`), `ProviderMark` (§28), `EdgePeek`, `DragGhost` (§34); with `ui-spaces`: `SpaceEditor` and `SpaceDot` (§32), `TodayTabs` and `space_pressed` (§2.11) |
 
 Every component's exact props are its own `#[component] pub fn` signature in
 `crates/ds/src/components/<family>/<name>.rs` — read that, not this table, before wiring one up; this doc
@@ -957,11 +932,6 @@ A few props worth knowing about before you read the signatures:
 - `PopUpButton { value: Option<T>, onpick }` is controlled in its value; its open state is the button's
   own until the caller passes `open: Some(bool)`, after which every press, arrow key, pick or dismissal
   reaches `on_open_change(bool)` and the caller stores it (`start` is then ignored).
-- `PullDownButton { items, onpick, icon, title }` is `NSPopUpButton`'s pull-down style: an icon and/or a
-  label with a chevron down, opening a menu of actions under it. A pick calls `onpick(T)` and the face
-  never changes (with an `icon` and no `title` it is the icon alone, named "Menu" unless
-  `common.aria_label` says otherwise). Return, Space, Down and a click open it; Escape closes it and
-  the button has the keyboard again. `start`, `open`, `on_open_change` and `anchor` are `PopUpButton`'s.
 - A button's `availability` is its controlled disabled state. `answers: Answers::Return` draws the
   default button and `Answers::Escape` the Cancel button; the keys themselves are routed by the dialog:
   `Alert` routes both (Escape presses the Cancel button; with `on_dismiss: Some(handler)` it reports a
@@ -1011,8 +981,8 @@ A few props worth knowing about before you read the signatures:
   computer, your computer, cloud, assistant) for the mark beside it, and `KeySpec::note` is the short
   line to show under the key (`help` stays behind the info button).
 - `Row { edit: Some(field) }` puts a field where the words stood (rename in place: a `TextField` with
-  `FieldBezel::Plain`); the keys and presses typed in it do not reach the `List` around it. `PinItem`
-  carries its own `mark: MarkStyle`; `TodayTab` its row's `common` and `onpointerenter`/`onpointerleave`.
+  `FieldBezel::Plain`); the keys and presses typed in it do not reach the `List` around it. `TodayTab`
+  (in `ui-spaces`) carries its row's `common` and `onpointerenter`/`onpointerleave`.
   A test builds an `EditPointer` with `EditPointer::new(phase, at)` and `Clicks(n)`.
 - `Row` takes `#[props(default)] drop: DropState` (`Idle`, `Target`,
   `Source`) — drag-and-drop visual state (design/04-COMPONENTS.md §34); leave it `Idle` unless
@@ -1032,13 +1002,10 @@ A few props worth knowing about before you read the signatures:
   (`fold: FieldFold::Advanced`) under one "Advanced" `Disclosure` after the shown fields, grouped
   there by its own part (mailo: the ports and security choices); the disclosure starts closed and
   is open while a `problem` marks one of its fields.
-- `SpaceEditor` (and `SpaceDot`) live in `ds`, not `ui-shell`, and take two more optional props: `name: Option<String>` (the Space's own name
+- `SpaceEditor` (and `SpaceDot`) live in `ui-spaces`, not `ds`, and take two more optional props: `name: Option<String>` (the Space's own name
   field, drawn inside the editor rather than beside it) and
   `on_active_dot: Option<EventHandler<ActiveDot>>` (fires when the person's focus moves to a
   different dot, separately from `onchange`, which fires on an actual edit).
-- `PinFace::Account` has an `address: Option<String>` field — a `PinTile`'s accessible name falls
-  back to its letter and provider without one; pass the account's address when you have it.
-  (A selection bubble is a context menu.)
 
 Loading, failing and arriving (design/30 §2.9; all in `ds::prelude`, none moves except through the
 motion machinery, so Reduced is automatic):
@@ -1071,23 +1038,11 @@ motion machinery, so Reduced is automatic):
   in; a control that was never busy plays nothing on first show. Nothing to wire (the control wears
   a `ds-busy-seen` class once it has been busy).
 
-Account tiles (design/30 §2.11, `ds::components::app`): `PinTiles { label, items, selected, onpick,
-onreorder, onstatus, onmenu, add }`, with `PinItem::new(key, face)` and its setters `.unread(n)`, `.mark(style)`
-and `.status(PinStatus)` (build items with these, not struct literals, so a new field does not break
-you). `PinStatus` is the account's problem mark, in the tile's top-left corner (the unread count has the
-top right, the provider mark the bottom right): `Quiet` (the default) draws none, `Busy(Operation)` a Mini
-spinner that turns only while the `Operation` is `Running`, `Attention { why }` the warning glyph with
-`why` as its tooltip and accessible name. `onstatus: Option<EventHandler<K>>` hears the key of a tile whose
-warning was pressed; that press is neither a pick (`onpick`) nor the start of a drag.
-`onmenu: Option<EventHandler<PinMenu<K>>>` hears a secondary press (a right-click) on a tile, as
-`PinMenu { key, at }` with the point to hang a menu from; the grid draws no menu itself. Only a primary
-press picks, so a right-click never changes the filter.
-
 Window layout (design/30 §2.7, `ds::components::chrome`): a source-list sidebar is
 `Sidebar { label, sections, size, cursor, onselect, header, foot, fill }`. `sections` is a
 `Vec<SidebarSection<K>>`, top to bottom: `SidebarSection::List(items)` is a source-list `List` (its group
 headings are its own `ListItem::heading`s) and `SidebarSection::Custom(element)` is anything else the
-sidebar holds between its lists, such as `PinTiles` or `TodayTabs`, whose heading and selection you draw.
+sidebar holds between its lists, such as `TodayTabs` (`ui-spaces`), whose heading and selection you draw.
 The sections scroll; `header` stays above them and `foot` (a Space's name, dots and buttons) stays under
 them. One `cursor` runs across every list, so the app keeps one selected place. It is a plain Mac source list.
 `fill` is `SidebarFill::Material` (the default: the sidebar's own ground) or `SidebarFill::Clear`, which paints
@@ -1594,7 +1549,6 @@ Blitz fork is needed.
 | A measure that follows the window | `ds::host::measure::use_rect()` | It reads again after each `ds::host::resized::WindowResized` bump, which `launch` makes on every window resize or scale change; a host with no such source (a shell surface) never bumps, and the rect stays where it was measured. |
 | A machine whose parameters come from its own state | `MachineRef::set_params(params)` before `send` | `use_machine` takes parameters at each render, one render behind a machine whose parameters are derived from its state (a zoom step reads the scale the last step made): compute them from the state just read and set them, then send. |
 | A timed machine your surface owns | `ds::machine::use_machine(|now| first_state, params, || ctx, |out, machine| ...) -> MachineRef<M>`; the controlled form is `use_machine_state(|now| first_state)` then `use_machine_in(held, params, || ctx, on_out)` | There is no `Default` bound: you give the first state, and `now` is the stamp of the mount, so a seeded deadline counts on the hook's clock. `ctx` is a closure that reads the facts the step needs (`type Ctx`, `()` if none); it runs at every step, including the one a wake causes. `on_out` gets the `MachineRef`, so a follow-up is `machine.send(input)`. With `MachineState { state, clock }` you hold the signal yourself: read it from a sibling, persist it, or write it (the timer follows the state's `wake()`). From a component body (an input made by a prop) use `send_from_render`, before reading the state. |
-| A floating pill of controls | `ds::components::chrome::capsule::view::Capsule { label, slots: Vec<CapsuleSlot<T>>, shown, on_hidden, onpick, onpointerenter, onpointerleave }`; `CapsuleSlot::{Item(ToolbarItem<T>), Readout(String), Divider}` | An item given `ToolbarItem::with_shortcut(Shortcut)` shows that key after its name in the tooltip. Bottom centre of its parent, which must have a size and `position:relative`. A card in the `Osd` material; fades in and out over `--t-quick` by `shown` and calls `on_hidden` once it has gone. `onpointerenter` and `onpointerleave` are how an owner keeps it up while the pointer is on it. |
 
 ### GPU textures
 
@@ -2149,8 +2103,11 @@ rsx! {
 
 ## 14. Spaces
 
-Arc-style tinted contexts (Work, Home...) are a kit every app shares; the app brings only its
-payload. The model is pure (`ds::components::app::spaces`: `Space<P>`, `Spaces<P, R>`, `Today<I, K>`), persistence is
+Arc-style tinted contexts (Work, Home...) are a crate an app with Spaces takes, `ui-spaces`
+(`ui-spaces = { path = "ui-spaces" }`, over `ds`); the app brings only its payload. The crate has
+its own two sheets: list `ui_spaces::KIT` among the kits (`Kits::of(&[.., &ui_spaces::KIT])`) and draw with
+that sheet, or take `ui_spaces::stylesheet()` when the app has no other kit. The model is pure
+(`ui_style::space::list`, re-exported by `ui_spaces::spaces`: `Space<P>`, `Spaces<P, R>`, `Today<I, K>`), persistence is
 `ui_settings::SpacesStorage` (`spaces.json` in the config directory, `today.json` in the state
 directory, atomic, readable by the person only; a missing file is a first run, a file that is there
 and cannot be used is `Origin::Damaged(..)`: the app runs on first-run Spaces in memory, nothing is
@@ -2176,9 +2133,9 @@ rsx! { Ds { appearance, material, look: spaces.look(),
 ```
 
 - `SpacesFoot { new_space: false }` leaves the `+` out, for a foot whose one menu holds New
-  Space (Dia: leading icon, the dots, one chevron). Put a `PullDownButton` in `trailing` and make the
+  Space (Dia: leading icon, the dots, one chevron). Put a `PopUpButton` of kind `PullDown` in `trailing` and make the
   Space from its pick: `let made = spaces.add(payload); spaces.show(made, at, Showing::Rename);`
-  (`SpacesHandle` and `Showing` are in the prelude). `new_payload` is still required.
+  (`SpacesHandle` and `Showing` are in `ui_spaces::prelude`). `new_payload` is still required.
 - The menu's Edit Space... opens `EditSpaceSheet` (the name and colour, live, with Cancel and Save);
   `SpaceMenu` draws it. To offer it from elsewhere (a settings pane's Edit button), call
   `spaces.show(id, at, Showing::Edit)` with `SpaceMenu` mounted. An app's own Escape handling that
@@ -2195,19 +2152,6 @@ rsx! { Ds { appearance, material, look: spaces.look(),
   action the chord keymap reserves), so there is no `Control` variant.
 - Slide content with `spaces.slide()` (`in-r` or `in-l`). `SpacesSource::Desktop` is an experiment
   that is not built (design/21 section 13.6); pass nothing.
-
-### The Spaces bar: lit plus, backdrops, measured rectangles
-
-`SpacesBar` (Mission Control's strip) takes three optional things beyond its Spaces; a caller that gives none draws what it always did.
-
-```text
-SpacesBar { label, spaces, shown, on_pick, on_add,
-            add_drop: DropState::Target,          // the plus lit, as SpaceTile::in_drag lights a Space
-            on_layout: move |l: BarLayout| ... }  // where the parts are drawn
-SpaceTile::new(key, name).backdrop(ImageSource::file(&wallpaper)?).thumbnail(picture)
-```
-
-The backdrop is the desktop's own picture (the output's wallpaper), drawn under the thumbnail's picture, cover-fit and clipped to the card; a thumbnail with transparent areas shows it through, and without a thumbnail it is all the card shows. `on_layout` delivers real rectangles (window coordinates, logical pixels): `layout.spaces[i].tile` is the Space's button, `.card` its thumbnail card (`None` while the bar is collapsed), `layout.add` the plus. Do not compute them from the UI kit's padding numbers.
 
 ## 15. Keyboard: actions, not modifiers
 

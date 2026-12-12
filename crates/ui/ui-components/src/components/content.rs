@@ -19,4 +19,4 @@ pub mod rich_text;
 pub mod status;
 pub mod text_runs;
 pub mod tip_text;
-pub(crate) mod title_tip;
+pub mod title_tip;

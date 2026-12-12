@@ -4,13 +4,13 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::send_pill::SendPill;
-use ui_components::components::app::space_editor::DotIndex;
 use ui_components::prelude::*;
 use ui_components::stack::toast_hub::UndoToken;
 use ui_components::style::space::presets::PRESETS;
 use ui_components::style::tokens::control_size::ControlSize;
 use ui_harness::{Clock, Harness, HarnessConfig, Viewport};
+use ui_spaces::prelude::SpaceEditor;
+use ui_spaces::space_editor::DotIndex;
 
 const VIEW: Viewport = Viewport {
     width: 480,
@@ -22,7 +22,7 @@ const VIEW: Viewport = Viewport {
 #[component]
 fn Root(children: Element) -> Element {
     rsx! {
-        Ds { sheet: Some(ui_shell::stylesheet()), appearance: Appearance::default(), material: Material::Window, {children} }
+        Ds { sheet: Some(crate::support::sheet::stylesheet()), appearance: Appearance::default(), material: Material::Window, {children} }
     }
 }
 
@@ -100,7 +100,7 @@ fn EmptyApp() -> Element {
         ..SpaceLook::default()
     };
     rsx! {
-        Ds { sheet: Some(ui_shell::stylesheet()), appearance: Appearance::default(), material: Material::Window, look,
+        Ds { sheet: Some(crate::support::sheet::stylesheet()), appearance: Appearance::default(), material: Material::Window, look,
             div { style: "height:340px" }
         }
     }
@@ -177,39 +177,6 @@ fn the_toast_action_shows_its_label() {
     );
     let label = ink(&action, 60);
     assert!(label > 40, "the action's label painted {label} pixels");
-}
-
-#[expect(
-    non_snake_case,
-    reason = "a Dioxus component function is named in CamelCase"
-)]
-fn SendApp() -> Element {
-    rsx! {
-        Root {
-            div { style: "position:relative; height:340px",
-                SendPill { text: "Sending in 3 s", progress: Fraction(400), operation: Operation::Running(PendingToken::start()), onundo: |()| {} }
-            }
-        }
-    }
-}
-
-#[test]
-fn the_send_pill_undo_shows_its_label() {
-    let mut harness = Harness::new(SendApp, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
-    harness.advance(Duration::from_millis(700));
-    assert_eq!(
-        harness.text_of(".ds-send-pill-undo").as_deref(),
-        Some("Undo")
-    );
-    let frame = harness.render().expect("renders");
-    keep(&frame, "send-undo");
-    let undo = pixels(
-        &frame,
-        centred(&harness, ".ds-send-pill", ".ds-send-pill-undo"),
-        3.0,
-    );
-    let label = ink(&undo, 60);
-    assert!(label > 30, "Undo's label painted {label} pixels");
 }
 
 // ---- 5. SectionHeader: one full-width row each ----------------------------------------------

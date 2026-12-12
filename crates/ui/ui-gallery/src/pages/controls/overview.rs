@@ -8,7 +8,6 @@ use dioxus::prelude::*;
 use keymap::keyboard_types::Modifiers as ChordModifiers;
 use keymap::{Chord, Key as ChordKey};
 use ui_components::components::app::command_pill::CommandPill;
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
 use ui_components::components::content::avatar::{
     AvatarFace, AvatarShape, AvatarSize, AvatarTone, PersonHue,
 };
@@ -280,15 +279,8 @@ fn Faces() -> Element {
 
 #[component]
 fn Marks() -> Element {
-    let mut selected = use_signal(|| true);
-    let one = |initial, provider| PinFace::Account {
-        initial,
-        colour: Colour::Solid(Hex([0x1a, 0x73, 0xe8])),
-        provider,
-        address: Some(format!("{initial}@example.org").to_lowercase()),
-    };
     rsx! {
-        Section { title: "ProviderMark and PinTile", note: "Letters at tile, row and inline size, and Large (64 px) for a header avatar; tiles pressed and not (the tile desaturates its colour when not pressed), one showing the favicon the app supplies (mark: MarkStyle::Image), a local-folders account (Provider::Local: the neutral folder), and the Add account tile after them.",
+        Section { title: "ProviderMark", note: "Letters at tile, row and inline size, and Large (64 px) for a header avatar.",
             for size in [ControlSize::Regular, ControlSize::Mini, ControlSize::Small, ControlSize::Large] {
                 div { class: "g-row",
                     for provider in PROVIDERS {
@@ -296,23 +288,6 @@ fn Marks() -> Element {
                     }
                 }
             }
-            div { class: "g-row",
-                PinTile { face: PinFace::All, selection: true, unread: 12, onclick: |_| {} }
-                PinTile { face: one('P', MarkProvider::Google), selection: selected(), unread: 3, onclick: move |_| selected.set(!(selected())) }
-                PinTile { face: one('W', MarkProvider::Microsoft), unread: 0, onclick: |_| {} }
-                PinTile { face: one('G', MarkProvider::Google), selection: true, unread: 5, mark: MarkStyle::Image(favicon()), onclick: |_| {} }
-                PinTile { face: one('L', MarkProvider::Local), selection: true, unread: 1, onclick: |_| {} }
-                PinTile { face: PinFace::Add { label: "Add account".to_string(), hint: Some("Add Account".to_string()) }, onclick: |_| {} }
-            }
         }
     }
-}
-
-/// A stand-in favicon, as an app would supply one: a data URI the UI kit never fetches.
-pub(crate) fn favicon() -> ImageSource {
-    let svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='#1A73E8'/><circle cx='8' cy='8' r='3' fill='#FFFFFF'/></svg>";
-    ImageSource(format!(
-        "data:image/svg+xml;base64,{}",
-        crate::data_uri::base64(svg.as_bytes())
-    ))
 }

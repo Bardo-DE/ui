@@ -29,7 +29,7 @@ fn Reader() -> Element {
 fn Switching() -> Element {
     let mut theme = use_signal(|| Theme::Light);
     rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window, look: look_of(theme()),
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Window, look: look_of(theme()),
             button { class: "dark", onclick: move |_| theme.set(Theme::Dark), "Dark" }
             Reader {}
         }

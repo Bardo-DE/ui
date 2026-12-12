@@ -69,6 +69,7 @@ pub use crate::components::menus::menu::cursor::MenuCursor;
 // Fields
 pub use crate::components::chrome::column::model::{ColumnAlign, ColumnExtent};
 pub use crate::components::chrome::column::view::Column;
+pub use crate::components::chrome::toolbar::title_menu::PathSegment;
 pub use crate::components::editor::raw_keys::RawKeySurface;
 pub use crate::components::editor::surface::EditSurface;
 pub use crate::components::fields::fact_list::{Fact, FactList};
@@ -138,16 +139,7 @@ pub use crate::components::lists::section_header::HeaderAction;
 pub use crate::components::lists::section_header::SectionHeader;
 pub use crate::components::lists::table::look::TableLook;
 
-// Spaces
-pub use crate::components::app::space_editor::SpaceEditor;
-pub use crate::components::app::space_editor::colour::SpaceColour;
-pub use crate::components::app::space_editor::dot::{DotFace, SpaceDot};
-
 // Chrome
-pub use crate::components::chrome::path_control::model::{PathPart, PathSegment};
-pub use crate::components::chrome::path_control::view::PathControl;
-pub use crate::components::chrome::status_bar::StatusBar;
-pub use crate::components::chrome::status_bar_model::item_count_text;
 pub use crate::components::chrome::window_frame::WindowFrame;
 pub use crate::window::host::WindowHost;
 pub use crate::window::icon::WindowIcon;
@@ -175,7 +167,6 @@ pub use crate::spell::service::SpellService;
 pub use crate::window::host::HostWindow;
 
 // Controls, menus and root pieces a consumer draws that the groups above omit
-pub use crate::components::app::spaces::{Showing, SpacesHandle};
 pub use crate::components::content::label::Label;
 pub use crate::components::controls::button::Button;
 pub use crate::components::controls::choice::Choice;
@@ -194,8 +185,6 @@ pub use crate::components::menus::palette::machine::model::{
 };
 pub use crate::components::menus::palette::palette_close::PaletteClose;
 pub use crate::components::menus::palette::palette_host::CommandPaletteHost;
-pub use crate::components::menus::pick_list::PickList;
-pub use crate::components::menus::pull_down_button::{PullDownButton, PullDownFace};
 pub use crate::components::menus::search::model::{
     CardPlace, Panel, SearchCursor, SuggestionSection, SuggestionsPresent,
 };
@@ -203,9 +192,6 @@ pub use crate::components::menus::search::view::SearchField;
 pub use crate::components::overlays::empty_state::EmptyState;
 pub use crate::components::overlays::flow::Flow;
 pub use crate::components::overlays::side_panel::SidePanel;
-pub use crate::components::overlays::spaces_bar::{
-    BarLayout, BarSpaceKey, SpaceRects, SpaceTile, SpacesBar,
-};
 pub use crate::root::chrome::RootChrome;
 pub use crate::root::common::Common;
 pub use crate::root::extent::RootExtent;

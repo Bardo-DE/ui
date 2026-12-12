@@ -1,13 +1,9 @@
 //! The mail-app states, as data: the name each renders under and how to make it.
 
 use dioxus::prelude::*;
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
-use ui_components::components::app::send_mood::SendMood;
-use ui_components::components::app::send_pill::{PillAction, SendPill};
 use ui_components::components::content::avatar::{
     AvatarFace, AvatarShape, AvatarSize, AvatarTone, PersonHue,
 };
-use ui_components::components::content::provider_mark::{MarkProvider, MarkStyle};
 use ui_components::components::controls::button_model::{Bezel, ImagePosition};
 use ui_components::prelude::*;
 use ui_style::tokens::control_size::ControlSize;
@@ -38,16 +34,6 @@ fn scheduled() -> Element {
 /// An account colour.
 const VIOLET: Colour = Colour::Solid(Hex([0x5b, 0x4f, 0xc4]));
 
-/// Poh's account on Google.
-fn poh() -> PinFace {
-    PinFace::Account {
-        initial: 'P',
-        colour: VIOLET,
-        provider: MarkProvider::Google,
-        address: Some("poh@acme.example".to_string()),
-    }
-}
-
 /// One state and its name.
 pub struct Case {
     pub name: &'static str,
@@ -72,28 +58,6 @@ pub const CASES: &[Case] = &[
     Case {
         name: "controls/text_field/password-filled",
         make: || rsx! { TextField { kind: FieldKind::Secure, label: "Password", value: "hunter2", oninput: |_| {} } },
-    },
-    // PinTile: the favicon mark, and the Add account tile, with and without a hint.
-    Case {
-        name: "lists/pin_tile/one-image-mark",
-        make: || rsx! { PinTile { face: poh(), selection: true, unread: 2, mark: MarkStyle::Image(ImageSource("data:image/png;base64,iVBORw0KGgo=".to_string())), onclick: |_| {} } },
-    },
-    Case {
-        name: "lists/pin_tile/add",
-        make: || rsx! { PinTile { face: PinFace::Add { label: "Add account".to_string(), hint: Some("Add Account".to_string()) }, onclick: |_| {} } },
-    },
-    Case {
-        name: "lists/pin_tile/add-named",
-        make: || rsx! { PinTile { face: PinFace::Add { label: "Add an account to Work".to_string(), hint: None }, onclick: |_| {} } },
-    },
-    // SendPill: Cancel for a held send, and a fatal refusal on two lines.
-    Case {
-        name: "overlays/send_pill/cancel",
-        make: || rsx! { SendPill { text: "Scheduled for 9:00", progress: Fraction(0), operation: Operation::Running(PendingToken::start()), action: PillAction::Cancel, onundo: |()| {} } },
-    },
-    Case {
-        name: "overlays/send_pill/fatal-refused",
-        make: || rsx! { SendPill { text: "Not sent", progress: Fraction(700), operation: Operation::Running(PendingToken::start()), mood: SendMood::Fatal, refusal: "No recipients", onundo: |()| {} } },
     },
     // Row: a scheduled Today row with its time and cancel.
     Case {

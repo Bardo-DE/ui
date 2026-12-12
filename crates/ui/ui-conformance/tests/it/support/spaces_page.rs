@@ -4,10 +4,10 @@
 #![allow(dead_code, reason = "each includer uses its own part of this module")]
 
 use dioxus::prelude::*;
-use ui_components::components::app::spaces::{
+use ui_components::prelude::*;
+use ui_spaces::spaces::{
     SlideIn, SpaceHead, SpaceMenu, Spaces, SpacesFoot, SwitchChord, Switched, use_spaces,
 };
-use ui_components::prelude::*;
 
 /// The toy payload: the folder a Space opens on.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -66,7 +66,7 @@ fn page_of(count: usize, with_extra: Extra, editing: Editing) -> Element {
         }],
     };
     rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport, look: spaces.look(),
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport, look: spaces.look(),
             div {
                 class: "app",
                 tabindex: "0",
@@ -86,12 +86,12 @@ fn page_of(count: usize, with_extra: Extra, editing: Editing) -> Element {
                     handle: spaces,
                     new_payload,
                     extra,
-                    on_extra: move |(_, name): (ui_components::components::app::spaces::SpaceId, String)| {
+                    on_extra: move |(_, name): (ui_spaces::spaces::SpaceId, String)| {
                         picked.with_mut(|log| log.push_str(&name));
                     },
                     on_edit: match editing {
                         Editing::Sheet => None,
-                        Editing::Page => Some(EventHandler::new(move |space: ui_components::components::app::spaces::SpaceId| {
+                        Editing::Page => Some(EventHandler::new(move |space: ui_spaces::spaces::SpaceId| {
                             edited.set(format!("{}", space.0));
                         })),
                     },

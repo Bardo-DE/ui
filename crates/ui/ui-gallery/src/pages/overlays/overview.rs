@@ -84,7 +84,7 @@ pub fn OverlaysPage() -> Element {
             }
         }
         Cards {}
-        Pills { showcase }
+        Pills {}
         crate::pages::overlays::tip_hooks::TipHooks {}
         crate::pages::overlays::launcher::EmbeddedPalette {}
         crate::pages::overlays::launcher_hints::SpotlightHints {}

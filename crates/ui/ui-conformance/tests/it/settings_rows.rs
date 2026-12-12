@@ -1,8 +1,8 @@
 //! The rows of a settings pane on a real Blitz document: a `FieldRow` leads with a tile, its label
 //! keeps its words' width when the window narrows, and a row inside a `FormSection` keeps its
 //! height and vertical padding; a source list's tiles follow the sidebar's size; a source list's
-//! glyphs take the ink of a selection that moves, dark on its neutral wash; `RowMore`'s press
-//! reaches the host first; a grouped list after a `FieldRow` in one `FormSection` has the hairline
+//! glyphs take the ink of a selection that moves, dark on its neutral wash; a grouped list after a
+//! `FieldRow` in one `FormSection` has the hairline
 //! between them; a neutral family tile turns dark with the scheme and its glyph shows on it.
 
 use crate::support::probe::{length, pixel};
@@ -10,7 +10,6 @@ use dioxus::prelude::*;
 use std::time::Duration;
 use ui_blitz::Extent;
 use ui_components::base::vocab::RowState;
-use ui_components::components::app::row_more::RowMore;
 use ui_components::components::chrome::sidebar::Sidebar;
 use ui_components::components::chrome::sidebar_model::SidebarSection;
 use ui_components::components::fields::field_row::FieldRow;
@@ -232,37 +231,6 @@ fn a_source_list_glyph_takes_the_ink_of_a_selection_that_moves() {
         brightest.is_some_and(|brightest| brightest < 250),
         "the selected glyph is white, as on the accent: {brightest:?}"
     );
-}
-
-#[expect(
-    non_snake_case,
-    reason = "a Dioxus component function is named in CamelCase"
-)]
-fn More() -> Element {
-    let mut log = use_signal(String::new);
-    rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window,
-            RowMore {
-                shown: Some(true),
-                on_press: move |()| log.write().push_str("press;"),
-                onclick: move |_| log.write().push_str("rect;"),
-            }
-            p { class: "log", {log()} }
-        }
-    }
-}
-
-#[test]
-fn row_more_reports_the_press_before_it_has_measured_itself() {
-    let mut harness = Harness::new(More, HarnessConfig::new(WIDE).with_clock(Clock::Virtual));
-    harness.advance(Duration::from_millis(400));
-    let at = harness.centre(".ds-row-more").expect("the button");
-    harness.send(Input::pointer_move(at));
-    harness.send(Input::click(at));
-    harness.advance(Duration::from_millis(100));
-    let log = harness.text_of(".log").unwrap_or_default();
-    assert!(log.starts_with("press;"), "the press comes first: {log}");
-    assert!(log.ends_with("rect;"), "the rect follows: {log}");
 }
 
 #[expect(

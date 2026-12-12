@@ -23,7 +23,7 @@
 /// It is bumped when a public name is renamed or removed, and not when one is added: a look made
 /// for an earlier number may have lost a part, a look made for a later one cannot have. A look
 /// Extension records the number it was made against (`styles_for`).
-pub const SURFACE: u32 = 1;
+pub const SURFACE: u32 = 2;
 
 /// One component's public class names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,11 +175,6 @@ pub const COMPONENTS: &[ComponentSelectors] = &[
         parts: &["icon", "label"],
     },
     ComponentSelectors {
-        component: "Capsule",
-        root: "ds-capsule",
-        parts: &["readout", "divider"],
-    },
-    ComponentSelectors {
         component: "Checkbox",
         root: "ds-checkbox",
         parts: &["indicator", "label"],
@@ -308,11 +303,6 @@ pub const COMPONENTS: &[ComponentSelectors] = &[
         component: "Slider",
         root: "ds-slider",
         parts: &["track", "fill", "thumb", "icon", "tick"],
-    },
-    ComponentSelectors {
-        component: "SpacesBar",
-        root: "ds-spaces-bar",
-        parts: &["space", "thumb", "backdrop", "name", "add"],
     },
     ComponentSelectors {
         component: "TextField",

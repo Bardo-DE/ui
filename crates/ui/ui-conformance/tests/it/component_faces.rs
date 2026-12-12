@@ -9,12 +9,13 @@ use dioxus::prelude::*;
 use image::RgbaImage;
 use probe::{distance, keep, modal, pixel, pixels, rect};
 use std::time::Duration;
-use ui_components::components::app::space_editor::DotIndex;
 use ui_components::components::controls::button_model::Bezel;
 use ui_components::prelude::*;
 use ui_components::style::space::presets::PRESETS;
 use ui_components::style::tokens::control_size::ControlSize;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::prelude::SpaceEditor;
+use ui_spaces::space_editor::DotIndex;
 
 const VIEW: Viewport = Viewport {
     width: 480,
@@ -26,7 +27,7 @@ const VIEW: Viewport = Viewport {
 #[component]
 fn Root(children: Element) -> Element {
     rsx! {
-        Ds { sheet: Some(ui_shell::stylesheet()), appearance: Appearance::default(), material: Material::Window, {children} }
+        Ds { sheet: Some(crate::support::sheet::stylesheet()), appearance: Appearance::default(), material: Material::Window, {children} }
     }
 }
 

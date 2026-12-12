@@ -1,8 +1,7 @@
-//! The list, sidebar and Space-frame components (design/04-COMPONENTS.md sections 8, 16, 17, 19,
+//! The list and sidebar components (design/04-COMPONENTS.md sections 8, 16, 17, 19,
 //! 26-28, 32-35): every component in every state rendered through dioxus-ssr and
 //! linted as markup and checked against its component's sheets; roster-driven lists at each
-//! moment of a row's exit; the drag ghost driven by a `DragTracker`; the Space editor's field
-//! plane decoded and probed; and the contrast pills against `space::readout`.
+//! moment of a row's exit; and the drag ghost driven by a `DragTracker`.
 
 mod cases;
 use crate::css_scan;
@@ -13,15 +12,11 @@ mod live;
 mod motion;
 mod rows;
 use crate::support::scoped;
-mod strip_press;
-mod thread_row;
 
 use cases::CASES;
 use css_scan::{classes, styles_class};
 use dioxus::prelude::*;
 use rows::ROW_CASES;
-use strip_press::STRIP_PRESS_CASES;
-use thread_row::THREAD_ROW_CASES;
 use ui_motion::drag::{DragPhase, DragTracker, use_drag};
 use ui_motion::presence::Exit;
 
@@ -56,17 +51,6 @@ fn render(make: fn() -> Element) -> String {
 /// renders.
 fn sheets(component: &str) -> Vec<&'static str> {
     let own: &[&str] = match component {
-        "thread_row" | "roster" => &[
-            "thread_row",
-            "row",
-            "list",
-            "hover_strip",
-            "row_more",
-            "button",
-            "provider_mark",
-            "chip",
-            "text_runs",
-        ],
         "row" => &[
             "row",
             "disclosure",
@@ -85,8 +69,6 @@ fn sheets(component: &str) -> Vec<&'static str> {
         "list" => &[
             "list",
             "row",
-            "thread_row",
-            "hover_strip",
             "button",
             "provider_mark",
             "chip",
@@ -96,9 +78,6 @@ fn sheets(component: &str) -> Vec<&'static str> {
             "disclosure",
             "text_runs",
         ],
-        "pin_tile" => &["pin_tile", "avatar", "provider_mark", "badge"],
-        "hover_strip" => &["hover_strip", "icon_button"],
-        "row_more" => &["row_more"],
         "drag" => &["drag_ghost"],
         other => return sheet(other).into_iter().collect(),
     };
@@ -117,19 +96,10 @@ fn sheet(name: &str) -> Option<&'static str> {
 /// by its attributes, spike S6) and the `.ds-truncate` utility.
 const SHARED: &[&str] = &["ds-ic", "ds-truncate"];
 
-/// A class a component here draws that another component's sheet styles: the picker's Space dot
-/// is the `space_editor` sheet's (FINDINGS "The picker's Space dot").
-const STYLED_ABOVE: &[&str] = &["ds-space-dot"];
-
 #[test]
 fn every_list_component_renders_clean_and_is_styled_by_its_component() {
     let mut failures = Vec::new();
-    for case in CASES
-        .iter()
-        .chain(ROW_CASES)
-        .chain(THREAD_ROW_CASES)
-        .chain(STRIP_PRESS_CASES)
-    {
+    for case in CASES.iter().chain(ROW_CASES) {
         let name = format!("lists/{}/{}", case.component, case.state);
         let html = render(case.make);
         failures.extend(specimen::lint(&name, &html).err());
@@ -142,8 +112,7 @@ fn every_list_component_renders_clean_and_is_styled_by_its_component() {
             continue;
         }
         for class in classes(&html) {
-            if SHARED.contains(&class) || STYLED_ABOVE.contains(&class) || !class.starts_with("ds-")
-            {
+            if SHARED.contains(&class) || !class.starts_with("ds-") {
                 continue;
             }
             if !css.iter().any(|sheet| styles_class(sheet, class)) {

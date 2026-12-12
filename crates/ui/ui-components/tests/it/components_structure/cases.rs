@@ -2,9 +2,6 @@
 //! walks. One `Case` is one component in one state.
 
 use dioxus::prelude::*;
-use ui_components::components::chrome::capsule::model::{CapsuleSlot, LevelSlot, ScrubSlot};
-use ui_components::components::chrome::capsule::priority::essentials;
-use ui_components::components::chrome::capsule::view::Capsule;
 use ui_components::components::chrome::sidebar::Sidebar;
 use ui_components::components::chrome::sidebar_model::{SidebarFill, SidebarSection};
 use ui_components::components::chrome::split_view::model::{PaneSpec, SplitPane};
@@ -15,14 +12,12 @@ use ui_components::components::chrome::toolbar::view::Toolbar;
 use ui_components::components::chrome::window_frame::WindowTitlebar;
 use ui_components::components::controls::button_model::{Bezel, ImagePosition};
 use ui_components::components::controls::checkbox::Checkbox;
-use ui_components::components::controls::scrubber_model::BufferedRange;
 use ui_components::components::fields::field_row::{FieldGroup, FieldRow, RowLayout};
 use ui_components::components::lists::table::model::{
     CellAlign, Sort, SortDirection, TableColumn, TableRow,
 };
 use ui_components::components::lists::table::view::Table;
 use ui_components::components::overlays::drag_ghost::DragCount;
-use ui_components::motion::spring::Millis;
 use ui_components::prelude::*;
 use ui_core::vocab::RowState;
 use ui_style::tokens::control_size::{ControlSize, SidebarSize};
@@ -41,42 +36,6 @@ fn items() -> Vec<ToolbarItem<u8>> {
         ToolbarItem::new(1, "Share", Icon::Upload),
         ToolbarItem::new(2, "Tag", Icon::Tag).toggle(Check::On),
         ToolbarItem::new(3, "Search", Icon::Search).with(Availability::Disabled),
-    ]
-}
-
-fn capsule_slots() -> Vec<CapsuleSlot<u8>> {
-    vec![
-        CapsuleSlot::Item(ToolbarItem::new(0, "Zoom out", Icon::Minus)),
-        CapsuleSlot::Readout("100%".to_owned()),
-        CapsuleSlot::Item(ToolbarItem::new(1, "Zoom in", Icon::Plus)),
-        CapsuleSlot::Divider,
-        CapsuleSlot::Item(ToolbarItem::new(2, "Rotate", Icon::Refresh).toggle(Check::On)),
-        CapsuleSlot::Item(ToolbarItem::new(3, "Info", Icon::Info).with(Availability::Disabled)),
-    ]
-}
-
-/// A media player's capsule: play, elapsed, the progress bar, what is left, the level, a button.
-fn media_slots() -> Vec<CapsuleSlot<u8>> {
-    vec![
-        CapsuleSlot::Item(ToolbarItem::new(0, "Play", Icon::Play)),
-        CapsuleSlot::Readout("1:03".to_owned()),
-        CapsuleSlot::Scrub(ScrubSlot {
-            label: "Position".to_owned(),
-            position: Fraction(350),
-            length: Millis(180_000),
-            buffered: vec![BufferedRange {
-                from: Fraction(0),
-                to: Fraction(600),
-            }],
-            availability: Availability::Enabled,
-        }),
-        CapsuleSlot::Readout("-1:57".to_owned()),
-        CapsuleSlot::Level(LevelSlot {
-            label: "Volume".to_owned(),
-            value: Fraction(700),
-            availability: Availability::Enabled,
-        }),
-        CapsuleSlot::Item(ToolbarItem::new(1, "Info", Icon::Info)),
     ]
 }
 
@@ -137,21 +96,6 @@ pub const CASES: &[Case] = &[
         component: "table",
         state: "descending",
         make: || rsx! { Table::<u8, u8> { label: "Files", columns: columns(), rows: table_rows(), sort: Some(Sort { column: 1, direction: SortDirection::Descending }), on_sort: |_| {}, onselect: |_| {} } },
-    },
-    Case {
-        component: "capsule",
-        state: "shown",
-        make: || rsx! { Capsule::<u8> { label: "Controls", slots: essentials(capsule_slots()), shown: true, onpick: |_| {} } },
-    },
-    Case {
-        component: "capsule",
-        state: "media",
-        make: || rsx! { Capsule::<u8> { label: "Playback", slots: essentials(media_slots()), shown: true, onpick: |_| {} } },
-    },
-    Case {
-        component: "capsule",
-        state: "hidden",
-        make: || rsx! { Capsule::<u8> { label: "Controls", slots: essentials(capsule_slots()), shown: false, onpick: |_| {} } },
     },
     Case {
         component: "toolbar",

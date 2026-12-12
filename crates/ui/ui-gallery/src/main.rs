@@ -8,6 +8,7 @@ mod data_uri;
 mod details_states;
 mod details_views;
 mod error;
+mod kit;
 mod legibility;
 mod page;
 mod pages;

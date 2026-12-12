@@ -4,12 +4,13 @@
 use crate::axes::{Axes, PresetIndex};
 use crate::pages::{Caption, Section};
 use dioxus::prelude::*;
-use ui_components::components::app::space_editor::DotIndex;
-use ui_components::components::app::space_editor::rows::{EditorFrame, MeasuredIn, MotionChoice};
 use ui_components::components::controls::chip::{Chip, ChipVariant};
 use ui_components::prelude::*;
 use ui_components::style::space::frame_vars::FrameVars;
 use ui_components::style::space::palette::readout::readout;
+use ui_spaces::prelude::{DotFace, SpaceDot, SpaceEditor};
+use ui_spaces::space_editor::DotIndex;
+use ui_spaces::space_editor::rows::{EditorFrame, MeasuredIn, MotionChoice};
 
 /// The Space page.
 #[component]

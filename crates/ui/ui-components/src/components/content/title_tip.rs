@@ -48,14 +48,14 @@ enum Say {
 }
 /// A control's title and the handles that show it. Built once per render; cloning it is cheap.
 #[derive(Clone)]
-pub(crate) struct Tip {
+pub struct Tip {
     say: Say,
     key: HoverKey,
     element: Signal<Option<MountedRef>>,
 }
 
 /// How `title` is shown here. Called unconditionally, every render, as it holds hooks.
-pub(crate) fn use_tip(title: Option<TipText>) -> Tip {
+pub fn use_tip(title: Option<TipText>) -> Tip {
     let key = use_hook(own_key);
     let element = use_signal(|| None::<MountedRef>);
     let port = try_consume_context::<TipPort>();
@@ -72,7 +72,7 @@ pub(crate) fn use_tip(title: Option<TipText>) -> Tip {
 
 impl Tip {
     /// The value of the control's `title` attribute.
-    pub(crate) fn native(&self) -> Option<String> {
+    pub fn native(&self) -> Option<String> {
         match &self.say {
             Say::Native(text) => Some(text.clone()),
             Say::Nothing | Say::Tip(..) => None,
@@ -102,14 +102,14 @@ impl Tip {
     }
 
     /// The control's element mounted: kept, to place the tip below it.
-    pub(crate) fn mounted(&self, event: &MountedEvent) {
+    pub fn mounted(&self, event: &MountedEvent) {
         let mut element = self.element;
         element.set(Some(MountedRef(event.data())));
     }
 
     /// The pointer came over the control. The innermost control wins, as a hover target does: it
     /// handles the pointer and stops it.
-    pub(crate) fn over(&self, event: &MouseEvent) {
+    pub fn over(&self, event: &MouseEvent) {
         if let Say::Tip(_, port) = &self.say {
             event.stop_propagation();
             port.over
@@ -118,21 +118,21 @@ impl Tip {
     }
 
     /// The pointer left the control.
-    pub(crate) fn out(&self) {
+    pub fn out(&self) {
         if let Say::Tip(_, port) = &self.say {
             port.out.call(());
         }
     }
 
     /// A press removes the tip at once, not warm.
-    pub(crate) fn press(&self) {
+    pub fn press(&self) {
         if let Say::Tip(_, port) = &self.say {
             port.press.call(());
         }
     }
 
     /// The tip's surface, drawn beside the control (it takes no place in the layout).
-    pub(crate) fn surface(&self) -> Element {
+    pub fn surface(&self) -> Element {
         match &self.say {
             Say::Tip(text, port) => (port.surface)(text.clone(), self.key.clone()),
             Say::Nothing | Say::Native(_) => rsx! {},

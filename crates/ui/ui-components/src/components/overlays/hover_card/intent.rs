@@ -1,7 +1,7 @@
 //! Driving the hover-intent machine from a caller's own pointer hooks.
 //!
 //! [`HoverTarget`](super::HoverTarget) wraps what it hooks in an element of its own. A caller
-//! that already has the pointer (a row's `PartHooks`, a pin, a Today item) keys the card on its
+//! that already has the pointer (a row's own pointer hooks, a Today item) keys the card on its
 //! own events instead: [`use_hover_intent`] hands it the same hub and anchor book the target
 //! uses, and [`HoverDriver::over`] files the anchor and feeds the machine in one call, so the
 //! 500 ms wait, the 150 ms close and the 400 ms warm window are the hub's, not re-implemented.

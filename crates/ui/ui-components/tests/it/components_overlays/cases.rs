@@ -3,9 +3,7 @@
 //! case's timers run first (a hover card's 450 ms intent, an entrance settling).
 
 use dioxus::prelude::*;
-use ui_components::components::app::link_pill::{LinkPill, LinkTarget};
 use ui_components::components::app::peek::Peek;
-use ui_components::components::app::send_pill::SendPill;
 use ui_components::components::content::avatar::{
     AvatarFace, AvatarShape, AvatarSize, AvatarTone, PersonHue,
 };
@@ -387,32 +385,6 @@ fn HookedTip() -> Element {
     }
 }
 
-/// The labels of a pick list: some on, the row that creates one under them.
-fn label_groups() -> Vec<PaletteGroup<u8>> {
-    let label = |value: u8, title: &str, on: Check| PaletteRow {
-        accessory: Accessory::Check(on),
-        keep_open: true,
-        ..PaletteRow::new(value, title)
-    };
-    vec![
-        PaletteGroup::list(
-            "Labels",
-            vec![
-                label(1, "Invoices", Check::On),
-                label(2, "Travel", Check::Off),
-                label(3, "Family", Check::Off),
-            ],
-        ),
-        PaletteGroup::list(
-            "",
-            vec![PaletteRow {
-                leading: RowLeading::Icon(Icon::Plus),
-                ..PaletteRow::new(4, "Create “Tra”")
-            }],
-        ),
-    ]
-}
-
 pub const CASES: &[Case] = &[
     // Menu: each placement, an empty list, disabled items and submenus, status lines.
     Case {
@@ -589,19 +561,6 @@ pub const CASES: &[Case] = &[
         make: || rsx! { Menu { placement: MenuPlacement::Popup, anchor: Anchor::Rect(button_rect()), items: snooze_hints(), onpick: |_| {}, onclose: |()| {} } },
         wait: NOW,
     },
-    // Pick list: a filterable list in a popover, toggle rows, a Create row; and nothing matching.
-    Case {
-        component: "pick_list",
-        state: "results",
-        make: || rsx! { PickList { anchor: Anchor::Rect(button_rect()), label: "Labels", placeholder: "Filter labels", query: "tra", groups: label_groups(), empty: "No label matches.", oninput: |_| {}, onpick: |_: u8| {}, onclose: |()| {} } },
-        wait: NOW,
-    },
-    Case {
-        component: "pick_list",
-        state: "empty",
-        make: || rsx! { PickList::<u8> { anchor: Anchor::Rect(button_rect()), label: "Move to", placeholder: "Filter folders", query: "zz", groups: PaletteGroups::default(), empty: "No folder matches.", oninput: |_| {}, onpick: |_| {}, onclose: |()| {} } },
-        wait: NOW,
-    },
     // Tooltip: at rest under the pointer's wait, and caller-driven up and down.
     Case {
         component: "tooltip",
@@ -736,38 +695,6 @@ pub const CASES: &[Case] = &[
         state: "app-icon",
         make: || rsx! { CommandPalette { label: "Launch", placeholder: "Search apps, windows, actions", query: "fi", tokens: Vec::new(), groups: app_groups(), empty: "Nothing matches.", oninput: |_| {}, onpick: |_: u8| {}, onclose: |_| {}, host: CommandPaletteHost::Surface } },
         wait: NOW,
-    },
-    // LinkPill: honest and lying.
-    Case {
-        component: "link_pill",
-        state: "honest",
-        make: || rsx! { LinkPill { href: "https://www.example.org/a".to_string(), oncopy: |_| {}, target: LinkTarget::Honest { scheme_sub: "https://www.".to_string(), registered: "rfc-editor.org".to_string(), path: "/rfc/rfc1939".to_string() } } },
-        wait: NOW,
-    },
-    Case {
-        component: "link_pill",
-        state: "lying",
-        make: || rsx! { LinkPill { href: "https://www.example.org/a".to_string(), oncopy: |_| {}, target: LinkTarget::Lying { registered: "g00gle-security.xyz".to_string(), shown: "google.com".to_string() } } },
-        wait: NOW,
-    },
-    // SendPill: mounted below the edge, up a frame later, done.
-    Case {
-        component: "send_pill",
-        state: "mounted",
-        make: || rsx! { SendPill { text: "Sending in 3 s", progress: Fraction(400), operation: Operation::Running(PendingToken::start()), onundo: |()| {} } },
-        wait: NOW,
-    },
-    Case {
-        component: "send_pill",
-        state: "counting",
-        make: || rsx! { SendPill { text: "Sending in 3 s", progress: Fraction(400), operation: Operation::Running(PendingToken::start()), onundo: |()| {} } },
-        wait: FRAME,
-    },
-    Case {
-        component: "send_pill",
-        state: "done",
-        make: || rsx! { SendPill { text: "Sent", progress: Fraction(1000), operation: Operation::Idle, onundo: |()| {} } },
-        wait: FRAME,
     },
     // EmptyState: each form, with an action and with Retry.
     Case {
@@ -937,62 +864,4 @@ pub const CASES: &[Case] = &[
         make: || rsx! { SidePanel { label: "Notification Center", shown: false, p { "Nothing new." } } },
         wait: NOW,
     },
-    // SpacesBar: collapsed, a row of names with the current one marked and one that could take a
-    // drop; expanded, thumbnails with one picture, the current one and the one a drag is over.
-    Case {
-        component: "spaces_bar",
-        state: "collapsed",
-        make: || rsx! { SpacesBar { label: "Spaces", spaces: bar_spaces(), shown: true, on_pick: |_| {} } },
-        wait: NOW,
-    },
-    Case {
-        component: "spaces_bar",
-        state: "expanded",
-        make: || rsx! { SpacesBar { label: "Spaces", spaces: bar_thumbnails(), shown: true, expanded: Some(true), on_pick: |_| {} } },
-        wait: NOW,
-    },
-    // The plus lit by a drag, and the Spaces over their backdrops (one with a picture on it).
-    Case {
-        component: "spaces_bar",
-        state: "plus-lit",
-        make: || rsx! { SpacesBar { label: "Spaces", spaces: bar_backdrops(), shown: true, expanded: Some(true), add_drop: DropState::Target, on_add: |()| {}, on_pick: |_| {} } },
-        wait: NOW,
-    },
-    Case {
-        component: "spaces_bar",
-        state: "backdrops",
-        make: || rsx! { SpacesBar { label: "Spaces", spaces: bar_backdrops(), shown: true, expanded: Some(true), on_pick: |_| {} } },
-        wait: NOW,
-    },
 ];
-
-/// Three Spaces, the second on show and the third able to take a drop.
-fn bar_spaces() -> Vec<SpaceTile> {
-    vec![
-        SpaceTile::new(BarSpaceKey("1".to_owned()), "Desktop 1"),
-        SpaceTile::new(BarSpaceKey("2".to_owned()), "Desktop 2").current(true),
-        SpaceTile::new(BarSpaceKey("3".to_owned()), "Desktop 3").in_drag(DropState::Accepts),
-    ]
-}
-
-/// Two Spaces: the one on show has a picture, the other has a drag over it and none.
-fn bar_thumbnails() -> Vec<SpaceTile> {
-    vec![
-        SpaceTile::new(BarSpaceKey("1".to_owned()), "Desktop 1")
-            .current(true)
-            .thumbnail(ImageSource("data:image/png;base64,AAAA".to_owned())),
-        SpaceTile::new(BarSpaceKey("2".to_owned()), "Desktop 2").in_drag(DropState::Target),
-    ]
-}
-
-/// Two Spaces over a backdrop: the first with a picture on it, the second the backdrop alone.
-fn bar_backdrops() -> Vec<SpaceTile> {
-    let wall = ImageSource("data:image/png;base64,BBBB".to_owned());
-    vec![
-        SpaceTile::new(BarSpaceKey("1".to_owned()), "Desktop 1")
-            .current(true)
-            .backdrop(wall.clone())
-            .thumbnail(ImageSource("data:image/png;base64,AAAA".to_owned())),
-        SpaceTile::new(BarSpaceKey("2".to_owned()), "Desktop 2").backdrop(wall),
-    ]
-}

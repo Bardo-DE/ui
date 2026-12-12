@@ -3,9 +3,9 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::spaces::{Spaces, SpacesFoot, Switched, use_spaces};
 use ui_components::prelude::*;
 use ui_harness::{Clock, Harness, HarnessConfig, Part, Viewport};
+use ui_spaces::spaces::{Spaces, SpacesFoot, Switched, use_spaces};
 
 const VIEW: Viewport = Viewport {
     width: 420,
@@ -22,7 +22,7 @@ fn foot(new_space: bool, count: usize) -> Element {
     );
     let new_payload = use_callback(|()| ());
     rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
             div { style: "padding:24px; width:260px",
                 SpacesFoot { handle: spaces, new_payload, new_space }
             }

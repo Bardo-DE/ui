@@ -33,7 +33,7 @@ pub enum Page {
     /// Popover, sheet, alert, side panel, tooltip, hover card, toast, empty state and
     /// skeleton, in every state (design/30 sections 2.5 and 2.9).
     Feedback,
-    /// App features: pinned tiles, Today tabs, the edge-peek sidebar, the link pill, grouped
+    /// App features: Today tabs, the edge-peek sidebar, grouped
     /// launcher commands and Space switching (design/30 section 2.11).
     App,
     /// The Spaces kit: a toy notes app with the sidebar head and foot, the Space's menu and

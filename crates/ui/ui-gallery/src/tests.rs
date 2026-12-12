@@ -14,7 +14,7 @@ use ui_lint::{Exception, LintConfig, Profile, markup};
 /// Offences in the UI kit's own markup the gallery lives with: none. Every one would be drawn by a
 /// The UI kit component, not by the gallery, and a gap reported to Bardo (the Gaps page lists them).
 /// The computed custom properties the UI kit writes inline on its own elements (the `--f-*` frame,
-/// `--f-grad`, `--av-bg`, `--pc`, a Space dot's `--dot-c*`) and the `SendPill`'s marked ring are
+/// `--f-grad`, `--av-bg`, `--pc`, a Space dot's `--dot-c*`) and the progress indicator's marked ring are
 /// not offences. The Space editor's five inline gradients and fills were the last.
 const EXCEPTIONS: &[Exception] = &[];
 
@@ -33,11 +33,11 @@ fn rendered(page: Page) -> String {
 
 #[test]
 fn every_page_renders_bardo_markup_only() {
-    let css = format!("{}\n{}", ui_shell::stylesheet(), style::CSS);
+    let css = format!("{}\n{}", crate::kit::stylesheet(), style::CSS);
     let config = LintConfig {
         profile: Profile::Strict,
         exceptions: EXCEPTIONS,
-        ..LintConfig::new(&ui_shell::kits())
+        ..LintConfig::new(&crate::kit::kits())
     };
     let mut failures = Vec::new();
     for page in Page::ALL.iter().copied() {

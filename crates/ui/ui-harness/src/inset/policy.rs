@@ -117,11 +117,6 @@ pub const BARDO_ALLOW: &[Allow] = &[
         reason: "the scrubber's time tooltip: `padding: --s-2 --s-6` (scrubber.css, 04-COMPONENTS.md section 22 tooltip)",
     },
     Allow {
-        when: &["ds-send-pill"],
-        min: Px(6.0),
-        reason: "the send pill's trailing edge is `--s-6`: the consumer's PillAction button sits inside it (send_pill.css; 12 leading)",
-    },
-    Allow {
         when: &["ds-menu-item"],
         min: Px(6.0),
         reason: "an item with a state column starts at `--s-2` and its 14 px check glyph is centred in the 22 px column (design/27 section 13.3: 22 px check column); an item without one is held to 8 (`data-state-column=absent`, item.css)",

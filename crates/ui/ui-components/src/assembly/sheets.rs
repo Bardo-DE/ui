@@ -3,7 +3,7 @@
 //! reads the list to find one sheet by name.
 
 /// `(sheet name, css)`, in cascade order.
-pub(crate) const SHEETS: [(&str, &str); 94] = [
+pub(crate) const SHEETS: [(&str, &str); 80] = [
     ("alert", include_str!("../components/overlays/alert.css")),
     ("avatar", include_str!("../components/content/avatar.css")),
     ("badge", include_str!("../components/controls/badge.css")),
@@ -12,10 +12,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         include_str!("../components/overlays/banner_action_row.css"),
     ),
     ("button", include_str!("../components/controls/button.css")),
-    (
-        "capsule",
-        include_str!("../components/chrome/capsule/capsule.css"),
-    ),
     (
         "checkbox",
         include_str!("../components/controls/checkbox.css"),
@@ -85,10 +81,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         include_str!("../components/overlays/hover_card.css"),
     ),
     (
-        "hover_strip",
-        include_str!("../components/app/hover_strip.css"),
-    ),
-    (
         "icon_tile",
         include_str!("../components/forms/icon_tile.css"),
     ),
@@ -117,15 +109,10 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         "level_indicator",
         include_str!("../components/controls/level_indicator.css"),
     ),
-    ("link_pill", include_str!("../components/app/link_pill.css")),
     ("list", include_str!("../components/lists/list/list.css")),
     (
         "marquee",
         include_str!("../components/lists/marquee/marquee.css"),
-    ),
-    (
-        "name_cell",
-        include_str!("../components/lists/name_cell/name_cell.css"),
     ),
     (
         "loadable",
@@ -153,11 +140,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         include_str!("../components/controls/radio_group.css"),
     ),
     ("peek", include_str!("../components/app/peek.css")),
-    ("pin_tile", include_str!("../components/app/pin_tile.css")),
-    (
-        "pick_list",
-        include_str!("../components/menus/pick_list.css"),
-    ),
     (
         "pdf_thumb",
         include_str!("../components/content/pdf_thumb.css"),
@@ -184,7 +166,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         include_str!("../components/content/provider_mark.css"),
     ),
     ("row", include_str!("../components/lists/row/row.css")),
-    ("row_more", include_str!("../components/app/row_more.css")),
     ("scrim", include_str!("../components/overlays/scrim.css")),
     (
         "scroller",
@@ -198,7 +179,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         "segmented",
         include_str!("../components/controls/segmented.css"),
     ),
-    ("send_pill", include_str!("../components/app/send_pill.css")),
     ("sheet", include_str!("../components/overlays/sheet.css")),
     (
         "side_panel",
@@ -213,26 +193,10 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
         "skeleton_row",
         include_str!("../components/overlays/skeleton_row.css"),
     ),
-    (
-        "spaces_bar",
-        include_str!("../components/overlays/spaces_bar/spaces_bar.css"),
-    ),
     ("slider", include_str!("../components/controls/slider.css")),
     (
         "scrubber",
         include_str!("../components/controls/scrubber.css"),
-    ),
-    (
-        "space_editor",
-        include_str!("../components/app/space_editor.css"),
-    ),
-    (
-        "spaces",
-        include_str!("../components/app/spaces/spaces.css"),
-    ),
-    (
-        "path_control",
-        include_str!("../components/chrome/path_control/path_control.css"),
     ),
     (
         "progress",
@@ -245,10 +209,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
     (
         "stepper",
         include_str!("../components/fields/stepper/stepper.css"),
-    ),
-    (
-        "status_bar",
-        include_str!("../components/chrome/status_bar.css"),
     ),
     (
         "status_glyph",
@@ -266,10 +226,6 @@ pub(crate) const SHEETS: [(&str, &str); 94] = [
     (
         "text_runs",
         include_str!("../components/content/text_runs.css"),
-    ),
-    (
-        "thread_row",
-        include_str!("../components/app/thread_row.css"),
     ),
     ("toast", include_str!("../components/overlays/toast.css")),
     (

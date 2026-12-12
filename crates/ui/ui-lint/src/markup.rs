@@ -126,7 +126,7 @@ fn is_bardo_class(class: &str) -> bool {
 
 /// Why `name` with `classes` is hand-written markup Bardo should have drawn, if it is. An
 /// `<svg>` is the UI kit's when it is a `Glyph` (`.ds-ic`) or carries the `data-ds-svg` marker a
-/// component that draws its own vector (the `SendPill`'s ring) writes.
+/// component that draws its own vector (the progress indicator's ring) writes.
 fn raw_element(name: &str, classes: &[&str], marked: bool) -> Option<&'static str> {
     if name.eq_ignore_ascii_case("svg") {
         return (!classes.contains(&"ds-ic") && !marked)

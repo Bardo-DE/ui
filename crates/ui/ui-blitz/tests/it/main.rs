@@ -30,7 +30,6 @@ mod provide_host;
 mod resolved_token;
 mod root_contexts;
 mod selection_same_frame;
-mod strip_hit_area;
 mod styles_guard;
 mod support;
 mod user_style_reload;

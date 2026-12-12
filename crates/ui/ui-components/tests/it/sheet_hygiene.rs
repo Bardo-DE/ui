@@ -1,6 +1,6 @@
 //! The component sheets use tokens only: no colour, duration, font or unprefixed attribute
 //! selector written by hand. One scan over the sheets the component suites used to scan each for
-//! its own (controls, lists, forms, overlays, the Space editor); a new sheet is a name in the
+//! its own (controls, lists, forms, overlays); a new sheet is a name in the
 //! table, not a new test.
 
 use crate::css_scan::{STYLES, token_violations};
@@ -11,31 +11,25 @@ const SHEETS: &[&str] = &[
     "form_section",
     "icon_tile",
     "pane_stack",
-    "thread_row",
     "row",
     "list",
     "disclosure",
-    "hover_strip",
     "command_pill",
     "command_line",
-    "pin_tile",
     "provider_mark",
     "drag_ghost",
     "edge_peek",
     "text_runs",
     "command_palette",
     "hover_card",
-    "link_pill",
     "menu",
     "menu_item",
     "peek",
     "popover",
     "scrim",
-    "send_pill",
     "sheet",
     "toast",
     "tooltip",
-    "space_editor",
 ];
 
 #[test]

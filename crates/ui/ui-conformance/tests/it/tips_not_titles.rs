@@ -1,11 +1,9 @@
 //! Under `Ds` a hint reaches the person through the hover hub's tooltip, never as the plain
-//! `title` attribute: a provider mark, a pin tile and a Space dot write none, and hovering the
+//! `title` attribute: a provider mark and a Space dot write none, and hovering the
 //! dot draws the tip. Outside `Ds` there is no hub, so the plain `title` stays.
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
-use ui_components::components::app::row_more::RowMore;
 use ui_components::components::content::avatar::AvatarSize;
 use ui_components::components::content::provider_mark::MarkProvider;
 use ui_components::components::controls::chip::{Chip, ChipVariant};
@@ -14,6 +12,7 @@ use ui_components::components::lists::row::row::Outline;
 use ui_components::prelude::*;
 use ui_components::style::space::frame_vars::FrameVars;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::prelude::SpaceDot;
 
 const VIEW: Viewport = Viewport {
     width: 300,
@@ -24,10 +23,6 @@ const VIEW: Viewport = Viewport {
 fn parts() -> Element {
     rsx! {
         ProviderMark { provider: MarkProvider::Imap }
-        PinTile {
-            face: PinFace::Add { label: "Add account".to_owned(), hint: Some("Add Account".to_owned()) },
-            onclick: |_| {},
-        }
         SpaceDot {
             name: "Space 1",
             frame: FrameVars::of(&SpaceLook::default(), Scheme::Light),
@@ -44,7 +39,6 @@ fn parts() -> Element {
             tracking: Tracking::SelectOne(1),
             onchange: |_| {},
         }
-        RowMore { shown: Some(true), onclick: |_| {} }
         Chip {
             variant: ChipVariant::Person(MarkProvider::Imap.avatar(AvatarSize::Size28)),
             text: "Ada".to_owned(),
@@ -60,7 +54,7 @@ fn parts() -> Element {
 )]
 fn UnderDs() -> Element {
     rsx! {
-        Ds { appearance: Appearance::default(), material: Material::Window, {parts()} }
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Window, {parts()} }
     }
 }
 
@@ -89,7 +83,7 @@ fn under_ds_no_part_writes_a_title_attribute_and_outside_it_the_title_stays() {
     let bare = started(Bare);
     assert_eq!(
         bare.html().matches(" title=").count(),
-        7,
+        5,
         "the plain title is the fallback without Ds:\n{}",
         bare.html()
     );
@@ -116,7 +110,6 @@ fn hovering_a_space_dot_draws_its_tip() {
 /// Each named control with no words of its own, and the tip it shows: the name it carries.
 const NAMED: &[(&str, &str)] = &[
     (".ds-segmented-segment:first-child", "Music"),
-    (".ds-row-more", "More"),
     (".ds-chip-remove", "Remove"),
     (".ds-row-disclosure", "Expand"),
 ];

@@ -1,14 +1,12 @@
 //! `VirtualTable { outline }` draws the first column as an outline (a triangle on a branch, a gap on
 //! a leaf, an indent by depth, `aria-level` and `aria-expanded` on the row), reports a press on the
 //! triangle with the state asked for and Option widening it to the subtree, and answers Right and
-//! Left on the cursor's row. `NameCell` writes a glyph and a name cut from the middle to the room
-//! it was given.
+//! Left on the cursor's row.
 
 use dioxus::prelude::*;
 use std::fmt::Write as _;
 use ui_components::base::press::PointerButton;
 use ui_components::components::controls::scroller::handle::use_scroller;
-use ui_components::components::lists::name_cell::NameCell;
 use ui_components::components::lists::table::model::TableColumn;
 use ui_components::components::lists::virtual_table::{OutlineRow, OutlineToggle, VirtualTable};
 use ui_components::prelude::*;
@@ -20,8 +18,6 @@ const VIEW: Viewport = Viewport {
     scale_percent: 100,
 };
 const NAME: &str = "holiday-picture-2026-final-edit.png";
-/// The room the name cell is given: 14 characters beside the icon.
-const ROOM: Px = Px(120.0);
 
 #[expect(
     non_snake_case,
@@ -35,9 +31,7 @@ fn Page() -> Element {
         TableColumn::new(1u8, "Kind", Px(80.0)),
     ];
     let cell = Callback::new(|(_, column): (usize, usize)| match column {
-        0 => rsx! {
-            NameCell { icon: IconSource::Glyph(Icon::File), name: NAME, room: ROOM }
-        },
+        0 => rsx! { "{NAME}" },
         _ => rsx! { "Picture" },
     });
     let outline = Callback::new(|row: usize| match row {
@@ -146,22 +140,4 @@ fn right_opens_the_cursor_row_and_left_does_nothing_on_a_row_that_is_closed() {
     assert_eq!(log(&harness), "", "row 0 is closed already");
     harness.send(Input::key(ShortcutKey::Right));
     assert_eq!(log(&harness), "0:true:Row,");
-}
-
-#[test]
-fn a_name_is_cut_from_the_middle_to_its_room_and_keeps_its_extension() {
-    let harness = harness();
-    let shown = harness.text_of(".ds-name-text").expect("a name");
-    assert_eq!(shown.chars().count(), 14, "{shown}");
-    assert!(
-        shown.contains('…')
-            && std::path::Path::new(&shown)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("png")),
-        "{shown}"
-    );
-    assert_eq!(
-        harness.attr(".ds-name-text", "aria-label").as_deref(),
-        Some(NAME)
-    );
 }

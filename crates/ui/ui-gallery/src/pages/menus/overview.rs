@@ -34,7 +34,7 @@ pub fn MenusPage() -> Element {
     rsx! {
         Menus {}
         Items {}
-        crate::pages::menus::pick::HintsAndPickList {}
+        crate::pages::menus::pick::Hints {}
         crate::pages::menus::field::FieldAndCard {}
         crate::pages::menus::search::SearchSuggestions {}
         crate::pages::menus::tips::KeptItemsAndTips {}
@@ -411,29 +411,6 @@ fn PopUps() -> Element {
                         kind: PopUpKind::Overflow,
                         items: options(),
                         title: Some("More".to_string()),
-                        onpick: move |value| pulled.set(format!("item {value}")),
-                    }
-                }
-                Specimen { name: "PullDownButton", code: "PullDownButton".to_string(),
-                    PullDownButton::<u8> {
-                        items: options(),
-                        icon: Some(IconSource::Glyph(Icon::Plus)),
-                        title: Some("Actions".to_string()),
-                        onpick: move |value| pulled.set(format!("item {value}")),
-                    }
-                }
-                Specimen { name: "PullDownButton, icon",
-                    PullDownButton::<u8> {
-                        items: options(),
-                        icon: Some(IconSource::Glyph(Icon::Ellipsis)),
-                        onpick: move |value| pulled.set(format!("item {value}")),
-                    }
-                }
-                Specimen { name: "PullDownButton, chevron only",
-                    PullDownButton::<u8> {
-                        items: options(),
-                        face: PullDownFace::Chevron,
-                        common: Common { aria_label: Some("Space actions".to_owned()), ..Common::default() },
                         onpick: move |value| pulled.set(format!("item {value}")),
                     }
                 }

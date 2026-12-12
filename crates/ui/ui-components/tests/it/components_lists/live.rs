@@ -1,9 +1,9 @@
 //! A `List` driven by its own settle timers: its roster inside a `Ds` environment at the Reduced
-//! level (every settle 94 ms), drawn with `ThreadRow`s, the `VirtualDom` polled on a small
+//! level (every settle 94 ms), drawn with `Row`s, the `VirtualDom` polled on a small
 //! `block_on` until each state has settled.
 
 use super::dom_time::TimedDom;
-use super::rows::listed_thread;
+use super::rows::listed_row;
 use super::scoped::scope;
 use dioxus::prelude::*;
 use std::time::Duration;
@@ -15,7 +15,7 @@ fn app() -> Element {
     rsx! {
         List::<&'static str> {
             label: "Threads",
-            items: keys().into_iter().map(|key| listed_thread(key, true)).collect::<Vec<_>>(),
+            items: keys().into_iter().map(|key| listed_row(key)).collect::<Vec<_>>(),
         }
     }
 }

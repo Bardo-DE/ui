@@ -1,6 +1,6 @@
 /* ProviderMark (design/04-COMPONENTS.md section 28): `S:552-560`. The tile is on the control
    ladder (`data-size` mini 11, small 13, regular 14; large 64 (a header avatar)); where a mark sits on
-   a `PinTile` is that tile's rule. The white chip is
+   a tile is that tile's rule. The white chip is
    `--mark-ground` and the provider's identity colour arrives inline as `--pc` (O-3); the rings
    are `--shadow-mark` and `--shadow-mark-tile`. Attribute selectors carry `*|` (spike S2).
    Static: no hover, focus or motion. */

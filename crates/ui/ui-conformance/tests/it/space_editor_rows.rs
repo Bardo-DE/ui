@@ -4,10 +4,11 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
-use ui_components::components::app::space_editor::DotIndex;
-use ui_components::components::app::space_editor::rows::{MeasuredIn, MotionChoice};
 use ui_components::prelude::*;
 use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
+use ui_spaces::prelude::SpaceEditor;
+use ui_spaces::space_editor::DotIndex;
+use ui_spaces::space_editor::rows::{MeasuredIn, MotionChoice};
 
 const VIEW: Viewport = Viewport {
     width: 420,
@@ -28,7 +29,7 @@ fn Editor() -> Element {
     let mut name = use_signal(|| "Work".to_string());
     let mut motion = use_signal(|| Motion::Standard);
     rsx! {
-        Ds { sheet: Some(ui_shell::stylesheet()), appearance: Appearance::default(), material: Material::Sheet,
+        Ds { sheet: Some(ui_spaces::stylesheet()), appearance: Appearance::default(), material: Material::Sheet,
             p { class: "name", "{name}" }
             p { class: "motion", "{motion().slug()}" }
             div { style: "width:380px",

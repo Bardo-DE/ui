@@ -8,7 +8,7 @@ Prefer token overrides (`.ds { --accent: ...; --t-quick: 120ms }`) to selectors:
 re-theme every surface consistently, and every token variable
 (`--<prefix><slug>`) is public.
 
-The surface is version 1: it is bumped when a listed name is renamed or removed.
+The surface is version 2: it is bumped when a listed name is renamed or removed.
 
 ## Surfaces
 
@@ -22,7 +22,6 @@ The surface is version 1: it is bumped when a listed name is renamed or removed.
 | Avatar | `.ds-avatar` | none yet |
 | Badge | `.ds-badge` | `.ds-badge-label` |
 | Button | `.ds-button` | `.ds-button-icon`, `.ds-button-label` |
-| Capsule | `.ds-capsule` | `.ds-capsule-readout`, `.ds-capsule-divider` |
 | Checkbox | `.ds-checkbox` | `.ds-checkbox-indicator`, `.ds-checkbox-label` |
 | Chip | `.ds-chip` | `.ds-chip-remove` |
 | EmptyState | `.ds-empty-state` | `.ds-empty-state-icon`, `.ds-empty-state-title`, `.ds-empty-state-body`, `.ds-empty-state-action` |
@@ -49,7 +48,6 @@ The surface is version 1: it is bumped when a listed name is renamed or removed.
 | SkeletonRow | `.ds-skeleton-row` | `.ds-skeleton-row-lines` |
 | Scrubber | `.ds-scrubber` | `.ds-scrubber-track`, `.ds-scrubber-buffered`, `.ds-scrubber-fill`, `.ds-scrubber-thumb`, `.ds-scrubber-tooltip` |
 | Slider | `.ds-slider` | `.ds-slider-track`, `.ds-slider-fill`, `.ds-slider-thumb`, `.ds-slider-icon`, `.ds-slider-tick` |
-| SpacesBar | `.ds-spaces-bar` | `.ds-spaces-bar-space`, `.ds-spaces-bar-thumb`, `.ds-spaces-bar-backdrop`, `.ds-spaces-bar-name`, `.ds-spaces-bar-add` |
 | TextField | `.ds-text-field` | `.ds-text-field-frame`, `.ds-text-field-icon`, `.ds-text-field-suffix`, `.ds-text-field-help`, `.ds-text-field-tokens` |
 | Toast | `.ds-toast` | `.ds-toast-body`, `.ds-toast-action` |
 | Toggle | `.ds-toggle` | `.ds-toggle-track`, `.ds-toggle-indicator` |

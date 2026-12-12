@@ -9,7 +9,6 @@ use crate::pages::Section;
 use dioxus::prelude::*;
 use ui_components::base::selection::{Pick, RowSelection};
 use ui_components::components::controls::scroller::handle::use_scroller;
-use ui_components::components::lists::name_cell::NameCell;
 use ui_components::components::lists::table::model::TableColumn;
 use ui_components::components::lists::virtual_table::{
     OutlineRow, OutlineToggle, RowDrop, RowDropKind, RowDropTarget, ToggleReach, VirtualTable,
@@ -140,13 +139,7 @@ pub fn FileTableGallery() -> Element {
     let cell = Callback::new(move |(row, column): (usize, usize)| {
         let entry = &TREE[named[row]];
         match column {
-            0 => rsx! {
-                NameCell {
-                    icon: IconSource::Glyph(if entry.folder { Icon::Folder } else { Icon::File }),
-                    name: entry.name,
-                    room: Px(200.0 - 16.0 * f32::from(entry.depth)),
-                }
-            },
+            0 => rsx! { "{entry.name}" },
             _ => rsx! { if entry.folder { "Folder" } else { "Document" } },
         }
     });

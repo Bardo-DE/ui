@@ -1,20 +1,12 @@
-//! Lists: a live `List` of mail rows whose rows leave by the roster, heal and come back on undo;
-//! the mail rows a search draws; `Row` in every state; a source list; the notification column;
-//! pinned tiles; the hover strip.
+//! Lists: a live `List` of rows that leave by the roster, heal and come back on undo; `Row` in
+//! every state; a source list; the notification column; the drag ghost.
 
 use crate::pages::Section;
 use dioxus::prelude::*;
-use ui_components::components::app::hover_strip::{ActionId, HoverStrip, StripAction};
-use ui_components::components::app::pin_tile::{PinFace, PinTile};
-use ui_components::components::app::row_more::RowMore;
-use ui_components::components::app::thread_row::ThreadRow;
-use ui_components::components::content::provider_mark::{MarkProvider, MarkStyle};
 use ui_components::components::controls::button_model::Bezel;
-use ui_components::components::controls::chip::{Chip, ChipVariant};
 use ui_components::prelude::*;
 use ui_components::stack::toast_hub::{UndoToken, use_toast_hub};
 use ui_components::style::tokens::control_size::ControlSize;
-use ui_components::style::tokens::hex::{Colour, Hex};
 use ui_core::vocab::RowState;
 
 /// One sample thread: sender, subject, snippet, time.
@@ -91,15 +83,12 @@ impl ThreadId {
 pub fn ListsPage() -> Element {
     rsx! {
         LiveList {}
-        crate::pages::lists::strip::MoreButton {}
         Grouped {}
         crate::pages::lists::rows::RowGallery {}
         crate::pages::lists::headers::HeaderGallery {}
         crate::pages::lists::virtual_rows::VirtualGallery {}
         crate::pages::lists::collection::CollectionGallery {}
         crate::pages::lists::file_table::FileTableGallery {}
-        crate::pages::lists::search::SearchRows {}
-        crate::pages::lists::strip::StripPress {}
         crate::pages::lists::sidebar::Sidebar {}
         Tiles {}
     }
@@ -114,7 +103,6 @@ fn LiveList() -> Element {
     let mut next = use_signal(|| 5u32);
     let mut removed = use_signal(Removed::new);
     let mut selected = use_signal(|| None::<ThreadId>);
-    let mut starred = use_signal(Vec::<ThreadId>::new);
     let toasts = use_toast_hub();
     let mut remove = move |text: &str| {
         let target = selected().or_else(|| keys.peek().first().copied());
@@ -158,16 +146,7 @@ fn LiveList() -> Element {
                     ThreadLine {
                         id,
                         selection: selected() == Some(id),
-                        star: if starred().contains(&id) { Check::On } else { Check::Off },
                         onselect: move |id| selected.set(Some(id)),
-                        onstar: move |(id, state)| {
-                            starred.with_mut(|starred| {
-                                starred.retain(|seen| *seen != id);
-                                if state == Check::On {
-                                    starred.push(id);
-                                }
-                            });
-                        },
                     }
                 },
             )
@@ -176,7 +155,7 @@ fn LiveList() -> Element {
     rsx! {
         Section {
             title: "List: rows that come and go",
-            note: "Remove the selected row (or the first) The row fades and slides up. The rows below close into the gap; Undo, or pull the toast's tab, brings the row back. Up and Down move the cursor and stop at the ends; letters jump to the next subject that starts with them.",
+            note: "Remove the selected row (or the first). The row fades and slides up. The rows below close into the gap; Undo, or pull the toast's tab, brings the row back. Up and Down move the cursor and stop at the ends; letters jump to the next subject that starts with them.",
             div { class: "g-row",
                 Button { label: "Add a row", icon: Some(Icon::Plus),
                     onclick: move |_| {
@@ -201,80 +180,24 @@ fn LiveList() -> Element {
 }
 
 #[component]
-fn ThreadLine(
-    id: ThreadId,
-    selection: bool,
-    star: Check,
-    onselect: EventHandler<ThreadId>,
-    onstar: EventHandler<(ThreadId, Check)>,
-) -> Element {
-    let (name, subject, snippet, time) = id.thread();
+fn ThreadLine(id: ThreadId, selection: bool, onselect: EventHandler<ThreadId>) -> Element {
+    let (_, subject, _, time) = id.thread();
     rsx! {
-        ThreadRow {
+        Row {
             state: RowState { selection, emphasis: id.emphasis(), ..RowState::default() },
-            name,
-            via: rsx! {
-                ProviderMark { provider: MarkProvider::Google, size: ControlSize::Mini, style: MarkStyle::Letter }
-                "gmail"
-            },
-            subject,
-            snippet: snippet.to_string(),
-            time,
-            tags: rsx! {
-                if id.0.is_multiple_of(3) {
-                    Chip { variant: ChipVariant::Accent, text: "spec" }
-                }
-            },
-            star: (star, EventHandler::new(move |state| onstar.call((id, state)))),
-            strip: rsx! { HoverStrip { actions: strip_actions() } },
-            more: rsx! {
-                RowMore {
-                    shown: selection.then_some(true),
-                    onclick: |_| {},
-                }
-            },
+            title: TextLine::from(subject),
+            accessory: Accessory::Text(time.to_string()),
             onclick: move |_| onselect.call(id),
         }
     }
 }
 
-/// The four strip actions every row offers.
-fn strip_actions() -> Vec<StripAction> {
-    [
-        (
-            "archive",
-            Icon::Archive,
-            "Archive",
-            "Archive → out of Inbox",
-        ),
-        ("snooze", Icon::Clock, "Snooze", "Snooze until…"),
-        ("label", Icon::Tag, "Label", "Label…"),
-        ("read", Icon::MailOpen, "Mark read", "Mark read"),
-    ]
-    .into_iter()
-    .map(|(id, icon, label, fly)| StripAction {
-        id: ActionId(id.to_string()),
-        icon,
-        label: label.to_string(),
-        fly: fly.to_string(),
-        onhover: None,
-        onclick: EventHandler::new(|_| {}),
-    })
-    .collect()
-}
-
 #[component]
 fn Tiles() -> Element {
     let mut ghost = use_signal(|| Check::Off);
-    let colour = Colour::Solid(Hex([0x2a, 0x5d, 0xb0]));
     rsx! {
-        Section { title: "Tiles, strip and drag ghost",
-            div { class: "g-row",
-                PinTile { face: PinFace::All, selection: true, unread: 7, onclick: |_| {} }
-                PinTile { face: PinFace::Account { initial: 'F', colour, provider: MarkProvider::Fastmail, address: None }, selection: true, unread: 0, onclick: |_| {} }
-                PinTile { face: PinFace::Account { initial: 'F', colour, provider: MarkProvider::Fastmail, address: None }, unread: 4, onclick: |_| {} }
-            }
-            p { class: "g-note", "The hover strip shows on row hover in the list above. The drag ghost is fixed to the window: it follows the pointer while a row is dragged; here it is pinned near the top right." }
+        Section { title: "Drag ghost",
+            p { class: "g-note", "The drag ghost is fixed to the window: it follows the pointer while a row is dragged; here it is pinned near the top right." }
             div { class: "g-row",
                 Button {
                     size: ControlSize::Mini,
