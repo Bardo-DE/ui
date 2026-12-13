@@ -15,7 +15,6 @@ ui-core = {path = "../ui-core"}
 ui-components = {path = "../ui-components"}
 ui-shell = {path = "../ui-shell"}
 ui-spaces = {path = "../ui-spaces"}
-ui-lint = {path = "../ui-lint"}
 # `pdf`: so a workspace build compiles and tests `PdfFileThumb` (its tests need it).
 ui-blitz = {path = "../ui-blitz", default-features = false, features = ["pdf", "spell"]}
 ui-harness = {path = "../ui-harness", default-features = false}
@@ -25,6 +24,7 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 dioxus-ssr = { workspace = true }
+ui-lint = {path = "../ui-lint"}
 
 [lints]
 workspace = true
