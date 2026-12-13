@@ -15,10 +15,8 @@ fragment that needs an app around it (`YourApp`, `YourPage`, a handler you own) 
 
 ## 1. Adding Bardo
 
-**Rust version.** The UI kit's minimum is `rust-version = "1.92"`: pdfrum's crates (PDF output,
-`ui-blitz`) declare 1.92, above the 1.91 blitz needs at the pinned rev. The toolchain Bardo
-builds and tests on stays pinned at 1.98.1 (`rust-toolchain.toml`); a consumer on an older
-compiler than 1.92 cannot build `ui-blitz`.
+**Rust version.** The workspace's `rust-version` is 1.100, and the toolchain it builds and tests on is
+pinned to 1.100.0 (`rust-toolchain.toml`); a consumer on an older compiler cannot build it.
 
 **zbus and your executor.** `ui-settings` builds zbus with its default `async-io` backend, which
 works under any executor, tokio included. Do not enable `zbus/tokio` in an app: Cargo unifies
@@ -38,22 +36,25 @@ the same four in `ui_shell`) and the three facades. Every other name is reached 
 re-exported as modules. `#[derive(Word)]` and `#[derive(Token)]` find the crate they name through
 your manifest, so a crate that depends on `ds` alone derives them (`::ds::base`, `::ds::style`).
 
-**A path dependency.** The UI kit has no published version, so every consumer depends on it by
-path, the way the Files app's `Cargo.toml` does:
+**A git dependency.** The UI kit has no published version, so a consumer depends on it by git
+tag, and copies this repository's `[patch.crates-io]` block so the forks match (`FORKS.md`):
 
 ```toml
 [dependencies]
-ds          = { path = "ui-components" }
-ui-settings = { path = "ui-settings", features = ["dioxus"] }  # `dioxus`: `use_environment`; `tokio`: zbus on tokio
-ui-blitz    = { path = "ui-blitz" }    # only if you run on Blitz; features `pdf`, `print`, `spell`; `debug-probe` for scenario builds only
-ui-extensions = { path = "ui-extensions" }  # only a program that finds, lists or reads Extensions (a look, file icons, anyview's plugins)
-ui-shell    = { path = "ui-shell" }    # only an app that shows the account sheets, the consent alert or the missing-helper sheet
-ui-spaces   = { path = "ui-spaces" }   # only an app with Spaces: the controller, the sidebar head and foot, the Space menu, the Today tabs, the Space editor
+ds          = { git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0", package = "ui-components" }
+ui-blitz    = { git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0" }   # only if you run on Blitz; features `pdf`, `print`, `spell`; `debug-probe` for scenario builds only
+ui-shell    = { git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0" }   # only an app that shows the account sheets, the consent alert or the missing-helper sheet
+ui-spaces   = { git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0" }   # only an app with Spaces: the controller, the sidebar head and foot, the Space menu, the Today tabs, the Space editor
 
 [dev-dependencies]
-ui-lint     = { path = "ui-lint" }     # your own tests call it (section 5 below)
-ui-harness  = { path = "ui-harness" }  # the test driver: `Harness`, `Input`, `snapshot` (feature `pdf`: `pdf_app`)
+ui-lint     = { git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0" }   # your own tests call it (section 5 below)
+ui-harness  = { git = "https://github.com/Bardo-DE/ui", tag = "v0.1.0" }   # the test driver: `Harness`, `Input`, `snapshot` (feature `pdf`: `pdf_app`)
 ```
+
+`ui-settings` (settings files, the schema derive, the portal, `use_environment`) and
+`ui-extensions` (finding and reading Extensions) read the desktop, so they stay in
+Bardo-DE/bardo; an app that needs them depends on them there, at the bardo tag built on the same
+library tag.
 
 The crates and what each holds: `ds` (the components, the `Ds` root, the host seams, the facades),
 `ui-shell` (the app-facing parts above `ds`: account sheets, consent alert, missing-helper sheet; every one cross-platform), `ui-spaces` (the Spaces: controller hooks, sidebar head and foot, the Space menu and editor, the Today tabs), `ui-settings` (settings files, the schema derive, the
@@ -2104,7 +2105,7 @@ rsx! {
 ## 14. Spaces
 
 Arc-style tinted contexts (Work, Home...) are a crate an app with Spaces takes, `ui-spaces`
-(`ui-spaces = { path = "ui-spaces" }`, over `ds`); the app brings only its payload. The crate has
+(`ui-spaces` from this repository, over `ds`); the app brings only its payload. The crate has
 its own two sheets: list `ui_spaces::KIT` among the kits (`Kits::of(&[.., &ui_spaces::KIT])`) and draw with
 that sheet, or take `ui_spaces::stylesheet()` when the app has no other kit. The model is pure
 (`ui_style::space::list`, re-exported by `ui_spaces::spaces`: `Space<P>`, `Spaces<P, R>`, `Today<I, K>`), persistence is

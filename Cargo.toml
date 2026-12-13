@@ -1,0 +1,310 @@
+# The Bardo UI library: the Dioxus design system on Blitz, its harness and tests, and the base crates
+# it and the Bardo desktop share. Split out of Bardo-DE/bardo on 2026-12-13 with its history.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/base/base-clock",
+    "crates/base/base-fs",
+    "crates/base/base-ids",
+    "crates/base/base-machine",
+    "crates/base/base-secret",
+    "crates/base/base-spawn",
+    "crates/base/base-testkit",
+    "crates/base/base-time",
+    "crates/base/base-words",
+    "crates/base/base-words-macros",
+    "crates/base/base-xdg",
+    "crates/blitz-embed/blitz-embed",
+    "crates/blitz-embed/blitz-embed-types",
+    "crates/keymap/keymap",
+    "crates/settings/settings-types",
+    "crates/settings/settings-types-macros",
+    "crates/ui/ui-behaviour",
+    "crates/ui/ui-blitz",
+    "crates/ui/ui-components",
+    "crates/ui/ui-conformance",
+    "crates/ui/ui-core",
+    "crates/ui/ui-emoji",
+    "crates/ui/ui-gallery",
+    "crates/ui/ui-harness",
+    "crates/ui/ui-helpers",
+    "crates/ui/ui-host-hooks",
+    "crates/ui/ui-lint",
+    "crates/ui/ui-motion",
+    "crates/ui/ui-settings-page",
+    "crates/ui/ui-shell",
+    "crates/ui/ui-spaces",
+    "crates/ui/ui-style",
+]
+
+[profile.dev]
+opt-level = 0
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+incremental = true
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.dev.package.anyrender]
+opt-level = 2
+
+[profile.dev.package.anyrender_svg]
+opt-level = 2
+
+[profile.dev.package.anyrender_vello_cpu]
+opt-level = 2
+
+[profile.dev.package.anyrender_vello_gpu]
+opt-level = 2
+
+[profile.dev.package."blitz-dom"]
+opt-level = 2
+
+[profile.dev.package."blitz-html"]
+opt-level = 2
+
+[profile.dev.package."blitz-paint"]
+opt-level = 2
+
+[profile.dev.package."blitz-shell"]
+opt-level = 2
+
+[profile.dev.package."blitz-traits"]
+opt-level = 2
+
+[profile.dev.package.fontdb]
+opt-level = 2
+
+[profile.dev.package.fontique]
+opt-level = 2
+
+[profile.dev.package.harfrust]
+opt-level = 2
+
+[profile.dev.package.image]
+opt-level = 2
+
+[profile.dev.package."image-webp"]
+opt-level = 2
+
+[profile.dev.package.kurbo]
+opt-level = 2
+
+[profile.dev.package.parley]
+opt-level = 2
+
+[profile.dev.package.peniko]
+opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2
+
+[profile.dev.package."read-fonts"]
+opt-level = 2
+
+[profile.dev.package.selectors]
+opt-level = 2
+
+[profile.dev.package.skrifa]
+opt-level = 2
+
+[profile.dev.package.stylo]
+opt-level = 2
+
+[profile.dev.package.stylo_dom]
+opt-level = 2
+
+[profile.dev.package.stylo_taffy]
+opt-level = 2
+
+[profile.dev.package.taffy]
+opt-level = 2
+
+[profile.dev.package."tiny-skia"]
+opt-level = 2
+
+[profile.dev.package."tiny-skia-path"]
+opt-level = 2
+
+[profile.dev.package.usvg]
+opt-level = 2
+
+[profile.dev.package.vello_common]
+opt-level = 2
+
+[profile.dev.package.vello_cpu]
+opt-level = 2
+
+[profile.dev.package.vello_gpu]
+opt-level = 2
+
+[profile.dev.package."zune-jpeg"]
+opt-level = 2
+
+[profile.release]
+strip = "debuginfo"
+
+[profile.dist]
+inherits = "release"
+lto = "thin"
+codegen-units = 1
+
+[patch.crates-io]
+anyrender = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f971650cd9fb54fe06bec4dda7805a3"}
+anyrender_svg = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f971650cd9fb54fe06bec4dda7805a3"}
+anyrender_vello_cpu = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f971650cd9fb54fe06bec4dda7805a3"}
+anyrender_vello_gpu = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f971650cd9fb54fe06bec4dda7805a3"}
+dioxus = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-asset-resolver = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-cli-config = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-config-macros = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-const-vec = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-core = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-core-macro = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-core-template = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-core-types = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-document = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-history = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-hooks = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-html = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-html-internal-macro = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-rsx = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-signals = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-ssr = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-stores = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+dioxus-stores-macro = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+generational-box = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+glifo = {git = "https://github.com/Bardo-DE/vello", rev = "b73a8dfa23c4e34eeda7f73c1bb2beb10ead5a6a"}
+lazy-js-bundle = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+# Every pdfrum crate from the one commit pdfrum-anyrender needs (release 0.5.3 plus its anyrender 0.15
+# port), so the engine is built once.
+pdfrum-anyrender = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-cmap = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-common = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-crypt = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-doc = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-edit = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-filters = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-font = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-object = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-page = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-parser = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+pdfrum-type1 = {git = "https://github.com/PoHsuanLai/pdfrum", rev = "dea36b2adf11c1a53f5e92bfdafeba17cdf2b1de"}
+subsecond = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+subsecond-types = {git = "https://github.com/Bardo-DE/dioxus", rev = "c846221c5e4ca7a6c356a7b5df95cbe79525e247"}
+vello_common = {git = "https://github.com/Bardo-DE/vello", rev = "b73a8dfa23c4e34eeda7f73c1bb2beb10ead5a6a"}
+vello_cpu = {git = "https://github.com/Bardo-DE/vello", rev = "b73a8dfa23c4e34eeda7f73c1bb2beb10ead5a6a"}
+vello_gpu = {git = "https://github.com/Bardo-DE/vello", rev = "b73a8dfa23c4e34eeda7f73c1bb2beb10ead5a6a"}
+vello_gpu_shaders = {git = "https://github.com/Bardo-DE/vello", rev = "b73a8dfa23c4e34eeda7f73c1bb2beb10ead5a6a"}
+wgpu_context = {git = "https://github.com/Bardo-DE/anyrender", rev = "a494b4848f971650cd9fb54fe06bec4dda7805a3"}
+
+[workspace.dependencies]
+anyrender = "0.15"
+anyrender_vello_cpu = "0.19"
+anyrender_vello_gpu = "0.12"
+arboard = { version = "3.6", default-features = false }
+blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
+blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
+blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
+blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
+blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee" }
+cssparser = "0.38"
+dioxus = { version = "0.8.0-alpha.3", default-features = false }
+dioxus-asset-resolver = "0.8.0-alpha.3"
+dioxus-native = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
+dioxus-native-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "dffe9454b2e7dad22b381bfdc1c333e21f1565ee", default-features = false }
+dioxus-ssr = "0.8.0-alpha.3"
+fontique = { version = "0.13", default-features = false }
+futures-timer = "3"
+image = { version = "0.25.6", default-features = false }
+jiff = "0.2"
+keyboard-types = "0.8"
+memfd = "0.6"
+parley = { version = "0.13", default-features = false }
+pdfrum = { version = "0.5", default-features = false }
+pdfrum-anyrender = "0.5"
+pdfrum-common = "0.5"
+pdfrum-edit = "0.5"
+peniko = "0.6"
+proc-macro-crate = "3"
+proc-macro2 = "1"
+quote = "1"
+raw-window-handle = "0.6"
+rustc-hash = "2"
+rustix = { version = "1.1", default-features = false }
+secrecy = "0.10.3"
+serde = "1"
+serde_json = "1"
+skrifa = "0.49"
+spellbook = "0.4"
+subtle = "2.6.1"
+syn = "2"
+taffy = { version = "0.16", default-features = false }
+tempfile = "3"
+thiserror = "2"
+tokio = "1"
+toml = "1"
+url = "2.5"
+vello_gpu = "0.4"
+webbrowser = "1.0"
+wgpu = "30"
+wgpu_context = "0.11"
+zbus = { version = "5.19", default-features = false }
+zeroize = "1"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.100"
+repository = "https://github.com/Bardo-DE/ui"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+ambiguous_negative_literals = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+as_pointer_underscore = "warn"
+assertions_on_result_states = "warn"
+clone_on_ref_ptr = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
+if_then_some_else_none = "warn"
+map_err_ignore = "warn"
+redundant_type_annotations = "warn"
+renamed_function_params = "warn"
+semicolon_outside_block = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"
+too_long_first_doc_paragraph = "warn"
+literal_string_with_formatting_args = "allow"
+# Its fix is `assert_eq!(x, [] as [T; 0])` at most sites (a typed empty array), which reads worse than
+# `assert!(x.is_empty())`; clippy does not apply it on its own for that reason.
+assert_is_empty = "allow"

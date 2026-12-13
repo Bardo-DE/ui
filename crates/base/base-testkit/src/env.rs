@@ -21,7 +21,7 @@ const LINK_DIR: &str = "/tmp";
 /// A scratch root with `home`, `config`, `data`, `state`, `cache` and `run` under it, and the
 /// environment that makes a process use them and nothing of the person's.
 ///
-/// This is the list `xtask/test-env.sh` gives every test process (a unit test keeps the two in
+/// This is the list `scripts/test-env.sh` gives every test process (a unit test keeps the two in
 /// agreement), made once more for a process a test starts itself: [`Self::command`] clears the
 /// environment and sets [`Self::vars`]; [`Self::spawn`] does that and guards the child with
 /// [`Reaped`].
@@ -302,15 +302,15 @@ mod tests {
         assert!(socket.as_os_str().len() < 108, "{}", socket.display());
     }
 
-    /// `xtask/test-env.sh` and this list are one list: every variable the script exports is one of
+    /// `scripts/test-env.sh` and this list are one list: every variable the script exports is one of
     /// ours, and every one it unsets is one we never set.
     #[test]
     fn the_script_and_the_list_agree() {
         let script = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../xtask/test-env.sh"
+            "/../../../scripts/test-env.sh"
         ))
-        .expect("xtask/test-env.sh");
+        .expect("scripts/test-env.sh");
         let ours = env_list(Path::new("/r"), Path::new("/r/run"));
         let mut exported = 0;
         for line in script.lines() {
