@@ -5,7 +5,7 @@ pub mod collection_view;
 pub mod emoji_grid;
 pub mod list;
 pub(crate) mod marquee;
-pub(crate) mod order;
+pub mod order;
 pub mod preview;
 pub(crate) mod reach;
 pub mod row;

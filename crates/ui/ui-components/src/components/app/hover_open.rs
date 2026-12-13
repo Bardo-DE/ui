@@ -1,7 +1,8 @@
-//! One [`HoverIntent`] machine for a component whose single part opens when the pointer rests on
-//! it (the edge peek, the link pill): the events go in, `shown` comes out. The machine's own
-//! deadlines are its one timer (`ui_components::machine::use_machine`), so a timer that outlives its
-//! component is dropped with the component's scope.
+//! A part that opens when the pointer rests on it.
+//!
+//! One [`HoverIntent`] machine for a component whose single part opens so (the edge peek, or a
+//! pill that expands under the pointer): the events go in, `shown` comes out. The machine's own deadlines are its one timer ([`use_machine`]), so a timer that outlives
+//! its component is dropped with the component's scope.
 
 use dioxus::prelude::*;
 use ui_motion::hover_intent::{HoverEvent, HoverIntent, HoverProfile, IntentPhase};
@@ -19,6 +20,7 @@ pub struct HoverOpen {
 }
 
 /// A [`HoverOpen`] for this component, waiting by `profile`.
+#[must_use]
 pub fn use_hover_open(profile: HoverProfile) -> HoverOpen {
     HoverOpen {
         machine: use_machine(
@@ -53,6 +55,7 @@ impl HoverOpen {
     }
 
     /// Whether it is open: open, or closing (which still shows).
+    #[must_use]
     pub fn shown(self) -> bool {
         match self.machine.state().read().phase() {
             IntentPhase::Open { .. } | IntentPhase::Closing { .. } => true,

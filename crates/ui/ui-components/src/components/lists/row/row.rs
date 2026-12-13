@@ -75,8 +75,9 @@ impl PartialEq for RowMounted {
     }
 }
 
-/// Call `handler` with `event`, if there is one.
-pub(crate) fn relay(handler: Option<EventHandler<PointerEvent>>) -> impl FnMut(PointerEvent) {
+/// A listener that calls `handler` with each event, or does nothing when there is no handler:
+/// how a component hands its caller's optional pointer handlers on to an element.
+pub fn relay(handler: Option<EventHandler<PointerEvent>>) -> impl FnMut(PointerEvent) {
     move |event| {
         if let Some(handler) = handler {
             handler.call(event);

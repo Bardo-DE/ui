@@ -3,6 +3,6 @@
 
 pub mod command_pill;
 pub mod edge_peek;
-pub(crate) mod hover_open;
+pub mod hover_open;
 pub mod hover_strip;
 pub mod peek;
