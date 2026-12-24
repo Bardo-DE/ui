@@ -4,7 +4,6 @@ use crate::components::content::file_icon::FileIcon;
 use crate::components::content::icon_view::IconView;
 use crate::components::lists::collection_view::item::{CollectionItem, Thumbnail};
 use crate::components::lists::collection_view::size::{CollectionSize, ThumbAspect};
-use crate::focus::click::kept_click;
 use crate::host::narrow;
 use dioxus::prelude::*;
 use ui_core::text::clip::Truncate;
@@ -51,7 +50,6 @@ fn edit_slot(slot: Element) -> Element {
             onkeyup: |event| event.stop_propagation(),
             onclick: |event| {
                 event.stop_propagation();
-                kept_click(&event);
             },
             ondoubleclick: |event| event.stop_propagation(),
             oncontextmenu: |event| event.stop_propagation(),

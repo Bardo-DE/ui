@@ -2,7 +2,6 @@
 
 use crate::components::controls::press::{button_of, press_of};
 use crate::components::lists::reach::Reach;
-use crate::focus::press_focus::on_click;
 use dioxus::prelude::*;
 use ui_core::press::PointerButton;
 use ui_core::selection::{Pick, PickHow};
@@ -24,7 +23,6 @@ impl Act {
     /// A click: a primary press reaches the row with the modifiers it carried (Shift extends, the
     /// primary modifier toggles); the click also takes the keyboard for the grid.
     pub(crate) fn click(self, event: &MouseEvent) {
-        on_click(event);
         if button_of(event.trigger_button()) == Some(PointerButton::Primary) {
             self.reach
                 .clicked(self.at, press_of(event, PointerButton::Primary));
@@ -46,7 +44,6 @@ impl Act {
         };
         event.prevent_default();
         event.stop_propagation();
-        on_click(event);
         if !self.selection {
             self.reach.tell(Pick {
                 row: self.at,

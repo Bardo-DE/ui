@@ -118,6 +118,11 @@ pub fn Stepper(
                 availability,
                 oninput: move |typed| draft.set(Some(typed)),
                 onchange: move |typed: String| {
+                    // A press on a half takes the keyboard after it has stepped, so the field's
+                    // commit still carries the old text: with the draft gone, there is none.
+                    if draft.peek().is_none() {
+                        return;
+                    }
                     draft.set(None);
                     if let Some(parsed) = range.parse(&typed) {
                         onchange.call(parsed);

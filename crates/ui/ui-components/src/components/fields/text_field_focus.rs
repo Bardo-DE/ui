@@ -84,7 +84,9 @@ impl FieldFocuser {
             served.set(request.peek());
         }
         if focus.on_mount() {
-            focus_landing_told(event.data(), focus.landing(), told.focus);
+            // The caret lands after a value the field was built with.
+            let landing = focus.landing().unwrap_or(InitialCaret::End);
+            focus_landing_told(event.data(), Some(landing), told.focus);
         }
     }
 

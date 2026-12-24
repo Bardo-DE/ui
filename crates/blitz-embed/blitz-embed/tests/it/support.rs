@@ -53,7 +53,7 @@ pub fn page_with(
     let body = mutr.create_element(name("body"), vec![]);
     mutr.append_children(html, &[body]);
     drop(mutr);
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     (doc, body)
 }
 

@@ -12,7 +12,7 @@
 //!
 //! Focus: after a push the focus moves to the new page's back button; after a pop it returns to
 //! the element that opened the page, named by the caller's `opener` (the id of the row, from the
-//! page's key). The stack never reads the document to remember an opener, so the caller's path
+//! page's key). Either is skipped when something in the arriving page already has it. The stack never reads the document to remember an opener, so the caller's path
 //! stays the one source of truth.
 //!
 //! Markup: `div.ds-pane-stack` of one or two `div.ds-pane-stack-page` (`data-pane`, `data-presence`),
@@ -24,7 +24,7 @@ use super::landing::{back_id, landing};
 use super::path::PanePath;
 use super::track::PaneTrack;
 use crate::focus::select::Select;
-use crate::focus::selector::focus_by_selector;
+use crate::focus::selector::focus_unless;
 use crate::keys::{register_bardo_actions, use_keys};
 use crate::root::common::Common;
 use base_words::Word;
@@ -116,8 +116,10 @@ fn use_track<K: Clone + PartialEq + 'static>(
         opener.and_then(|opener| opener.call(key.clone()))
     });
     if let Some(selector) = wanted {
+        // A field of the arriving page that already has the keyboard keeps it.
+        let held = format!("#{id} [*|data-pane={}] :focus", next.slot.slug());
         spawn(async move {
-            let _ = focus_by_selector(selector, Select::None).await;
+            let _ = focus_unless(selector, held, Select::None).await;
         });
     }
     next

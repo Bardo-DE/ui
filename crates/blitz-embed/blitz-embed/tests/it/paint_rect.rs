@@ -16,7 +16,7 @@ fn card_under(wrapper: &str, scale: f32) -> Option<Bounds> {
         &format!("width:200px;height:100px;transform:{wrapper}"),
     );
     let card = support::div(&mut doc, outer, "card", "width:100px;height:40px");
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     painted_rect(&doc, card)
 }
 

@@ -15,7 +15,7 @@ fn a_point_hits_the_element_under_it_and_a_text_node_lifts_to_its_element() {
     let (mut doc, body) = support::page(300, 200, 1.0);
     let label = support::div(&mut doc, body, "label", "width:100px;height:30px");
     let text = support::text(&mut doc, label, "hello");
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     assert_eq!(element_at(&doc, point(5.0, 5.0)), Some(label));
     assert_eq!(element_of(&doc, text), Some(label));
     assert_eq!(element_of(&doc, label), Some(label));
@@ -30,7 +30,7 @@ fn a_transformed_box_is_hit_where_it_paints() {
         "wrap",
         "width:100px;height:40px;transform:translateX(150px)",
     );
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     assert_eq!(element_at(&doc, point(200.0, 10.0)), Some(wrap));
     assert_ne!(element_at(&doc, point(10.0, 10.0)), Some(wrap));
 }

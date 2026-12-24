@@ -145,6 +145,7 @@ fn ChipFace(
             class: "ds-chip-press",
             "aria-label": name,
             "aria-pressed": pressed.map(Check::aria),
+            onmousedown: move |event| listen.mouse_down(&event),
             onclick: move |event| listen.click(&event),
             onkeydown: move |event| listen.key_down(&event, ActivationKeys::ReturnAndSpace),
             {children}

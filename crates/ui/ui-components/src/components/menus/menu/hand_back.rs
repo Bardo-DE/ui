@@ -17,8 +17,8 @@
 
 use crate::components::menus::menu::cursor::MenuCursor;
 use crate::components::overlays::flow::Flow;
+use crate::focus::opener::record_opener;
 use crate::focus::soon::focus_soon;
-use crate::host::document::use_document_host;
 use crate::host::measure::{Anchor, MountedRef};
 use dioxus::prelude::*;
 use std::rc::Rc;
@@ -26,16 +26,9 @@ use std::rc::Rc;
 /// Record, for the host, that `panel` gives the keyboard back to `anchor`'s element: only for a
 /// floating menu that takes the keyboard, anchored to an element, under a host that hands back.
 pub(crate) fn hand_back(panel: &MountedData, anchor: &Anchor, flow: Flow, active: MenuCursor) {
-    let Anchor::Mounted(MountedRef(opener)) = anchor else {
-        return;
-    };
-    if !active.takes_focus() || flow != Flow::Floating {
-        return;
+    if active.takes_focus() && flow == Flow::Floating {
+        record_opener(panel, anchor);
     }
-    use_document_host()
-        .focus()
-        .hand_back()
-        .record(panel, Rc::as_ref(opener));
 }
 
 /// Give the keyboard to `anchor`'s element now, for a floating menu that took it: the same menus

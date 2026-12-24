@@ -6,9 +6,7 @@ use crate::host::focused::Focused;
 use crate::host::found::Found;
 use crate::host::hand_back::HandBack;
 use crate::host::measure::Measured;
-use crate::host::parts::{
-    CaretHost, ClickFocusHost, EditHost, FileDropHost, FocusHost, GeometryHost,
-};
+use crate::host::parts::{CaretHost, EditHost, FileDropHost, FocusHost, GeometryHost};
 use crate::host::reveal::Scrolled;
 use dioxus::prelude::MountedData;
 
@@ -29,10 +27,6 @@ impl DocumentHost for NoHost {
 
     fn geometry(&self) -> &dyn GeometryHost {
         self
-    }
-
-    fn click_focus(&self) -> Option<&dyn ClickFocusHost> {
-        None
     }
 
     fn edit(&self) -> Option<&dyn EditHost> {

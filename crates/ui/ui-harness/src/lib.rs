@@ -37,8 +37,6 @@ mod painter;
 mod query;
 mod recorded_window;
 mod round_budget;
-#[cfg(test)]
-mod snap_tests;
 pub mod snapshot;
 
 pub use error::HarnessError;

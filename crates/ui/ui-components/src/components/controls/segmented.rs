@@ -22,7 +22,7 @@ use crate::components::controls::choice::Choice;
 use crate::components::controls::glyph::glyph_size;
 use crate::components::controls::press::{ActivationKeys, activates, disabled, use_pressing};
 use crate::components::controls::segmented_thumb::{SEGMENT_PX, group_style, index_of, thumb_over};
-use crate::focus::press_focus::on_click;
+use crate::focus::press_focus::on_mouse_down;
 use crate::host::narrow;
 use crate::root::common::Common;
 use crate::stack::roving::{Rove, Roving};
@@ -263,7 +263,10 @@ fn Segment<T: Clone + PartialEq + 'static>(
             "data-pressed": if live { pressing.attr() } else { None },
             "aria-disabled": enabled.aria_disabled(),
             disabled: disabled(if group == Availability::Enabled { enabled } else { group }),
-            onmousedown: move |event| pressing.pointer_down(&event),
+            onmousedown: move |event| {
+                on_mouse_down(&event);
+                pressing.pointer_down(&event);
+            },
             onmouseleave: {
                 let tip = tip.clone();
                 move |_| {
@@ -283,7 +286,6 @@ fn Segment<T: Clone + PartialEq + 'static>(
                 }
             },
             onclick: move |event| {
-                on_click(&event);
                 if live {
                     onpick.call(Touch::from_event(&event));
                 }

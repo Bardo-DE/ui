@@ -21,7 +21,6 @@ use crate::components::fields::shortcut_field_model::{
 use crate::focus::soon::focus_soon;
 use crate::keys::use_platform;
 use crate::root::common::Common;
-use base_machine::time::{FRAME_SLACK, clock::sleep};
 use base_words::Word;
 use dioxus::prelude::*;
 use keymap::Chord;
@@ -57,9 +56,6 @@ pub fn ShortcutField(
     let mut listening = use_signal(|| false);
     // The well itself: a click hands it the keyboard, so the next combination reaches it.
     let mut well = use_signal(|| None::<std::rc::Rc<MountedData>>);
-    // Whether the well has the keyboard, so a blur that the click's own focus undoes is not a
-    // cancel.
-    let mut held = use_signal(|| false);
     let live = availability == Availability::Enabled;
     let mut finish = move |recorded: ShortcutRecorded| {
         listening.set(false);
@@ -103,18 +99,10 @@ pub fn ShortcutField(
                         }
                     }
                 },
-                onfocus: move |_| held.set(true),
                 onblur: move |_| {
-                    held.set(false);
-                    // Blitz can blur the well around the click that starts listening (it moves
-                    // focus off a focused button whose child was hit) and the click focuses it
-                    // again; only a blur that still stands a frame later gives up.
-                    spawn(async move {
-                        sleep(FRAME_SLACK).await;
-                        if !held() && listening() {
-                            finish(ShortcutRecorded::Cancelled);
-                        }
-                    });
+                    if listening() {
+                        finish(ShortcutRecorded::Cancelled);
+                    }
                 },
                 onkeydown: move |event: KeyboardEvent| if listening() {
                     let heard = hear(platform, single_keys, &event.key(), event.modifiers());

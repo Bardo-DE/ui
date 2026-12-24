@@ -73,7 +73,7 @@ const LIMITS: [(&str, &str, &str); 16] = [
     ),
     (
         "S12",
-        ":focus-visible and :focus-within never match; a click does not focus a button.",
+        ":focus-visible matches any focus, one a press gave included.",
         "The host stamps data-modality; rings key on keyboard modality (below).",
     ),
     (

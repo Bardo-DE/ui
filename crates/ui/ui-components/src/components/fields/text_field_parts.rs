@@ -133,7 +133,6 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
                 "aria-disabled": availability.aria_disabled(),
                 "aria-busy": availability.aria_busy(),
                 autocomplete: "off",
-                autofocus: focus.on_mount().then_some("true"),
                 value: written,
                 onmounted: move |event| {
                     caret.mounted(&event);
@@ -190,6 +189,7 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
                     }
                     handlers.onkey.call(event);
                 },
+                onkeyup: move |_| caret.refresh(),
             }
             if let Some(parts) = mask {
                 span { class: "ds-input-mask", "aria-hidden": "true",

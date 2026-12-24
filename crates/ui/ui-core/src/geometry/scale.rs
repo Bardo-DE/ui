@@ -2,12 +2,12 @@
 //!
 //! At a fractional scale (1.25, 1.5, 1.75) a one logical pixel line covers a fractional number of
 //! device pixels and blurs into two half-alpha rows; the pixel tokens (`pixel`)
-//! and the host's layout snap (`ui_blitz::snap`) are computed from this value so it does not.
+//! and Blitz's layout snap are computed from this value so it does not.
 
 /// Device pixels per logical pixel, in 120ths: `Scale(120)` is 1x, `Scale(180)` is 1.5x.
 ///
 /// 120ths because that is the wire unit of `wp_fractional_scale_v1.preferred_scale`, and the
-/// `blitz_embed::units::Scale120(u32)` that layer-shell-host and the kit's pixel snap share: a host
+/// `blitz_embed::units::Scale120(u32)` that layer-shell-host and the kit share: a host
 /// passes its value through unchanged, and every scale a compositor can announce is exact here.
 /// It is a second type on purpose: this crate is the pure base and must not depend on Blitz, and
 /// the kit sits below Bardo, so neither can name the other's.

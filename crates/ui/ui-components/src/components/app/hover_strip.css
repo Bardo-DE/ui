@@ -3,8 +3,8 @@
    strip on row hover, fading the buttons in, and places each button's Fly label (section 18's
    Fly, scoped to the strip as S scopes it). The Fly fades in over `--t-quick` as the pointer
    rests on its button.
-   O-24: C also reveals the strip on `:focus-within`, which Blitz never matches (spike S12); the
-   caller reveals it instead through `shown` (`data-shown`, below).
+   O-24: C also reveals the strip on `:focus-within`; here the caller reveals it instead through
+   `shown` (`data-shown`, below), which also covers a row the keyboard only selected.
    Centred with `top:0; bottom:0; margin:auto 0` rather than S's `top:50%;
    transform:translateY(-50%)`: the same box in a browser, but Blitz's layout rect (what
    `HostMeasure` reads, and so the rect a button's `onclick` anchors a menu to) leaves transforms
@@ -32,8 +32,8 @@
 .ds-strip .ds-strip-action:hover .ds-fly{ opacity:1; transform:translateX(-50%) translateY(0); }
 
 /* Caller-driven: `data-shown=visible` shows the strip with no pointer on its row
-   (a keyboard selection, or a row holding the focus: Blitz never matches `:focus-within`, spike
-   S12, so the caller says so), the buttons fading in as on hover; `data-shown=hidden` keeps it
+   (a keyboard selection, or a row holding the focus: the caller says so), the buttons fading in
+   as on hover; `data-shown=hidden` keeps it
    down under the pointer. */
 .ds-strip[*|data-shown=visible]{ opacity:1; pointer-events:auto; }
 .ds-strip[*|data-shown=visible] .ds-strip-action{ opacity:1; }

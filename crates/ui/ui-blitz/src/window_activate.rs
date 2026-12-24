@@ -1,4 +1,6 @@
-//! Raising a window that exists, with or without an activation token. On X11, and with no
+//! Raising a window that exists, with or without an activation token. A minimized window is
+//! restored first (Wayland has no such request: there the activation is what brings it back).
+//! On X11, and with no
 //! token, it is winit's `focus_window` (`_NET_ACTIVE_WINDOW`); on Wayland a token is the only
 //! way to ask, and it goes to the desktop host (`crate::desktop::DesktopHost::activate`), which
 //! hands it to the compositor for the window's own surface. With no host, or a request that
@@ -27,15 +29,49 @@ fn route(token: Option<String>, display: Option<RawDisplayHandle>) -> Route {
     }
 }
 
+/// What raising does to a window.
+trait Raised {
+    /// Take it out of the minimized state, if it is there.
+    fn restore(&self);
+    /// Ask the window system for the focus.
+    fn focus(&self);
+    /// Hand the compositor `token` for it; whether that was sent.
+    fn activate(&self, token: &str) -> bool;
+}
+
+struct Live<'a> {
+    window: &'a dyn Window,
+    host: Option<&'a dyn DesktopHost>,
+}
+
+impl Raised for Live<'_> {
+    fn restore(&self) {
+        self.window.set_minimized(false);
+    }
+
+    fn focus(&self) {
+        self.window.focus_window();
+    }
+
+    fn activate(&self, token: &str) -> bool {
+        self.host
+            .is_some_and(|host| host.activate(self.window, token).is_ok())
+    }
+}
+
 /// Raise `window`; with `token`, as the activation the compositor was handed it for.
 pub(crate) fn raise(window: &dyn Window, token: Option<String>, host: Option<&dyn DesktopHost>) {
     let display = window.display_handle().ok().map(|handle| handle.as_raw());
-    match route(token, display) {
-        Route::Focus => window.focus_window(),
+    perform(&Live { window, host }, route(token, display));
+}
+
+fn perform(window: &impl Raised, route: Route) {
+    window.restore();
+    match route {
+        Route::Focus => window.focus(),
         Route::Token(token) => {
-            let sent = host.is_some_and(|host| host.activate(window, &token).is_ok());
-            if !sent {
-                window.focus_window();
+            if !window.activate(&token) {
+                window.focus();
             }
         }
     }
@@ -57,6 +93,42 @@ mod tests {
 
     fn token(raw: &str) -> String {
         raw.to_owned()
+    }
+
+    /// What was asked of a window, in order; `.1` is whether the token can be sent.
+    struct Asked(std::cell::RefCell<Vec<&'static str>>, bool);
+
+    impl Raised for Asked {
+        fn restore(&self) {
+            self.0.borrow_mut().push("restore");
+        }
+
+        fn focus(&self) {
+            self.0.borrow_mut().push("focus");
+        }
+
+        fn activate(&self, _token: &str) -> bool {
+            self.0.borrow_mut().push("activate");
+            self.1
+        }
+    }
+
+    #[test]
+    fn a_raise_restores_a_minimized_window_before_it_asks_for_the_focus() {
+        let cases: [(Route, bool, &[&str]); 3] = [
+            (Route::Focus, false, &["restore", "focus"]),
+            (Route::Token(token("abc")), true, &["restore", "activate"]),
+            (
+                Route::Token(token("abc")),
+                false,
+                &["restore", "activate", "focus"],
+            ),
+        ];
+        for (route, sent, want) in cases {
+            let window = Asked(std::cell::RefCell::default(), sent);
+            perform(&window, route.clone());
+            assert_eq!(window.0.into_inner(), want, "{route:?} sent={sent}");
+        }
     }
 
     #[test]

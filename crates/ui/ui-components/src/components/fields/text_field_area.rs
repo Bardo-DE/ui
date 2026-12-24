@@ -48,7 +48,6 @@ pub(crate) fn area(field: Field, value: &str) -> Element {
                 "aria-description": description,
                 "aria-disabled": availability.aria_disabled(),
                 "aria-busy": availability.aria_busy(),
-                autofocus: focus.on_mount().then_some("true"),
                 value: "{value}",
                 onmounted: move |event| {
                     caret.mounted(&event);

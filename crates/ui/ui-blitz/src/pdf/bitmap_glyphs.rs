@@ -116,7 +116,7 @@ fn decode(png: &[u8]) -> Option<ImageData> {
 mod tests {
     use super::as_pictures;
     use anyrender::recording::{GlyphRunCommand, RenderCommand};
-    use anyrender::{AntiAliasing, Glyph, Paint, Scene};
+    use anyrender::{AntiAliasing, Glyph, GlyphPixelSnap, Paint, Scene};
     use pdfrum_anyrender::{GlyphArea, Page, Sources, write};
     use peniko::kurbo::{Affine, Point, Rect, Shape, Size};
     use peniko::{Blob, Color, FontData, Style};
@@ -134,7 +134,7 @@ mod tests {
             .push(RenderCommand::GlyphRun(GlyphRunCommand {
                 font_data: FontData::new(Blob::new(Arc::new(face)), 0),
                 font_size: 32.0,
-                hint: false,
+                pixel_snap: GlyphPixelSnap::None,
                 normalized_coords: Vec::new(),
                 embolden: peniko::kurbo::Vec2::default(),
                 style: Style::Fill(peniko::Fill::NonZero),

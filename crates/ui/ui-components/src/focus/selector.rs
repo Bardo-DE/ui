@@ -68,6 +68,30 @@ pub async fn focus_by_selector(
     let selector = selector.into();
     let host = use_document_host();
     let element = find(host.geometry(), &selector).await?;
+    give(element, selector, select).await
+}
+
+/// [`focus_by_selector`], unless something matching `held` is there once the element is found: the
+/// keyboard is then left where it is, so a landing never takes it from a field that has it.
+pub(crate) async fn focus_unless(
+    selector: String,
+    held: String,
+    select: Select,
+) -> Result<(), FocusError> {
+    let host = use_document_host();
+    let element = find(host.geometry(), &selector).await?;
+    if matches!(host.geometry().find(&held), Found::Element(_)) {
+        return Ok(());
+    }
+    give(element, selector, select).await
+}
+
+/// The keyboard to `element`, which `selector` found.
+async fn give(
+    element: Rc<MountedData>,
+    selector: String,
+    select: Select,
+) -> Result<(), FocusError> {
     match focus_selecting(&element, select.into()).await {
         // Blitz raises the `focus` event for a focus set from code: the field's own `onfocus`
         // hears it, so nothing tells the field again here.

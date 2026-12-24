@@ -14,12 +14,11 @@ use peniko::{Color, Fill};
 use std::time::{Duration, Instant};
 use ui_blitz::Gpu;
 
-/// A frame's size in device pixels, its scale, and the ground under the document.
+/// A frame's size in device pixels and the ground under the document.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Canvas {
     pub(crate) width: u32,
     pub(crate) height: u32,
-    pub(crate) scale: f64,
     pub(crate) ground: Color,
 }
 
@@ -34,7 +33,8 @@ pub(crate) fn draw(scene: &mut impl PaintScene, doc: &mut BaseDocument, canvas: 
         &area,
         AntiAliasing::Enabled,
     );
-    paint_scene(scene, doc, canvas.scale, canvas.width, canvas.height, 0, 0);
+    // Blitz paints at the document's own viewport scale; the factor here is a zoom on top of it.
+    paint_scene(scene, doc, 1.0, canvas.width, canvas.height, 0, 0);
 }
 
 /// How long one painted frame took, from [`Harness::paint_timed`](crate::Harness::paint_timed).

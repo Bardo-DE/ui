@@ -43,10 +43,10 @@ pub(crate) fn document(html: &str, content: ContentBox) -> HtmlDocument {
 /// Resolve until a round lands no new resource: Blitz applies a loaded image on the resolve
 /// after it lands (spike S7), and a `data:` image lands while the document is being built.
 fn settle(doc: &mut HtmlDocument, wakeup: &Wakeup) {
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     for _ in 0..MAX_ROUNDS {
         let seen = wakeup.fetched();
-        doc.resolve(0.0);
+        doc.resolve_at_frame_time();
         if wakeup.fetched() == seen {
             return;
         }

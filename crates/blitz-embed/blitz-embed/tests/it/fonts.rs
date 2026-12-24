@@ -23,7 +23,7 @@ fn width(fonts: FontContext, stack: &str, text: &str) -> f64 {
     let style = format!("display:inline-block;white-space:pre;font-size:16px;font-family:{stack}");
     let line = support::div(&mut doc, body, "line", &style);
     support::text(&mut doc, line, text);
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     doc.get_client_bounding_rect(line)
         .expect("the line is laid out")
         .width

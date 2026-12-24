@@ -8,7 +8,6 @@ use crate::components::controls::badge::label as count_label;
 use crate::components::controls::progress::model::{Progress, ProgressStyle};
 use crate::components::controls::progress::view::ProgressIndicator;
 use crate::components::controls::toggle::Toggle;
-use crate::focus::click::kept_click;
 use dioxus::prelude::*;
 use ui_core::vocab::{Availability, Check};
 use ui_motion::detail::operation::{Operation, PendingToken};
@@ -147,7 +146,6 @@ pub(crate) fn draw(accessory: &Accessory, label: &str, availability: Availabilit
                 "data-slot": "trailing",
                 onclick: move |event| {
                     event.stop_propagation();
-                    kept_click(&event);
                 },
                 onmousedown: move |event| event.stop_propagation(),
                 {element}
@@ -170,7 +168,6 @@ fn toggle(
             "data-mark": "toggle",
             onclick: move |event| {
                 event.stop_propagation();
-                kept_click(&event);
             },
             // The switch takes Space itself; Return and Escape are the window's (a sheet's default
             // and cancel buttons), and every other key stays here.

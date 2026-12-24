@@ -8,7 +8,6 @@
 //! virtualised.
 
 use crate::components::controls::disclosure::indicator;
-use crate::focus::click::kept_click;
 use dioxus::prelude::*;
 use ui_core::vocab::aria_word;
 
@@ -143,7 +142,6 @@ fn Twisty(row: usize, shown: bool, ontoggle: Option<EventHandler<OutlineToggle>>
             onclick: move |event| {
                 event.stop_propagation();
                 toggle(reach_of(event.modifiers()));
-                kept_click(&event);
             },
             ondoubleclick: |event| event.stop_propagation(),
             {indicator(shown)}

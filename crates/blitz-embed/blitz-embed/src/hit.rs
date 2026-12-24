@@ -19,14 +19,21 @@ pub fn element_of(doc: &BaseDocument, id: NodeId) -> Option<NodeId> {
     }
 }
 
+/// `at` relative to the viewport, as Blitz's `hit` and `set_hover_to` take a point.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "page coordinates are far inside f32's range, and f32 is Blitz's own coordinate type"
+)]
+pub(crate) fn in_viewport(doc: &BaseDocument, at: PagePoint) -> (f32, f32) {
+    let scroll = doc.viewport_scroll();
+    ((at.x - scroll.x) as f32, (at.y - scroll.y) as f32)
+}
+
 /// The element Blitz would hover at `at`: the hit, lifted out of anonymous boxes as
 /// `set_hover_to` lifts it, then to its element.
 pub fn element_at(doc: &BaseDocument, at: PagePoint) -> Option<NodeId> {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "page coordinates are far inside f32's range, and f32 is Blitz's own coordinate type"
-    )]
-    let hit = doc.hit(at.x as f32, at.y as f32)?;
+    let (x, y) = in_viewport(doc, at);
+    let hit = doc.hit(x, y)?;
     element_of(doc, doc.nearest_non_anonymous_ancestor(hit.node_id)?)
 }
 

@@ -36,7 +36,7 @@ allow = [
 exceptions = [
     { crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] },
     # libFuzzer (LLVM's, BSD-style), in the fuzz targets only; nothing shipped links it.
-    # The xxHash port dioxus-core 0.8 hashes templates with: the Boost licence, permissive, attribution only.
+    # The xxHash port dioxus-vdom 0.8 hashes templates with: the Boost licence, permissive, attribution only.
     { crate = "xxhash-rust", allow = ["BSL-1.0"] },
 ]
 confidence-threshold = 0.9
@@ -76,7 +76,7 @@ skip = [
     { crate = "block-padding@0.3.3", reason = "kept by inout (newest here: 0.4.2)" },
     { crate = "cbc@0.1.2", reason = "kept by oo7 (newest here: 0.2.1)" },
     { crate = "cipher@0.4.4", reason = "kept by aes, cbc, chacha20, chacha20poly1305 (newest here: 0.5.2)" },
-    { crate = "convert_case@0.8.0", reason = "kept by dioxus-core-macro, dioxus-html-internal-macro, dioxus-stores-macro (newest here: 0.10.0)" },
+    { crate = "convert_case@0.10.0", reason = "kept by derive_more-impl (newest here: 0.12.0)" },
     { crate = "cpufeatures@0.2.17", reason = "kept by aes, chacha20, const-hex, keccak (newest here: 0.3.1)" },
     { crate = "crypto-common@0.1.7", reason = "kept by aead, cipher, digest, universal-hash (newest here: 0.2.2)" },
     { crate = "debug_timer@0.1.3", reason = "kept by anyrender_vello_cpu, anyrender_vello_gpu, pixels_window_renderer (newest here: 0.1.3)" },

@@ -1,20 +1,18 @@
-//! Where the keyboard goes: kept when a click lands on nothing focusable, moved by a click a
-//! control keeps to itself, handed on when the focused element leaves, set by a field's handle or a
+//! Where the keyboard goes: kept when a press lands on nothing focusable, moved by a press on a
+//! control (unless it refuses the keyboard), handed on when the focused element leaves, set by a field's handle or a
 //! selector, restored after a click removed its target, and selected-all on a controlled focus.
 //! One rule (the focus fallback keeps the keyboard in the app), one module per scenario.
 
 mod keep {
-    //! Native focus, keep-focus: a click on nothing focusable leaves the keyboard on the nearest
-    //! focusable ancestor (mailo's `.app[tabindex]`), as a browser does, where Blitz would clear it;
-    //! `FocusFallback::BlitzDefault` keeps Blitz's behaviour. A field the click leaves still hears
-    //! its blur, the ancestor hears no spurious one, a double click still arrives, and an edit
+    //! Native focus, keep-focus: a press on nothing focusable leaves the keyboard on the nearest
+    //! focusable ancestor (mailo's `.app[tabindex]`), as a browser does. A field the press leaves
+    //! still hears its blur, the ancestor hears no spurious one, a double click still arrives, and an edit
     //! surface's own focus wins inside it.
 
     use dioxus::prelude::*;
     use std::time::Duration;
     use ui_components::prelude::*;
     use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
-    use ui_host_hooks::FocusFallback;
 
     const VIEW: Viewport = Viewport {
         width: 400,
@@ -60,13 +58,8 @@ mod keep {
         }
     }
 
-    fn harness(fallback: FocusFallback) -> Harness {
-        let mut harness = Harness::new(
-            Shell,
-            HarnessConfig::new(VIEW)
-                .with_clock(Clock::Virtual)
-                .with_focus_fallback(fallback),
-        );
+    fn harness() -> Harness {
+        let mut harness = Harness::new(Shell, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
         harness.advance(ms(50));
         harness
     }
@@ -86,7 +79,7 @@ mod keep {
 
     #[test]
     fn a_click_on_plain_text_leaves_the_shell_focused_and_it_hears_the_next_key() {
-        let mut harness = harness(FocusFallback::Ancestor);
+        let mut harness = harness();
         click(&mut harness, ".plain");
         assert!(harness.focus_of(".app"));
         harness.send(Input::key(ShortcutKey::Char('j')));
@@ -94,17 +87,8 @@ mod keep {
     }
 
     #[test]
-    fn with_blitz_default_the_click_clears_the_focus() {
-        let mut harness = harness(FocusFallback::BlitzDefault);
-        click(&mut harness, ".plain");
-        assert!(!harness.focus_of(".app"));
-        harness.send(Input::key(ShortcutKey::Char('j')));
-        assert_eq!(log(&harness), "");
-    }
-
-    #[test]
     fn a_double_click_still_arrives() {
-        let mut harness = harness(FocusFallback::Ancestor);
+        let mut harness = harness();
         click(&mut harness, ".plain");
         click(&mut harness, ".plain");
         assert!(harness.focus_of(".app"));
@@ -113,7 +97,7 @@ mod keep {
 
     #[test]
     fn a_field_the_click_leaves_hears_its_blur_and_the_shell_takes_the_keyboard() {
-        let mut harness = harness(FocusFallback::Ancestor);
+        let mut harness = harness();
         click(&mut harness, ".field input");
         assert!(harness.focus_of(".field input"));
         click(&mut harness, ".plain");
@@ -123,7 +107,7 @@ mod keep {
 
     #[test]
     fn inside_an_edit_surface_its_own_focus_wins() {
-        let mut harness = harness(FocusFallback::Ancestor);
+        let mut harness = harness();
         click(&mut harness, ".plain");
         click(&mut harness, ".inside");
         assert!(harness.focus_of("#editor"));
@@ -131,15 +115,12 @@ mod keep {
     }
 }
 
-mod kept_click {
-    //! A click a UI kit control keeps to itself still moves the keyboard (mailo, against v0.1.10).
+mod pressed_control {
+    //! A control's press moves the keyboard to it, though the control keeps the click to itself.
     //!
-    //! A button that stops its click, a row's disclosure triangle and anything in its trailing slot stop their
-    //! click, so it never reached `Ds`'s click-focus fallback; Blitz then cleared the focus (or,
-    //! with the default prevented, left it where it was), and the keys went to `html`. Each control
-    //! now hands its kept click to the host itself: under `FocusFallback::Ancestor` the pressed
-    //! control (or its nearest focusable ancestor) has the keyboard afterwards, as a browser leaves
-    //! it. Under `FocusFallback::BlitzDefault` nothing changes: the negative control.
+    //! A button that stops its click, a row's disclosure triangle and anything in its trailing
+    //! slot stop their click: the keyboard moved to the pressed control on the mouse-down, before
+    //! any click. A control under `FocusOnPressScope { refuses: true }` leaves it where it was.
 
     use dioxus::prelude::*;
     use std::time::Duration;
@@ -150,7 +131,6 @@ mod kept_click {
     use ui_components::prelude::*;
     use ui_harness::harness::settle_until;
     use ui_harness::{Clock, Harness, HarnessConfig, Input, Viewport};
-    use ui_host_hooks::FocusFallback;
 
     const VIEW: Viewport = Viewport {
         width: 480,
@@ -204,13 +184,8 @@ mod kept_click {
         }
     }
 
-    fn harness(fallback: FocusFallback) -> Harness {
-        let mut harness = Harness::new(
-            Page,
-            HarnessConfig::new(VIEW)
-                .with_clock(Clock::Virtual)
-                .with_focus_fallback(fallback),
-        );
+    fn harness() -> Harness {
+        let mut harness = Harness::new(Page, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
         harness.advance(Duration::from_millis(50));
         harness
     }
@@ -230,7 +205,7 @@ mod kept_click {
     /// The press was the control's own (the log says so), and then the keyboard is on `focused`
     /// and nowhere else: a key reaches `.app` through it.
     fn pressed_focuses(selector: &str, logged: &str, focused: &str) {
-        let mut harness = harness(FocusFallback::Ancestor);
+        let mut harness = harness();
         click(&mut harness, selector);
         settle_until(&mut harness, |harness| harness.focus_of(focused));
         assert!(!harness.focus_of("html"), "the keyboard is not on html");
@@ -254,21 +229,6 @@ mod kept_click {
         ];
         for (selector, logged) in cases {
             pressed_focuses(selector, logged, selector);
-        }
-    }
-
-    /// The negative control: under Blitz's own behaviour a kept click leaves the keyboard nowhere,
-    /// as it did for every one of them before.
-    #[test]
-    fn under_blitz_default_a_kept_click_leaves_the_keyboard_nowhere() {
-        for selector in [STRIP_BUTTON, TRIANGLE, TRAILING] {
-            let mut harness = harness(FocusFallback::BlitzDefault);
-            click(&mut harness, selector);
-            harness.advance(Duration::from_millis(200));
-            assert!(
-                !harness.focus_of(selector) && !harness.focus_of(".app"),
-                "{selector}: Blitz's own default gives no control the keyboard"
-            );
         }
     }
 
@@ -338,10 +298,10 @@ mod kept_click {
         assert!(harness.focus_of(FIELD), "the field kept the keyboard");
     }
 
-    /// A kept click with its default prevented cannot blur a field, so a field that has the
-    /// keyboard keeps it: the rename is not left without its field hearing so.
+    /// A press on another row's triangle is a press elsewhere: the field loses the keyboard, as
+    /// in a browser.
     #[test]
-    fn a_field_with_the_keyboard_keeps_it_through_a_kept_click() {
+    fn a_press_on_another_control_takes_the_keyboard_from_a_field() {
         let mut harness = renaming();
         click(
             &mut harness,
@@ -352,7 +312,51 @@ mod kept_click {
             harness.text_of(".log").as_deref(),
             Some("up,toggle:archive")
         );
-        assert!(harness.focus_of(FIELD), "the field kept the keyboard");
+        assert!(!harness.focus_of(FIELD), "the field kept the keyboard");
+    }
+
+    /// A field beside a button that takes the keyboard and one that refuses it.
+    #[expect(
+        non_snake_case,
+        reason = "a Dioxus component function is named in CamelCase"
+    )]
+    fn Bar() -> Element {
+        let mut log = use_signal(Vec::<String>::new);
+        let mut note = move |entry: &str| log.with_mut(|log| log.push(entry.to_owned()));
+        rsx! {
+            Ds { appearance: Appearance::default(), material: Material::Window,
+                div { style: "padding:20px; width:300px",
+                    TextField { label: "Body", value: "", oninput: |_: String| {} }
+                    div { class: "refusing",
+                        FocusOnPressScope { refuses: true,
+                            Button { label: "Bold", onclick: move |_: Press| note("bold") }
+                        }
+                    }
+                    div { class: "taking",
+                        Button { label: "Send", onclick: move |_: Press| note("send") }
+                    }
+                    p { class: "log", {log().join(",")} }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_control_that_refuses_the_keyboard_acts_and_leaves_it_in_the_field() {
+        let mut harness = Harness::new(Bar, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
+        harness.advance(Duration::from_millis(50));
+        click(&mut harness, "input");
+        assert!(harness.focus_of("input"));
+
+        click(&mut harness, ".refusing .ds-button");
+        harness.advance(Duration::from_millis(100));
+        assert_eq!(harness.text_of(".log").as_deref(), Some("bold"));
+        assert!(harness.focus_of("input"), "the field kept the keyboard");
+
+        click(&mut harness, ".taking .ds-button");
+        harness.advance(Duration::from_millis(100));
+        assert_eq!(harness.text_of(".log").as_deref(), Some("bold,send"));
+        assert!(harness.focus_of(".taking .ds-button"));
     }
 }
 
@@ -847,12 +851,10 @@ mod field_handle {
     }
 }
 
-mod click_restore {
-    //! A click's focus restore skips an element the click removed. mailo's
-    //! "Show images" button removes itself on press; the click's fallback had found that button (a
-    //! `button` is focusable) and focused it a frame later, after it had left the document, so the
-    //! keys that followed reached nothing. The restore now checks each remembered candidate when it
-    //! focuses, and falls to the next focusable ancestor (`.app[tabindex]`).
+mod removed_by_press {
+    //! A press whose click removes the pressed element. mailo's "Show images" button removes
+    //! itself: the press had given it the keyboard, so the host hands the keyboard on to the next
+    //! focusable ancestor (`.app[tabindex]`).
 
     use dioxus::prelude::*;
     use std::time::Duration;

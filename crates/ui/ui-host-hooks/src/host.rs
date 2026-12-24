@@ -29,9 +29,7 @@ pub fn set_standalone_host(build: StandaloneHost) {
 ///
 /// A root that already has a host (a window's, the harness's) keeps it, so a component calling this
 /// under one takes what the window wired. A shell surface's root has none: it is built by the
-/// registered standalone host, which has the window's click-focus part (a press on nothing
-/// focusable leaves the keyboard on the nearest focusable ancestor, so Escape still reaches the
-/// surface), no lookup by selector, no keeper for removed elements, and edit surfaces fed no IME
+/// registered standalone host, which has no lookup by selector, no keeper for removed elements, and edit surfaces fed no IME
 /// events: the window loop that owns those is `launch`'s and the harness's. Nor does it reach a
 /// window shell, so [`clipboard::write_text`](crate::clipboard::write_text) answers
 /// [`ClipboardError::NoShell`](crate::clipboard::ClipboardError::NoShell) there, never a success

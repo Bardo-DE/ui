@@ -73,9 +73,6 @@ struct Sub {
     close: CloseGuard,
     /// What the desktop host told the compositor about the window's shadow and corners.
     frame: WindowFrame,
-    /// The window's animation clock as the early step keeps it: the instant this application was
-    /// built, a hair before its renderer's own animation timer starts.
-    started: Instant,
     /// The window's renderer, kept past the window's close (see the module documentation).
     renderer: DioxusNativeWindowRenderer,
     /// What the window's documents and shell post.
@@ -103,7 +100,6 @@ impl Sub {
             scroll,
             close,
             frame: WindowFrame::default(),
-            started: Instant::now(),
             renderer,
             relay,
             forward,
@@ -167,8 +163,8 @@ impl Sub {
         let Some(doc) = self.phase.document() else {
             return Vec::new();
         };
-        let at = self.started.elapsed().as_secs_f64();
-        let _ = doc.write(|doc| doc.resolve(at));
+        // At the last frame's time: the window's redraw moves the frame clock on.
+        let _ = doc.write(blitz_dom::BaseDocument::resolve_at_frame_time);
         if self.phase.run(true).changed() {
             self.hand_over(event_loop)
         } else {

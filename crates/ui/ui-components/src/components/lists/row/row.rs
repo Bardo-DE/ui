@@ -21,7 +21,6 @@ use crate::components::lists::row::motion::RowMotion;
 use crate::components::lists::row::shape::RowShape;
 use crate::components::lists::row::shape_view;
 use crate::components::lists::row::size::RowSize;
-use crate::focus::click::kept_click;
 use crate::root::common::Common;
 use base_words::Word;
 use dioxus::prelude::*;
@@ -169,7 +168,6 @@ pub fn Row(
                 onkeyup: |event| event.stop_propagation(),
                 onclick: |event| {
                     event.stop_propagation();
-                    kept_click(&event);
                 },
                 oncontextmenu: |event| event.stop_propagation(),
                 onmousedown: |event| event.stop_propagation(),
@@ -245,6 +243,11 @@ pub fn Row(
             onpointerdown: relay(onpointerdown),
             onpointermove: relay(onpointermove),
             onpointerup: relay(onpointerup),
+            onmousedown: move |event| {
+                if let (true, Some(listen)) = (live, listen) {
+                    listen.mouse_down(&event);
+                }
+            },
             onclick: move |event| {
                 if let (true, Some(listen)) = (live, listen) {
                     listen.click(&event);

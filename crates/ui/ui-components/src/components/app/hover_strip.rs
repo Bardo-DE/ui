@@ -1,7 +1,6 @@
 //! `HoverStrip`: a pill of icon buttons that appears on a hovered row, each previewing its
 //! result through a Fly tooltip (design/04-COMPONENTS.md section 17).
 
-use crate::focus::click::kept_click;
 use crate::host::measure::client_rect;
 use dioxus::prelude::*;
 use std::rc::Rc;
@@ -35,7 +34,7 @@ pub struct StripAction {
 /// Fly label appears as the pointer rests on its button.
 ///
 /// `shown` hands the reveal to the caller: `Some(true)` shows the strip on a row the
-/// keyboard selected or one holding the focus (Blitz never matches `:focus-within`, spike S12),
+/// keyboard selected or one holding the focus,
 /// `Some(false)` keeps it down even under the pointer; `None` is the hover reveal.
 /// `expanded` names the buttons that open a menu and whether theirs is open (`aria-haspopup`,
 /// `aria-expanded`). A click on a strip button never reaches the row: it does not open it.
@@ -136,8 +135,6 @@ fn StripButton(
                         }
                     });
                 }
-                // The root never hears it: the button takes the keyboard as it would there.
-                kept_click(&event);
             },
             Glyph { icon, size: IconSize::Compact }
             span { class: "ds-fly", role: "tooltip", "{fly}" }

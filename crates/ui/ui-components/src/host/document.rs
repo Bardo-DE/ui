@@ -1,9 +1,7 @@
 //! The one seam between the design system and the renderer it is drawn in.
 
 use crate::host::no_host::NoHost;
-use crate::host::parts::{
-    CaretHost, ClickFocusHost, EditHost, FileDropHost, FocusHost, GeometryHost,
-};
+use crate::host::parts::{CaretHost, EditHost, FileDropHost, FocusHost, GeometryHost};
 use dioxus::prelude::try_consume_context;
 use std::rc::Rc;
 
@@ -18,8 +16,6 @@ pub trait DocumentHost {
     fn caret(&self) -> &dyn CaretHost;
     /// Rects, scrolling and lookup by selector.
     fn geometry(&self) -> &dyn GeometryHost;
-    /// The keyboard's fallback after a click on nothing focusable, where the host has one.
-    fn click_focus(&self) -> Option<&dyn ClickFocusHost>;
     /// Geometry, the clipboard, the pointer and the IME for an edit surface, where the host has
     /// them.
     fn edit(&self) -> Option<&dyn EditHost>;

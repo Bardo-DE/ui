@@ -63,7 +63,7 @@ fn render(app: fn() -> Element) -> String {
     dom.rebuild_in_place();
     for _ in 0..8 {
         dom.process_events();
-        dom.render_immediate(&mut dioxus_core::NoOpMutations);
+        dom.render_immediate(&mut dioxus::core::NoOpMutations);
     }
     dioxus_ssr::render(&dom)
 }

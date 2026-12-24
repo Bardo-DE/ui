@@ -1,5 +1,5 @@
 //! `TextField` on a real Blitz document: the ring is drawn from `data-focus` while the input has the
-//! caret (Blitz's `:focus-within` is always false), a search field's clear button appears with text
+//! caret, a search field's clear button appears with text
 //! and empties it, a rejected value writes its message and `aria-invalid`, and a busy field takes
 //! no typing and shows a spinner.
 
@@ -134,4 +134,46 @@ fn a_rejected_value_says_why_and_a_busy_field_takes_no_typing() {
     }
     harness.advance(ms(30));
     assert_eq!(harness.attr("#busy input", "value").as_deref(), Some(""));
+}
+
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn Prefilled() -> Element {
+    let mut to = use_signal(|| "dana".to_owned());
+    let mut subject = use_signal(|| "Re: invoice".to_owned());
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window,
+            div { style: "display:flex; flex-direction:column; gap:12px; width:300px; padding:12px",
+                div { id: "to",
+                    TextField { label: "To", value: to(), focus: FieldFocus::OnMount, oninput: move |next| to.set(next) }
+                }
+                div { id: "subject",
+                    TextField { label: "Subject", value: subject(), oninput: move |next| subject.set(next) }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_prefilled_field_takes_text_after_its_value_on_mount_and_is_selected_by_tab() {
+    let mut harness = Harness::new(
+        Prefilled,
+        HarnessConfig::new(VIEW).with_clock(Clock::Virtual),
+    );
+    harness.advance(ms(100));
+    harness.send(Input::key(ShortcutKey::Char('!')));
+    harness.advance(ms(30));
+    assert_eq!(harness.attr("#to input", "value").as_deref(), Some("dana!"));
+
+    harness.send(Input::key(ShortcutKey::Tab));
+    harness.advance(ms(30));
+    harness.send(Input::key(ShortcutKey::Char('x')));
+    harness.advance(ms(30));
+    assert_eq!(
+        harness.attr("#subject input", "value").as_deref(),
+        Some("x")
+    );
 }

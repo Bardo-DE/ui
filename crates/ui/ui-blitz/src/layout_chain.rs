@@ -38,7 +38,7 @@ mod tests {
             "<div><p id=\"text\">words</p></div>",
             DocumentConfig::default(),
         );
-        doc.resolve(0.0);
+        doc.resolve_at_frame_time();
         let text = doc
             .query_selector("#text")
             .ok()

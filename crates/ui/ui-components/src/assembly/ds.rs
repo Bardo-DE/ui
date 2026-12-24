@@ -3,10 +3,7 @@
 //!
 //! With the frame's `--f-*` inline; then the stylesheet (when inlined), the frame layers and grain,
 //! the children, the overlay host and the toast host. It provides `Scope`, `HoverHub`, `ToastHub`,
-//! `LayerStack` and `Overlays` as context. Its click handler, the last to hear a click, hands a
-//! click that landed on nothing focusable to the host's `ClickFocusHost` (FINDINGS "Native focus"),
-//! and it provides the same seams to the controls inside it, which hand over a click they keep to
-//! themselves (`focus::click::kept_click`).
+//! `LayerStack` and `Overlays` as context.
 //!
 //! What the root paints follows its material (`chrome.rs`): a Window draws the Space gradient
 //! opaque with its A/B layers and grain (`data-frame="opaque"`, its own stacking context so the
@@ -55,7 +52,6 @@
 use crate::components::chrome::window_frame::{WindowFrame, framed};
 use crate::components::overlays::title_tips::use_title_tips_provider;
 use crate::components::overlays::toast::ToastHost;
-use crate::focus::click::ClickRoot;
 use crate::host::event_point::pointer_point;
 use crate::host::signals::HostSignals;
 use crate::keys::use_keys_provider;
@@ -68,7 +64,6 @@ use crate::stack::layer_stack::LayerStack;
 use crate::stack::toast_hub::use_toast_hub_provider;
 use base_words::Word;
 use dioxus::prelude::*;
-use std::rc::Rc;
 use ui_core::geometry::scale::Scale;
 use ui_core::vocab::modality_word;
 use ui_style::appearance::blur::blur_word;
@@ -121,8 +116,6 @@ pub fn Ds(
     let frame_tint = frame.unwrap_or_else(|| FrameTint::of(material, chrome));
     let ground = ground.unwrap_or_else(|| Ground::of(material));
     let resolved = resolve(appearance, look.theme, system);
-    let mut element = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
-    let click_root = use_context_provider(|| ClickRoot::of(element));
     let trail = PointerTrail::provide();
     let modality = signals.is_some_and(|signals| (signals.modality)());
     let activity = signals.is_none_or(|signals| (signals.activity)());
@@ -172,9 +165,6 @@ pub fn Ds(
             "data-extent": extent.attribute(),
             "data-surface": surface,
             style,
-            onmounted: move |event: MountedEvent| element.set(Some(event.data())),
-            // Last to hear a click: where the keyboard goes when it landed on nothing focusable.
-            onclick: move |event: MouseEvent| click_root.clicked(&event),
             // Last to hear a move: where the pointer is, for a list asking whether it moved.
             onpointermove: move |event: PointerEvent| {
                 // A replayed move (Blitz's hover repair) is not one: it arms nothing.

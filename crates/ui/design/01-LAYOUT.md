@@ -54,16 +54,13 @@ scale, so a `1px` line would be 1.25-1.75 device pixels and blur into two half-i
   1x; `--px` for exactly one device pixel; `--ring` (3 px) and `--focus-ring` (2.5 px) rounded to
   whole device pixels; `--dpr` the scale itself. At 1x every token is its design value, so
   nothing drawn at 1x changes.
-- Positions are snapped by the host: Blitz rounds boxes to whole logical pixels, which at a
-  fractional scale starts a box half-way through a device pixel. `ui_blitz::snap_to_device`
-  re-rounds the laid-out document on the device grid after every resolve (ui-blitz's snapshots
-  and harness do; a host that resolves its own documents calls it).
+- Positions are snapped by Blitz: box edges and border widths are whole device pixels after
+  every resolve.
 - A glyph's stroke is an even number of device pixels at a fractional scale (08-ICONS §1.4.1).
 - No consumer stylesheet writes a literal `1px`/`.5px` line width: `Rule::RawHairline`.
 
-What stays unsnapped is recorded in FINDINGS "Pixel snapping": text, a transform that is not a
-pure translation (a motion part-way through), a glyph's diagonals and curves, and the portable
-`ui_blitz::launch` window, which has no hook between Blitz's resolve and its paint.
+What stays unsnapped is recorded in FINDINGS "Pixel snapping": text, a transform (its translation
+included), and a glyph's diagonals and curves.
 
 ## 3. The window
 

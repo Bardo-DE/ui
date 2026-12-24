@@ -237,8 +237,8 @@ impl AppConfig {
         self
     }
 
-    /// Where the keyboard goes after a click on nothing focusable (default
-    /// [`FocusFallback::Ancestor`]: the nearest focusable ancestor, as in a browser).
+    /// Where the keyboard goes when the element that had it is removed (default
+    /// [`FocusFallback::Ancestor`]: its nearest focusable ancestor).
     #[must_use]
     pub fn with_focus_fallback(mut self, fallback: FocusFallback) -> Self {
         self.setup.focus_fallback = fallback;
@@ -351,7 +351,7 @@ fn run(first: Option<fn() -> Element>, config: AppConfig) -> Result<(), LaunchEr
         tokens,
     );
     // An event loop that cannot run leaves the app no window to show anything in.
-    let ran = event_loop.run_app(windows);
+    let ran = event_loop.run_app(Box::new(windows));
     config.handle.end();
     // Entered runtime first, then the owned one (dropping a runtime inside its own entry panics).
     drop(entered);

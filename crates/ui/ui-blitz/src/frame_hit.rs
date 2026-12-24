@@ -36,7 +36,7 @@ type Find<'a, T> = &'a dyn Fn(&BaseDocument, NodeId) -> Option<T>;
 /// The link under `at` (the app document's client coordinates) inside a frame, if any. A link
 /// in the app's own document is the app's to track.
 pub fn link_under(top: &BaseDocument, at: Point) -> Option<LinkUnder> {
-    let (frame, (anchor, facts)) = descend(top, page(top, at), None, &anchor_at)?;
+    let (frame, (anchor, facts)) = descend(top, (at.x.0, at.y.0), None, &anchor_at)?;
     Some(LinkUnder {
         frame,
         anchor,
@@ -47,21 +47,12 @@ pub fn link_under(top: &BaseDocument, at: Point) -> Option<LinkUnder> {
 /// The image under `at` (the app document's client coordinates) inside a frame, if any: an
 /// `img` with a `src` and no link above it.
 pub fn image_under(top: &BaseDocument, at: Point) -> Option<ImageUnder> {
-    let (frame, facts) = descend(top, page(top, at), None, &image_at)?;
+    let (frame, facts) = descend(top, (at.x.0, at.y.0), None, &image_at)?;
     Some(ImageUnder { frame, facts })
 }
 
-/// `at` in `top`'s page coordinates.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "layout and pointer lengths are far inside f32's exact range"
-)]
-fn page(top: &BaseDocument, at: Point) -> (f32, f32) {
-    let scroll = top.viewport_scroll();
-    (at.x.0 + scroll.x as f32, at.y.0 + scroll.y as f32)
-}
-
-/// Hit-test `doc` at page point `(x, y)`, going into the frame hit if there is one, and `find`
+/// Hit-test `doc` at the point `(x, y)` of its viewport, going into the frame hit if there is
+/// one, and `find`
 /// what the node hit inside a frame is; `frame` is the frame `doc` is, or `None` for the app's
 /// document.
 #[expect(
@@ -80,10 +71,10 @@ fn descend<T>(
         Some(sub) if crate::layout_chain::placeable(doc, node.id) => {
             let offset = node.absolute_position(0.0, 0.0);
             let inner = sub.inner();
-            let scroll = inner.viewport_scroll();
+            let scroll = doc.viewport_scroll();
             let inside = (
-                x - offset.x + scroll.x as f32,
-                y - offset.y + scroll.y as f32,
+                x + scroll.x as f32 - offset.x,
+                y + scroll.y as f32 - offset.y,
             );
             descend(&inner, inside, Some(FrameId::of(sub.id())), find)
         }

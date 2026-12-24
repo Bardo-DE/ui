@@ -31,7 +31,7 @@ fn width_into(seen: &Rc<Cell<Option<f32>>>) -> blitz_embed::after_resolve::Read 
 fn a_reading_publishes_only_what_changed_and_ends_with_its_registration() {
     let (mut doc, body) = support::page(200, 100, 1.0);
     let card = support::div(&mut doc, body, "card", "width:40px;height:10px");
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     let readings = AfterResolve::default();
     let seen = Rc::new(Cell::new(None));
     let registration = readings.watch(card, width_into(&seen));
@@ -48,7 +48,7 @@ fn a_reading_publishes_only_what_changed_and_ends_with_its_registration() {
     );
 
     support::set_style(&mut doc, card, "width:64px;height:10px");
-    doc.resolve(0.0);
+    doc.resolve_at_frame_time();
     assert_eq!(publish(readings.read(&doc)), 1, "a restyle publishes again");
     assert_eq!(seen.get(), Some(64.0));
 

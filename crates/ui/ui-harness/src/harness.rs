@@ -31,7 +31,8 @@ use crate::query::first;
 use crate::snapshot::Viewport;
 use base_machine::time::clock::VirtualClock;
 use blitz_dom::{BaseDocument, Document as _};
-use blitz_traits::events::UiEvent;
+use blitz_traits::events::{UiEvent, UiEventData};
+use blitz_traits::time::Timestamp;
 use dioxus::prelude::*;
 use std::time::{Duration, Instant};
 use ui_components::file_drop::drag::DropAcceptance;
@@ -236,27 +237,34 @@ impl Harness {
     }
 
     /// Hand `event` to the document and bring it up to date.
-    pub(crate) fn deliver(&mut self, event: UiEvent) {
+    pub(crate) fn deliver(&mut self, event: UiEventData) {
         self.deliver_as(event, Delivery::Settled);
     }
 
     /// Hand `event` to the document; bring it up to date at once, or leave that to the frames a
     /// test steps through.
-    pub(crate) fn deliver_as(&mut self, event: UiEvent, delivery: Delivery) {
+    pub(crate) fn deliver_as(&mut self, event: UiEventData, delivery: Delivery) {
         // An edit surface holding the pointer hears a move or the release first, wherever it is
         // (`crate::edit_ime`), as the window's hook delivers it before the document.
         self.route_captured(&event);
         self.doc.note_pointer(&event);
-        self.doc.doc.handle_ui_event(event);
+        self.stamped(event);
         // The document may have asked for the clipboard's text (a paste in a field): answered as
         // a windowed shell answers, with the text as an event of its own.
         if let Some(text) = self.doc.shell.take_paste() {
-            self.doc.doc.handle_ui_event(UiEvent::Paste(text));
+            self.stamped(UiEventData::Paste(text));
         }
         match delivery {
             Delivery::Settled => self.settle(),
             Delivery::Pending => self.doc.owed = true,
         }
+    }
+
+    /// Hand `event` to the document, stamped with the time its frames are resolved at, which
+    /// is what Blitz counts a double-click in.
+    fn stamped(&mut self, event: UiEventData) {
+        let at = Timestamp::from_duration(self.clock);
+        self.doc.doc.handle_ui_event(UiEvent::new(event, at));
     }
 
     fn settle(&mut self) {

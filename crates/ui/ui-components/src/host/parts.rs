@@ -7,7 +7,6 @@
 use crate::host::captured::CapturedPointer;
 use crate::host::caret::{Caret, FieldSelection, InitialCaret};
 use crate::host::drop_hit::DropHit;
-use crate::host::fallback::Fallback;
 use crate::host::focused::Focused;
 use crate::host::found::Found;
 use crate::host::hand_back::HandBack;
@@ -53,14 +52,6 @@ pub trait CaretHost {
     fn place_caret(&self, el: &MountedData, at: InitialCaret) -> Focused;
     /// The field's selection, in characters.
     fn selection(&self, el: &MountedData) -> FieldSelection;
-    /// Whether the focused field `el`, not laid out yet, still owes its caret its landing: a field
-    /// with text and no editor yet. An empty field owes nothing: its caret sits at the start, which
-    /// is its end too, so a key typed the moment it is built is never moved away from. A host that
-    /// cannot tell owes nothing.
-    fn caret_owed(&self, el: &MountedData) -> bool {
-        let _ = el;
-        false
-    }
 }
 
 /// Where things are in the document.
@@ -86,18 +77,6 @@ pub trait GeometryHost {
     fn write(&self, _el: &MountedData, _write: PhaseWrite) -> bool {
         false
     }
-}
-
-/// Where the keyboard goes after a click on nothing focusable.
-pub trait ClickFocusHost {
-    /// Read the click from the document through `root`, before the renderer's default action.
-    fn fallback(&self, root: &MountedData) -> Fallback;
-    /// Give the ancestor `fallback` found the keyboard once the click has run, if the click left
-    /// the focus nowhere.
-    fn restore(&self, ancestor: &MountedData) -> Focused;
-    /// Give the pressed control, or its nearest focusable ancestor, the keyboard now: a click a
-    /// control kept with its default prevented.
-    fn press(&self, root: &MountedData) -> Focused;
 }
 
 /// What an edit surface reads geometry, the clipboard and the pointer through. Each takes the

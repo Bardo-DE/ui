@@ -331,10 +331,10 @@ fn App() -> Element {
 | `scale` | `Option<Scale>` | `None`: the host's `ds::prelude::HostSignals` scale, else 1x | the device scale this root draws for, in 120ths (`Scale(180)` is 1.5x, the `wp_fractional_scale_v1` unit and layer-shell-host's `Scale`); the root writes the pixel tokens for it (below). `ui_blitz::launch`, `Harness` and `snapshot` provide `HostSignals` themselves; a host that is not `ui-blitz` passes `scale` |
 | `window` | `WindowFrame` | `WindowFrame::None`: the root is what it was | `WindowFrame::Titlebar { title, lights: bool, timing }` (or `WindowFrame::titlebar(title, lights)`): the client-decorated window's frame, a 28 px titlebar that moves and zooms the window, the traffic lights, the body and eight resize edges, all acting through the host's `ds::prelude::HostWindow` — section 6, "Window frame" |
 
-### Pixel snapping: `scale`, the pixel tokens and `snap_to_device`
+### Pixel snapping: `scale` and the pixel tokens
 
 At 1.25, 1.5 or 1.75 a `1px` line covers a fractional number of device pixels and paints as one
-full row and one half row. Three pieces keep every line whole device pixels (design/01-LAYOUT.md
+full row and one half row. Three things keep every line whole device pixels (design/01-LAYOUT.md
 §2.1; FINDINGS "Pixel snapping"):
 
 1. **The root knows the scale.** `Ds { scale: Some(Scale(180)) }` (or the scale in the `ds::prelude::HostSignals`
@@ -354,14 +354,9 @@ full row and one half row. Three pieces keep every line whole device pixels (des
    Write `border: var(--hair) solid var(--line)`, `height: var(--hair)`, never `1px`.
    `Rule::RawHairline` (Strict, section 5) flags a literal `1px`/`.5px` border or outline width,
    and a box whose whole `width`/`height` is `1px`, and names the token to use.
-3. **The layout is snapped to the device grid.** Blitz rounds every box to whole *logical*
-   pixels, so at 1.5 a box at y 11 starts at device y 16.5 whatever its width.
-   `ui_blitz::snap_to_device(&mut BaseDocument)` re-rounds the laid-out document on the device
-   grid (and rounds a pure translation to whole device pixels). `Harness` and `snapshot` run it
-   every frame. **A host that resolves its own documents (layer-shell-host) calls it after every
-   `resolve` and before painting**; it does nothing at a whole scale. `ui_blitz::launch`'s
-   window cannot (blitz-shell resolves and paints in one call), so there the tokens apply but a
-   line may still sit half a device pixel off.
+3. **Blitz snaps the layout to the device grid**: box edges and border widths are whole device
+   pixels after every resolve, in the window, `Harness` and `snapshot` alike; a host calls nothing.
+   A transform's translation and text are not snapped.
 
 Glyphs need nothing from you: under a root at a fractional scale `Glyph` writes a stroke width
 that is an even number of device pixels (design/08-ICONS.md §1.4.1).

@@ -107,7 +107,7 @@ declarations and re-exports. Directories group a concept; role files are named f
 | `ui-behaviour` | `dir` (`Dir`) < `switcher`, `hot_corner`, `space_swipe` (`numbers`, `velocity`, `finish`; each concept holds `model`, `step`, `tests`) |
 | `ui-extensions` | `capability` (`Capability`) < `fault` < `look`, `file_icons::{folder, pictures}` (the entry type `IconFolder`, a pack's picture table) < `provision` (`Provision`, the `Provides` impl) < `search` (`Search`, `Found`, `Off`) < `resolve` (`Found::resolve`, `Resolved`, `Problem`) < `choices` (`Choices`, `chosen`) < `your_changes` (`YourChanges`) < `file_icons::resolver` (the resolver `FileIcons`: it reads the scan, the choices and Your changes) < `extensions_file` |
 | `ui-lint` | `rule` (`Rule`, `Severity`, `Profile`, `Exception`), `tokenize`, `walk`, `stylesheet` rules, `markup` rules, `hig`, `details`, `assert` |
-| `ds` | `host` (the seam traits: `DocumentHost`, `FocusHost`, `CaretHost`, `GeometryHost`, `ClickFocusHost`, `EditHost`, `ImeHost`, `FileDropHost`, `NoHost`, `HostSignals`) < `focus`, `edit`, `file_drop`, `keys` (the window's chord keymap), `machine` (re-exports `ui_motion::machine`), `spell`, `window` (hooks and pure logic over the seams) < `stack` (overlay stack, hover hub, toast hub, menu tracker, pull tab) < `root` (`Surface`, chrome, extent) < components `content` < `controls` < `overlays` < `forms` < `lists` < `fields` < `menus` < `editor` < `chrome` < `companion` < `app` (mail-only, named by nothing but `assembly`) < `assembly` (`Ds`, stylesheet, sheet registration) < `prelude`, `testing` |
+| `ds` | `host` (the seam traits: `DocumentHost`, `FocusHost`, `CaretHost`, `GeometryHost`, `EditHost`, `ImeHost`, `FileDropHost`, `NoHost`, `HostSignals`) < `focus`, `edit`, `file_drop`, `keys` (the window's chord keymap), `machine` (re-exports `ui_motion::machine`), `spell`, `window` (hooks and pure logic over the seams) < `stack` (overlay stack, hover hub, toast hub, menu tracker, pull tab) < `root` (`Surface`, chrome, extent) < components `content` < `controls` < `overlays` < `forms` < `lists` < `fields` < `menus` < `editor` < `chrome` < `companion` < `app` (mail-only, named by nothing but `assembly`) < `assembly` (`Ds`, stylesheet, sheet registration) < `prelude`, `testing` |
 | `ui-shell` | `confirm`, `accounts` (`adapter` is the one file that reaches the components R2 makes controlled), `helpers` < `sheets` < `kit` < `prelude` |
 | `ui-settings` | `error` < `root` (`ConfigRoot`, `AppName`) < `lenient` < `damaged` (`DamagedFile`, `Saved`: a file that is there and unusable is kept) < `doc` (`SettingsDoc`, `Format`, `FileName`) < `preserve` (a TOML save merged into the parsed file) < `store` < `writer` (`SettingsWriter`: one key patched in place) < `spaces_storage` < `watch` < `schema` (keys, pages, controls, the doc tables) < `target` (`SettingsTarget`) < `region` (`HourCycle`) < `appearance` (file, settings structs) < `portal` < `live` (feature `live`: `org.bardo.SettingsModule1`) < `environment` (feature `dioxus`) < `icon_assets` < `units` |
 | `ui-blitz` | `error`, `contexts`, `setup`, `document` (node ref, origin, wake) < `focus`, `measure`, `resolved` (`Resolved::length` and `number`: a token's value from a node's computed style, after the cascade; `BlitzTokens`, the `TokenSource` `use_tokens` and `use_resolved` read through), `reveal`, `phase` (the frame phase: `Phase`, its book of watches and queued writes, the reads), `edit` (+ ime, tree, geometry), `file_drop`, `clipboard` (+ `read`: reads on a worker, with a wait and a size cap), `frames` < `host` (`BlitzHost`, `use_standalone_host`) < `window` (build, place, platform, requests, hover, drop, shell), `window_scroll` (`WindowScroll`: winit's wheel and keys as `blitz_embed::scroll` inputs and as gestures, the fingers' glide for eased listeners, `ScrollHandle`), `window_fit` (the cap), `size_ledger`, `sized_window` < `window_sizer`, `screen_area` < `window_screen`, `startup_token`, `desktop` (the `DesktopHost` seam), `window_activate` (raising a window, with or without a token, through the host), `window_frame` (what the host's frame object has been told, per window), `link_open` (a clicked link opened on a worker, failures reported, `mailto` without `attach`) < `app_life` (`LastWindowClosed`, the pure `Lifecycle`), `app_handle` (`AppHandle`, `AppHold`) < `launch`, `open_window` < `texture_layer` (model, fit, convert, gpu, widget, view) < features `pdf`, `print`, `spell`, `menus` (`service` over `wire`, over the pure `ds::menus::export`) |
@@ -222,7 +222,7 @@ Settings window's Date & Time pane, the control center, player and status-item d
 | `ui-settings/{appearance_file,settings}.rs` | `ui-settings::appearance::{file, settings}` |
 | `ui-settings/{diff,test_dir}.rs`, `schema/foreign.rs`, `SchemaVariants` | deleted (`SettingsChange`; `Word` gives every enum its variants) |
 | `ui-settings/{portal,environment,icon_assets,units,error}.rs`, `schema/*` | same module names |
-| `ds-native/{focus,focus_chain,focus_keep,click_focus,measure,reveal,edit*,drop_hit,clipboard,frame_*,frames,frame*,node_ref,origin,route,contexts,setup,install,host,app_id,error,scheme,wake}.rs` | `ui-blitz::{focus, measure, reveal, edit, file_drop, clipboard, frames, document, host, ...}` |
+| `ds-native/{focus,focus_chain,focus_keep,measure,reveal,edit*,drop_hit,clipboard,frame_*,frames,frame*,node_ref,origin,route,contexts,setup,install,host,app_id,error,scheme,wake}.rs` | `ui-blitz::{focus, measure, reveal, edit, file_drop, clipboard, frames, document, host, ...}` |
 | `ds-native/{window,window_*,launch,open_window,native_providers,runtime}.rs` | `ui-blitz::{window, launch, open_window}`; `runtime.rs` becomes the `Spawner` `launch` provides |
 | `ds-native/{pdf,print,spell}/`, `pdf.rs`, `print.rs`, `pdf_thumb/` | `ui-blitz::{pdf, print, spell}` under their features (`pdf-thumb` folds into `pdf`, `spellcheck` into `spell`) |
 | `ds-native/{hover_sync,hover_replay,net,net_policy,data_url,fonts,gpu_adapter,snap}.rs` and the Blitz-only halves of `harness_hit.rs`, `harness_style.rs` (`part_rect`, `painted_rect`) | `blitz-embed::{hover, net, data_url, fonts, adapter, snap, hit}` (the parts naming a `ds` type stay in `ui-blitz`) |
@@ -460,7 +460,6 @@ pub trait DocumentHost {
     fn focus(&self) -> &dyn FocusHost;
     fn caret(&self) -> &dyn CaretHost;
     fn geometry(&self) -> &dyn GeometryHost;
-    fn click_focus(&self) -> Option<&dyn ClickFocusHost>;
     fn edit(&self) -> Option<&dyn EditHost>;
     fn file_drop(&self) -> Option<&dyn FileDropHost>;
 }
@@ -482,11 +481,6 @@ pub trait GeometryHost {
     fn same(&self, a: &MountedData, b: &MountedData) -> SameNode;
     fn observe(&self, el: &MountedData, what: Observe) -> Observed { ... }   // Unsupported by default
     fn write(&self, el: &MountedData, write: PhaseWrite) -> Queued { ... }   // Unsupported by default
-}
-pub trait ClickFocusHost {
-    fn fallback(&self, root: &MountedData) -> Fallback;
-    fn restore(&self, ancestor: &MountedData) -> Focused;
-    fn press(&self, root: &MountedData) -> Focused;
 }
 pub trait EditHost {
     fn hit_test(&self, surface: &MountedData, at: Point) -> Probe<TextPosition>;

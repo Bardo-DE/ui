@@ -80,8 +80,8 @@ impl HarnessConfig {
         self
     }
 
-    /// Where the keyboard goes after a click on nothing focusable (default
-    /// [`FocusFallback::Ancestor`]: the nearest focusable ancestor, as in a browser).
+    /// Where the keyboard goes when the element that had it leaves the document (default
+    /// [`FocusFallback::Ancestor`]: the nearest focusable ancestor).
     #[must_use]
     pub fn with_focus_fallback(mut self, fallback: FocusFallback) -> Self {
         self.setup.focus_fallback = fallback;

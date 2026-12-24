@@ -55,6 +55,56 @@ fn ReducedApp() -> Element {
     stack_app(Motion::Reduced)
 }
 
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn FieldPageApp() -> Element {
+    let mut path = use_signal(|| PanePath::new(Page::Accounts));
+    let page = Callback::new(move |page: Page| match page {
+        Page::Accounts => rsx! {
+            Button {
+                label: "Open",
+                common: Common { id: Some("open-dana".to_owned()), ..Common::default() },
+                onclick: move |_| {
+                    let next = path.peek().pushed(Page::Account("Dana"));
+                    path.set(next);
+                },
+            }
+        },
+        Page::Account(_) => rsx! {
+            TextField {
+                label: "Name",
+                value: String::new(),
+                oninput: move |_| {},
+                focus: FieldFocus::OnMount,
+                common: Common { id: Some("name".to_owned()), ..Common::default() },
+            }
+        },
+    });
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Popover,
+            div { style: "width:360px",
+                PaneStack::<Page> {
+                    path: path(),
+                    title: Callback::new(title),
+                    page,
+                    common: Common { id: Some("pane".to_owned()), ..Common::default() },
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_push_leaves_the_keyboard_in_a_field_of_the_new_page_that_has_it() {
+    let mut harness = harness_of(FieldPageApp);
+    click(&mut harness, "#open-dana");
+    settle_until(&mut harness, at_rest);
+    harness.advance(Duration::from_millis(100));
+    assert!(harness.focus_of("#name"), "the field keeps the keyboard");
+}
+
 /// The stack over a path the app owns, under `motion`.
 fn stack_app(motion: Motion) -> Element {
     let mut path = use_signal(|| PanePath::new(Page::Accounts));

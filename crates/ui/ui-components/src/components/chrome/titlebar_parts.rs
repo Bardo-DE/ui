@@ -64,7 +64,7 @@ fn fitted(title: &str, room: Option<Px>, whole: Option<Px>) -> String {
 }
 
 /// The title area: `title` with `parts` around it. A name wider than the room beside the other
-/// parts ends in an ellipsis in the middle (Blitz has no `text-overflow: ellipsis`): the whole
+/// parts ends in an ellipsis in the middle (CSS `text-overflow` cuts only at an end): the whole
 /// name is laid out unseen in `span.ds-titlebar-ruler` to be measured, and the name drawn is
 /// cut to fit what that says.
 #[component]

@@ -2,7 +2,7 @@ use blitz_dom::NodeId;
 use blitz_traits::events::{
     BlitzPointerEvent, BlitzPointerId, BlitzWheelDelta, BlitzWheelEvent, BlitzWheelPhase,
     BlitzWheelSource, MouseEventButton, MouseEventButtons, Point, PointerCoords, PointerDetails,
-    UiEvent,
+    UiEventData,
 };
 use keyboard_types::Modifiers;
 
@@ -36,7 +36,7 @@ fn pointer(
     buttons: MouseEventButtons,
 ) -> BlitzPointerEvent {
     BlitzPointerEvent {
-        id: BlitzPointerId::Mouse,
+        id: BlitzPointerId::MOUSE,
         is_primary: true,
         coords: coords(at),
         button,
@@ -48,8 +48,8 @@ fn pointer(
     }
 }
 
-fn move_event(at: PagePoint, held: MouseEventButtons) -> UiEvent {
-    UiEvent::PointerMove(pointer(at, MouseEventButton::Main, held))
+fn move_event(at: PagePoint, held: MouseEventButtons) -> UiEventData {
+    UiEventData::PointerMove(pointer(at, MouseEventButton::Main, held))
 }
 
 fn known() -> LastMove {
@@ -225,9 +225,9 @@ fn at(last: &LastMove) -> Option<(f32, f32, MouseEventButtons, MouseEventButton)
 fn moves_presses_and_releases_are_remembered_as_moves_and_other_events_are_not() {
     let mods = Modifiers::empty();
     let secondary = MouseEventButton::Secondary;
-    let down = UiEvent::PointerDown(pointer(AT, secondary, MouseEventButtons::Secondary));
-    let up = UiEvent::PointerUp(pointer(AT, secondary, MouseEventButtons::None));
-    let wheel = UiEvent::Wheel(BlitzWheelEvent {
+    let down = UiEventData::PointerDown(pointer(AT, secondary, MouseEventButtons::Secondary));
+    let up = UiEventData::PointerUp(pointer(AT, secondary, MouseEventButtons::None));
+    let wheel = UiEventData::Wheel(BlitzWheelEvent {
         delta: BlitzWheelDelta::Lines(0.0, 1.0),
         phase: BlitzWheelPhase::Moved,
         source: BlitzWheelSource::Wheel,

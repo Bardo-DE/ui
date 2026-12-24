@@ -30,7 +30,7 @@ fn chinese_wraps_between_ideographs() {
     );
     doc.initial_build();
     let mut inner = doc.inner.borrow_mut();
-    inner.resolve(0.0);
+    inner.resolve_at_frame_time();
     let node = inner
         .query_selector("#box")
         .ok()

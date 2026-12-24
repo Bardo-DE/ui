@@ -4,7 +4,7 @@
 //! lines are two rows. Every probe sits at an odd logical coordinate, where an unsnapped line
 //! at 1.5 starts half-way through a device pixel.
 //!
-//! Before `ui_blitz::snap` and the pixel tokens, the same fixture measured a 1 px line at 1.5
+//! Before Blitz snapped to device pixels and before the pixel tokens, the same fixture measured a 1 px line at 1.5
 //! as one full row and one half row (255 then 128 of ink), at 1.25 as 128 then 191, and at 1.75
 //! as 128, 255, 64: Blitz rounds boxes to whole logical pixels, never device ones.
 

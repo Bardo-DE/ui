@@ -1,21 +1,17 @@
 //! `ui_components::prelude::DocumentHost` on Blitz, and [`use_standalone_host`], which registers it
 //! as the host `ui_host_hooks::provide_host` gives a root that has none.
 //!
-//! The host is built from what a document's owner knows: where the keyboard goes after a click on
-//! nothing focusable, the keeper that watches removals, how to find an element by selector, which
-//! clipboard it has, and the listeners its window feeds the IME and pointer capture to. A window
-//! and the harness own all of it; a shell's surface root has the click-focus part and no more,
-//! and its host answers what a document alone can.
+//! The host is built from what a document's owner knows: the keeper that watches removals, how to
+//! find an element by selector, which clipboard it has, and the listeners its window feeds the IME
+//! and pointer capture to. A window and the harness own all of it; a shell's surface root's host
+//! answers what a document alone can.
 
-use crate::click_focus::{fallback, restore, take};
 use crate::clipboard::System;
 use crate::drop_hit::drop_hit;
 use crate::edit::set_ime_cursor_area;
 use crate::edit::{capture, caret_rect, forget, hit_test, listen, selection_rects, set_ime};
 use crate::edit_ime::EditListeners;
-use crate::focus::{
-    blur, caret, caret_owed, focus, focus_placing, place_caret, select_all, selection,
-};
+use crate::focus::{blur, caret, focus, focus_placing, place_caret, select_all, selection};
 use crate::focus_keep::{FocusKeeper, hand_back_seam};
 use crate::measure::measure;
 use crate::node_ref::same;
@@ -29,12 +25,11 @@ use std::rc::Rc;
 use ui_components::host::captured::CapturedPointer;
 use ui_components::host::caret::{Caret, FieldSelection, InitialCaret};
 use ui_components::host::drop_hit::DropHit;
-use ui_components::host::fallback::Fallback;
 use ui_components::host::found::Found;
 use ui_components::host::hand_back::HandBack;
 use ui_components::host::ime::{ImeEvent, ImeListener};
 use ui_components::host::parts::{
-    CaretHost, ClickFocusHost, EditHost, FileDropHost, FocusHost, GeometryHost, ImeHost,
+    CaretHost, EditHost, FileDropHost, FocusHost, GeometryHost, ImeHost,
 };
 use ui_components::host::pasted::Pasted;
 use ui_components::host::phase::{Observe, Observed, PhaseWrite};
@@ -42,17 +37,14 @@ use ui_components::host::position::{TextPosition, TextRange};
 use ui_components::host::probe::Probe;
 use ui_components::host::reveal::Scrolled;
 use ui_components::prelude::*;
+use ui_host_hooks::TokenSource;
 use ui_host_hooks::clipboard::Clipboard;
-use ui_host_hooks::{FocusFallback, TokenSource};
 
 /// How a document finds an element by selector, once it has a document to search.
 pub(crate) type FindDocument = Rc<dyn Fn(&str) -> Found>;
 
 /// What a document's owner knows, and the host is made of.
 pub struct Wiring {
-    /// Where the keyboard goes after a click on nothing focusable; under `Ancestor` the host has
-    /// the click-focus part, which needs nothing from the owner.
-    pub focus_fallback: FocusFallback,
     /// Under `FocusFallback::Ancestor`, the keeper that hands a removed element's keyboard on;
     /// absent where the owner has no event loop to look at the focus from.
     pub keeper: Option<Rc<RefCell<FocusKeeper>>>,
@@ -74,12 +66,9 @@ impl std::fmt::Debug for Wiring {
 }
 
 impl Wiring {
-    /// What a document alone has: the click-focus part (a click on nothing focusable keeps the
-    /// keyboard on the nearest focusable ancestor, as a window's does), no keeper, no selector
-    /// lookup, the desktop's clipboard once a shell reaches it, and listeners nothing feeds.
+    /// What a document alone has: no keeper, no selector lookup, the desktop's clipboard once a shell reaches it, and listeners nothing feeds.
     fn standalone() -> Self {
         Wiring {
-            focus_fallback: FocusFallback::Ancestor,
             keeper: None,
             find: None,
             clipboard: Rc::new(System::default()),
@@ -137,7 +126,6 @@ impl Provided {
 struct BlitzHost {
     focus: BlitzFocus,
     geometry: BlitzGeometry,
-    click_focus: Option<BlitzClickFocus>,
     edit: BlitzEdit,
     file_drop: BlitzFileDrop,
 }
@@ -145,7 +133,6 @@ struct BlitzHost {
 impl BlitzHost {
     fn new(wiring: Wiring) -> Self {
         let Wiring {
-            focus_fallback,
             keeper,
             find,
             clipboard,
@@ -157,10 +144,6 @@ impl BlitzHost {
                 hand_back: keeper.map_or_else(HandBack::default, hand_back_seam),
             },
             geometry: BlitzGeometry { find, phase },
-            click_focus: match focus_fallback {
-                FocusFallback::Ancestor => Some(BlitzClickFocus),
-                FocusFallback::BlitzDefault => None,
-            },
             edit: BlitzEdit {
                 clipboard,
                 ime: BlitzIme(listeners.clone()),
@@ -177,9 +160,7 @@ impl BlitzHost {
 /// `ui_blitz::launch` started. Call it once at the start of a program that hosts such roots (or
 /// of a test that renders one on its own); calling it again changes nothing.
 ///
-/// The host of a root like that has the window's click-focus part (a press on nothing focusable
-/// leaves the keyboard on the nearest focusable ancestor, so Escape still reaches the surface),
-/// has no lookup by selector and no keeper for removed elements, and its edit surfaces are fed no
+/// The host of a root like that has no lookup by selector and no keeper for removed elements, and its edit surfaces are fed no
 /// IME events: the window loop that owns those is `launch`'s and the harness's. Nor does it reach
 /// a window shell, so `ui_host_hooks::clipboard::write_text` answers `ClipboardError::NoShell`
 /// there, never a success that wrote nothing.
@@ -204,12 +185,6 @@ impl DocumentHost for BlitzHost {
 
     fn geometry(&self) -> &dyn GeometryHost {
         &self.geometry
-    }
-
-    fn click_focus(&self) -> Option<&dyn ClickFocusHost> {
-        self.click_focus
-            .as_ref()
-            .map(|part| part as &dyn ClickFocusHost)
     }
 
     fn edit(&self) -> Option<&dyn EditHost> {
@@ -261,10 +236,6 @@ impl CaretHost for BlitzCaret {
     fn selection(&self, el: &MountedData) -> FieldSelection {
         selection(el)
     }
-
-    fn caret_owed(&self, el: &MountedData) -> bool {
-        caret_owed(el)
-    }
 }
 
 struct BlitzGeometry {
@@ -297,22 +268,6 @@ impl GeometryHost for BlitzGeometry {
 
     fn write(&self, el: &MountedData, write: PhaseWrite) -> bool {
         self.phase.write(el, write)
-    }
-}
-
-struct BlitzClickFocus;
-
-impl ClickFocusHost for BlitzClickFocus {
-    fn fallback(&self, root: &MountedData) -> Fallback {
-        fallback(root)
-    }
-
-    fn restore(&self, ancestor: &MountedData) -> Focused {
-        restore(ancestor)
-    }
-
-    fn press(&self, root: &MountedData) -> Focused {
-        take(root)
     }
 }
 

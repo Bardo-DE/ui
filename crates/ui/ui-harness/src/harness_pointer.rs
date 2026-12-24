@@ -8,7 +8,7 @@ use crate::input::{KeyInput, PointerAction, PointerInput, RawKeyInput, RawKeyPha
 use base_machine::time::clock::now;
 use blitz_embed::scroll::driver::KeyRepeat;
 use blitz_embed::scroll::keys::scroll_key;
-use blitz_traits::events::{BlitzKeyEvent, KeyState, MouseEventButton, UiEvent};
+use blitz_traits::events::{BlitzKeyEvent, KeyState, MouseEventButton, UiEventData};
 use keyboard_types::{Location, Modifiers};
 use ui_components::prelude::*;
 use ui_core::press::PointerButton;
@@ -60,8 +60,8 @@ impl Harness {
             };
             self.deliver_as(
                 match state {
-                    KeyState::Pressed => UiEvent::KeyDown(event),
-                    KeyState::Released => UiEvent::KeyUp(event),
+                    KeyState::Pressed => UiEventData::KeyDown(event),
+                    KeyState::Released => UiEventData::KeyUp(event),
                 },
                 delivery,
             );
@@ -89,15 +89,15 @@ impl Harness {
         };
         self.deliver_as(
             match state {
-                KeyState::Pressed => UiEvent::KeyDown(event),
-                KeyState::Released => UiEvent::KeyUp(event),
+                KeyState::Pressed => UiEventData::KeyDown(event),
+                KeyState::Released => UiEventData::KeyUp(event),
             },
             Delivery::Settled,
         );
     }
 
     fn move_to(&mut self, at: Point, mods: Modifiers) {
-        self.deliver(UiEvent::PointerMove(pointer(
+        self.deliver(UiEventData::PointerMove(pointer(
             at,
             MouseEventButton::Main,
             self.held_buttons().blitz(),
@@ -110,7 +110,7 @@ impl Harness {
         self.doc.set_modality(false);
         self.held = self.held.with(button);
         let (which, _) = blitz_button(button);
-        self.deliver(UiEvent::PointerDown(pointer(
+        self.deliver(UiEventData::PointerDown(pointer(
             at,
             which,
             self.held_buttons().blitz(),
@@ -128,7 +128,7 @@ impl Harness {
             PointerButton::Primary => self.doc.image_at(at),
             PointerButton::Middle => {}
         }
-        self.deliver(UiEvent::PointerUp(pointer(
+        self.deliver(UiEventData::PointerUp(pointer(
             at,
             which,
             self.held_buttons().blitz(),

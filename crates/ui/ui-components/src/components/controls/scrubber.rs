@@ -131,11 +131,6 @@ pub fn Scrubber(
                 let x = at_x(&event);
                 let _held = hold.begin();
                 if let Some(mounted) = root() {
-                    let focused = Rc::clone(&mounted);
-                    spawn(async move {
-                        // Focus is best-effort: Blitz focuses only text inputs on click (spike S12).
-                        let _ = crate::focus::soon::focus_element(&focused).await;
-                    });
                     spawn(async move {
                         if let Some(measured) = client_rect(&mounted).await {
                             track.set(Some(measured));

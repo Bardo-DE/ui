@@ -79,3 +79,13 @@ fn a_press_on_a_half_drops_the_half_typed_number_too() {
     assert_eq!(harness.text_of(".value").as_deref(), Some("2"));
     assert_eq!(shown(&harness).as_deref(), Some("2"));
 }
+
+#[test]
+fn a_typed_number_is_committed_when_the_caret_leaves_the_field() {
+    let mut harness = harness();
+    type_into_field(&mut harness, "5");
+    harness.send(Input::key(ShortcutKey::Tab));
+    harness.advance(Duration::from_millis(30));
+    assert_eq!(harness.text_of(".value").as_deref(), Some("5"));
+    assert_eq!(shown(&harness).as_deref(), Some("5"));
+}

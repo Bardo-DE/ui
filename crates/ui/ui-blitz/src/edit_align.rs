@@ -1,10 +1,12 @@
 //! Where each character of an inline root's DOM text landed in its laid-out text.
 //!
 //! Blitz lays an inline root's text out as one string (`inline_layout_data.text`): its text
-//! nodes concatenated after white-space collapsing, with a `br` as `\n` and generated text (a
-//! list marker, `::before`) in between, and no record of which node a byte came from. mailo's
+//! nodes concatenated after white-space collapsing, with a `br` as `\n`, generated text (a
+//! list marker, `::before`) and one `U+FFFC` per inline box in between, and no record of which node a byte came from. mailo's
 //! positions are offsets into its own text nodes, so both directions need this map. Pure over
 //! strings, so the table below is the proof.
+
+use blitz_dom::node::INLINE_BOX_CHAR;
 
 /// A character boundary in one text node and the layout byte it sits at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,7 +20,7 @@ pub(crate) struct Stop {
 /// The stops of each text in `texts` (one per character boundary, the end included), laid out
 /// in order as `layout`. A text character missing from the layout (collapsed whitespace, or
 /// anything the layout does not contain) sits where the next one does; layout text no DOM text
-/// accounts for (a marker, a `br`) is stepped over.
+/// accounts for (a marker, a `br`, an inline box's character) is stepped over.
 pub(crate) fn align(layout: &str, texts: &[&str]) -> Vec<Vec<Stop>> {
     let mut at = 0;
     texts
@@ -48,6 +50,10 @@ pub(crate) fn align(layout: &str, texts: &[&str]) -> Vec<Vec<Stop>> {
 fn place(layout: &str, at: usize, ch: char) -> (usize, usize) {
     let rest = &layout[at..];
     match rest.chars().next() {
+        // An inline box's place is no character of this text, whitespace after it included.
+        Some(INLINE_BOX_CHAR) if ch != INLINE_BOX_CHAR => {
+            place(layout, at + INLINE_BOX_CHAR.len_utf8(), ch)
+        }
         Some(first) if same(first, ch) || (first.is_whitespace() && ch.is_whitespace()) => {
             (at, at + first.len_utf8())
         }
@@ -117,6 +123,8 @@ mod tests {
         ("AB", &["ab"], &[&[0, 1, 2]]),
         // Multi-byte text.
         ("注音", &["注音"], &[&[0, 3, 6]]),
+        // An inline box between two texts, then a space: the space is after the box.
+        ("a\u{fffc} b", &["a", " b"], &[&[0, 1], &[4, 5, 6]]),
         // A leading space collapsed at the start of the line.
         ("hi", &[" hi"], &[&[0, 0, 1, 2]]),
     ];

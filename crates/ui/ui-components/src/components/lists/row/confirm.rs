@@ -7,7 +7,6 @@
 
 use crate::components::controls::button::Button;
 use crate::components::controls::button_model::{Answers, Bezel};
-use crate::focus::click::kept_click;
 use crate::focus::soon::focus_soon;
 use crate::root::common::Common;
 use dioxus::prelude::*;
@@ -59,7 +58,6 @@ pub(crate) fn buttons(confirm: &RowConfirm) -> Element {
             onmousedown: move |event| event.stop_propagation(),
             onclick: move |event| {
                 event.stop_propagation();
-                kept_click(&event);
             },
             Button {
                 label: "Cancel",

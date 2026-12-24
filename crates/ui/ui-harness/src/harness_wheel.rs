@@ -8,7 +8,7 @@ use crate::input::PointerAction;
 use crate::input::PointerInput;
 use base_machine::time::clock::now;
 use blitz_traits::events::{
-    BlitzWheelDelta, BlitzWheelEvent, BlitzWheelPhase, BlitzWheelSource, PointerCoords, UiEvent,
+    BlitzWheelDelta, BlitzWheelEvent, BlitzWheelPhase, BlitzWheelSource, PointerCoords, UiEventData,
 };
 use keyboard_types::Modifiers;
 use ui_blitz::seam::{WheelDelta, WheelInput};
@@ -103,7 +103,7 @@ impl Harness {
     ) {
         let (x, y) = (at.x.0, at.y.0);
         let (phase, source) = kind;
-        self.deliver(UiEvent::Wheel(BlitzWheelEvent {
+        self.deliver(UiEventData::Wheel(BlitzWheelEvent {
             delta,
             phase,
             source,

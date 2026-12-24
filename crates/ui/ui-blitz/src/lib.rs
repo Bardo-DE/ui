@@ -1,6 +1,6 @@
 //! Blitz glue for Bardo: launching an app and opening its windows, registering the faces, the
 //! clipboards and the document host (`use_standalone_host`), PDF output (feature `pdf`), printing
-//! (feature `print`), spellchecking (feature `spell`), and the device-pixel layout snap (`snap`). The renderer: it names the blitz crates,
+//! (feature `print`) and spellchecking (feature `spell`). The renderer: it names the blitz crates,
 //! and fills the seams of `ui-host-hooks`, which is what a UI library links instead (the document
 //! host, the styles guard, the resolved tokens, the clipboard calls, the `TokioSpawner`). The test
 //! driver lives in `ui-harness`, which builds its document from the parts in `seam` (feature
@@ -23,7 +23,6 @@ mod app_handle;
 mod app_id;
 mod app_life;
 mod blitz_host;
-mod click_focus;
 pub mod clipboard;
 mod close_request;
 mod content_fit;
@@ -90,7 +89,6 @@ mod setup;
 mod shell_keys;
 mod size_ledger;
 mod sized_window;
-pub mod snap;
 #[cfg(feature = "spell")]
 pub mod spell;
 mod startup_token;
@@ -151,7 +149,6 @@ pub use pdf_thumb::{
 pub use print::{PrintError, PrintOutcome, print_dialog};
 pub use resolved::Resolved;
 pub use shell_keys::ShellKeys;
-pub use snap::snap_to_device;
 pub use texture_layer::{
     Gpu, GpuError, Pace, PixelFormat, Pixels, PixelsError, Sampling, TexelRect, Texels, TextureFit,
     TextureHandle, TextureLayer, use_gpu,

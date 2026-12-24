@@ -26,7 +26,7 @@ pub struct Setup {
     pub frame_links: FrameLinks,
     /// What happens when a clicked link cannot be opened in the desktop's browser or mail client.
     pub link_failed: LinkFailureHandler,
-    /// Where the keyboard goes after a click on nothing focusable.
+    /// Where the keyboard goes when the element that had it leaves the document.
     pub focus_fallback: FocusFallback,
     /// Where the keymap comes from, provided at the root for `Ds` to load. Our desktop's
     /// conventions until the launch names another.

@@ -16,7 +16,7 @@ use blitz_dom::{BaseDocument, DocGuard, DocGuardMut, Document, EventDriver, Even
 use blitz_embed::hover::{LastMove, Repaired, Shift, remember, repair};
 use blitz_traits::events::{
     BlitzPointerEvent, BlitzPointerId, DomEvent, DomEventData, EventState, MouseEventButton,
-    MouseEventButtons, Point, PointerCoords, PointerDetails, UiEvent,
+    MouseEventButtons, Point, PointerCoords, PointerDetails, UiEvent, UiEventData,
 };
 use keyboard_types::Modifiers;
 
@@ -69,8 +69,8 @@ impl Document for Recording {
 }
 
 fn move_to(x: f32, y: f32) -> UiEvent {
-    UiEvent::PointerMove(BlitzPointerEvent {
-        id: BlitzPointerId::Mouse,
+    UiEvent::untimed(UiEventData::PointerMove(BlitzPointerEvent {
+        id: BlitzPointerId::MOUSE,
         is_primary: true,
         coords: PointerCoords {
             page_x: x,
@@ -86,7 +86,7 @@ fn move_to(x: f32, y: f32) -> UiEvent {
         details: PointerDetails::default(),
         element: Point::default(),
         active_pointers: Arc::default(),
-    })
+    }))
 }
 
 /// The host's side of the document: the pad always, the card when asked, the last move fed.
@@ -121,7 +121,7 @@ impl Surface {
     }
 
     fn feed(&mut self, event: UiEvent) {
-        self.last = remember(std::mem::take(&mut self.last), &event);
+        self.last = remember(std::mem::take(&mut self.last), &event.data);
         self.doc.handle_ui_event(event);
     }
 
@@ -133,7 +133,7 @@ impl Surface {
     /// hover after, the repair.
     fn resolve(&mut self) -> (Repaired, Shift) {
         let before = self.hovered();
-        self.doc.inner_mut().resolve(0.0);
+        self.doc.inner_mut().resolve_at_frame_time();
         let shift = Shift {
             before,
             after: self.hovered(),
@@ -158,7 +158,7 @@ impl Surface {
 #[test]
 fn a_card_arriving_under_a_resting_pointer_is_entered_once_and_the_pad_left() {
     let mut s = surface();
-    s.doc.inner_mut().resolve(0.0);
+    s.doc.inner_mut().resolve_at_frame_time();
     s.feed(move_to(100.0, 70.0));
     assert_eq!(s.take(), ["pad enter"]);
 
@@ -186,7 +186,7 @@ fn a_card_arriving_under_a_resting_pointer_is_entered_once_and_the_pad_left() {
 #[test]
 fn the_card_removed_under_a_resting_pointer_gives_the_pad_back() {
     let mut s = surface();
-    s.doc.inner_mut().resolve(0.0);
+    s.doc.inner_mut().resolve_at_frame_time();
     s.feed(move_to(100.0, 70.0));
     s.show_card();
     s.resolve();
@@ -201,7 +201,7 @@ fn the_card_removed_under_a_resting_pointer_gives_the_pad_back() {
 #[test]
 fn without_a_pointer_the_resolve_dispatches_nothing() {
     let mut s = surface();
-    s.doc.inner_mut().resolve(0.0);
+    s.doc.inner_mut().resolve_at_frame_time();
     s.feed(move_to(100.0, 70.0));
     s.doc.inner_mut().clear_hover();
     s.last = LastMove::Unknown;

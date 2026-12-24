@@ -1,9 +1,9 @@
 /* TextField (design/30 section 2.2, `NSTextField`, `NSSecureTextField`, `NSSearchField`).
    Attribute selectors carry `*|` (spike S2). The root holds the field and the notes under it; the
    frame is the bezel: the fill and the accent ring (no hairline, design/34 section 3.2), so a prefix, a search glyph,
-   a clear button or a spinner sit inside it. Blitz's `:focus-within` is always false, so the
-   component writes `data-focus=ring` on the root while its input has the caret and the ring is
-   drawn from that. Sized by the ladder: `--tf-*` are set once per rung and every part reads them.
+   a clear button or a spinner sit inside it. The component writes `data-focus=ring` on the root
+   while its input has the caret and the ring is drawn from that (not `:focus-within`, which a
+   press on the clear button would match too). Sized by the ladder: `--tf-*` are set once per rung and every part reads them.
    `.ds-input-wrap` wraps the input so the placeholder can be a span over it: Blitz draws no
    `placeholder` and has no `::placeholder` (O-23's fallback).
    One line: Blitz gives an `input` no intrinsic size, so it took the replaced-element default of
@@ -68,7 +68,8 @@
 }
 .ds-input-wrap[*|data-variant=bezeled] .ds-input-placeholder{ line-height:var(--tf-h); }
 
-/* A secure field (`data-kind=secure`): Blitz draws a password field's characters as typed, so the
+/* A secure field (`data-kind=secure`): Blitz draws a password field's characters as bullets of its
+   own, but in its editor's face and untracked, so the
    field's own text is transparent (the caret keeps the ink) and `.ds-input-mask` lays one dot
    per character over it, where the placeholder would sit; the secret itself never paints.
    Blitz measures the hidden text in its editor's own face, untracked, so its caret drifts off

@@ -6,6 +6,7 @@ use crate::edit_tree::{
     Segment, find_marked, has_text_layout, inline_box_of, mark_of, nearest_marked, own_texts,
     root_texts, text_of,
 };
+use blitz_dom::node::INLINE_BOX_CHAR;
 use blitz_dom::{BaseDocument, NodeId};
 use ui_components::host::position::{EditKind, TextPosition};
 
@@ -143,8 +144,9 @@ fn aligned(doc: &BaseDocument, root: NodeId) -> (Vec<NodeId>, Vec<Vec<Stop>>) {
     (laid, stops)
 }
 
-/// Where a spot falls in reading order: its stretch, the byte in it, and a rank that puts an
-/// atom's before-side ahead of text at the same byte and its after-side behind.
+/// Where a spot falls in reading order: its stretch, the byte in it, and a rank that puts a
+/// block atom's before-side ahead of text there and its after-side behind. An inline atom is a
+/// character of the layout text, so its sides are the bytes before and after that character.
 pub(crate) type Order = (usize, usize, u8);
 
 /// `spot`'s place in reading order among `segments`, if it is in one.
@@ -153,14 +155,18 @@ pub(crate) fn order_of(doc: &BaseDocument, segments: &[Segment], spot: Spot) -> 
     match spot {
         Spot::Text { root, byte } => Some((index_of(Segment::Text(root))?, byte, 1)),
         Spot::Atom { atom, side } => {
+            if let Some((root, index)) = inline_box_of(doc, doc.get_node(atom)?) {
+                let byte = match side {
+                    Side::Before => index,
+                    Side::After => index + INLINE_BOX_CHAR.len_utf8(),
+                };
+                return Some((index_of(Segment::Text(root))?, byte, 1));
+            }
             let rank = match side {
                 Side::Before => 0,
                 Side::After => 2,
             };
-            match inline_box_of(doc, doc.get_node(atom)?) {
-                Some((root, index)) => Some((index_of(Segment::Text(root))?, index, rank)),
-                None => Some((index_of(Segment::Atom(atom))?, 0, rank)),
-            }
+            Some((index_of(Segment::Atom(atom))?, 0, rank))
         }
         Spot::Empty { .. } => None,
     }

@@ -5,7 +5,6 @@ use crate::components::content::tip_text::TipText;
 use crate::components::content::title_tip::use_tip;
 use crate::components::controls::disclosure::indicator;
 use crate::components::controls::press::{ActivationKeys, activates};
-use crate::focus::click::kept_click;
 use dioxus::prelude::*;
 use ui_core::vocab::aria_word;
 
@@ -38,7 +37,6 @@ pub(crate) fn RowDisclosure(shown: bool, on_toggle: Option<EventHandler<bool>>) 
                 event.stop_propagation();
                 event.prevent_default();
                 toggle();
-                kept_click(&event);
             },
             onkeydown: move |event| {
                 if activates(&event, ActivationKeys::ReturnAndSpace) {

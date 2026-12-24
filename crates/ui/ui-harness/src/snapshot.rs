@@ -8,6 +8,7 @@
 use crate::error::HarnessError;
 use crate::harness::Harness;
 use crate::harness_config::HarnessConfig;
+use crate::headless::CssTime;
 use dioxus::prelude::*;
 use std::time::Duration;
 
@@ -103,9 +104,13 @@ fn snapshot_rounds(
     rounds: u32,
 ) -> Result<Vec<image::RgbaImage>, HarnessError> {
     let mut harness = Harness::new(app, config);
+    // The waits are for timers and fetches: CSS time stays at the first frame until a moment
+    // is asked for, so the moments are measured from there.
+    harness.doc.css_time = CssTime::Held;
     for _ in 0..rounds {
         harness.advance(MOUNT_SETTLE);
     }
+    harness.doc.css_time = CssTime::Follows;
     moments
         .iter()
         .map(|&moment| harness.render_at(moment))

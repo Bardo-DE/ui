@@ -2,8 +2,7 @@
 //! shared font context, the app's net policy, the HTML parser (so an `<iframe srcdoc>` is a
 //! real sub-document, as in the window), a shell whose clipboard is in memory, sequential styling (deterministic, and
 //! no rayon pool per test), the host's input modality, device scale, rect read and focus write as
-//! root context, and a waker to sleep on. Every frame's layout is snapped to the device pixel
-//! grid (`crate::snap`), so a picture at a fractional scale is what a snapping host shows.
+//! root context, and a waker to sleep on.
 
 use crate::error::HarnessError;
 use crate::fake_window::{FakeWindow, WindowSpec};
@@ -18,9 +17,10 @@ use blitz_embed::hit::element_of;
 use blitz_embed::hover::{LastMove, Repaired, Shift, remember, repair};
 use blitz_embed::scroll::geom::ViewPoint;
 use blitz_html::HtmlProvider;
-use blitz_traits::events::UiEvent;
+use blitz_traits::events::UiEventData;
 use blitz_traits::net::NetWaker;
 use blitz_traits::shell::{ColorScheme, ShellProvider, Viewport as BlitzViewport};
+use blitz_traits::time::Timestamp;
 use dioxus::prelude::*;
 use dioxus_native_dom::DioxusDocument;
 use keymap::Platform;
@@ -69,6 +69,17 @@ pub enum Layout {
     Held,
 }
 
+/// Which moment a frame's CSS time is: Blitz's frame time only moves forward, so a snapshot,
+/// which asks for moments measured from the first frame, holds it there while it waits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum CssTime {
+    /// The moment each frame is asked for.
+    #[default]
+    Follows,
+    /// Where it already is; timers still run.
+    Held,
+}
+
 /// Why a round wants another: its renders ran. A window draws the frame its renders asked for and
 /// no more, so a stepped frame does not count this reason (`Headless::step`).
 pub(crate) const RE_RENDERED: &str = "components re-rendered";
@@ -81,6 +92,7 @@ pub(crate) struct Headless {
     wakeup: Arc<Wakeup>,
     viewport: Viewport,
     pub(crate) layout: Layout,
+    pub(crate) css_time: CssTime,
     /// The document's shell, whose clipboard is in memory.
     pub(crate) shell: Arc<MemoryShell>,
     /// Links clicked in the document's frames, on their way to the app.
@@ -214,7 +226,6 @@ impl Headless {
         let phase = Phase::default();
         phase.attach(found.clone(), doc.vdom.runtime());
         let provided = Provided::of(Wiring {
-            focus_fallback: setup.focus_fallback,
             keeper: match &keeper {
                 Keeper::Ancestor(shared) => Some(Rc::clone(shared)),
                 Keeper::Off => None,
@@ -251,6 +262,7 @@ impl Headless {
             wakeup,
             viewport,
             layout: Layout::Running,
+            css_time: CssTime::default(),
             shell,
             links,
             book,
@@ -275,8 +287,8 @@ impl Headless {
     }
 
     /// Remember where `event` leaves the pointer, if it is a pointer event.
-    pub(crate) fn note_pointer(&mut self, event: &UiEvent) {
-        if let UiEvent::PointerMove(moved) = event {
+    pub(crate) fn note_pointer(&mut self, event: &UiEventData) {
+        if let UiEventData::PointerMove(moved) = event {
             self.scroll.track_pointer(ViewPoint {
                 x: f64::from(moved.coords.client_x),
                 y: f64::from(moved.coords.client_y),
@@ -449,8 +461,10 @@ impl Headless {
     pub(crate) fn resolve(&mut self, at: Duration) -> Repaired {
         let mut inner = self.doc.inner.borrow_mut();
         let before = hovered(&inner);
-        inner.resolve(at.as_secs_f64());
-        ui_blitz::snap_to_device(&mut inner);
+        match self.css_time {
+            CssTime::Follows => inner.resolve_frame(Timestamp::from_duration(at)),
+            CssTime::Held => inner.resolve_at_frame_time(),
+        }
         let after = hovered(&inner);
         drop(inner);
         repair(&mut self.doc, &self.resting, Shift { before, after })
@@ -535,7 +549,6 @@ impl Headless {
         Canvas {
             width,
             height,
-            scale: scale(self.viewport),
             ground,
         }
     }

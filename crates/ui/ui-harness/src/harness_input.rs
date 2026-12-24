@@ -62,7 +62,7 @@ pub(crate) fn pointer(
 ) -> BlitzPointerEvent {
     let (x, y) = (at.x.0, at.y.0);
     BlitzPointerEvent {
-        id: BlitzPointerId::Mouse,
+        id: BlitzPointerId::MOUSE,
         is_primary: true,
         coords: PointerCoords {
             page_x: x,

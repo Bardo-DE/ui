@@ -134,3 +134,47 @@ fn a_preset_is_settled_at_once() {
         Some("true")
     );
 }
+
+#[test]
+fn a_popover_pressed_inside_gives_the_keyboard_back_to_the_swatch_that_opened_it() {
+    let mut harness = start();
+    let custom = harness
+        .centre(".ds-preset-custom")
+        .expect("the Custom swatch");
+    harness.send(Input::click(custom));
+    harness.advance(ms(300));
+    let field = harness
+        .centre(".ds-custom-colour .ds-field")
+        .expect("the field");
+    harness.send(Input::click(field));
+    harness.advance(ms(100));
+    assert!(harness.focus_of(".ds-popover"), "the popover holds it");
+    harness.send(Input::key(ShortcutKey::Escape));
+    harness.advance(ms(400));
+    assert!(harness.focus_of(".ds-preset-custom"), "back to its opener");
+}
+
+#[test]
+fn a_control_pressed_after_the_popovers_ground_still_gives_the_keyboard_back() {
+    let mut harness = start();
+    let custom = harness
+        .centre(".ds-preset-custom")
+        .expect("the Custom swatch");
+    harness.send(Input::click(custom));
+    harness.advance(ms(300));
+    let field = harness
+        .centre(".ds-custom-colour .ds-field")
+        .expect("the field");
+    harness.send(Input::click(field));
+    harness.advance(ms(100));
+    harness.send(Input::key(ShortcutKey::Tab));
+    harness.advance(ms(100));
+    assert!(
+        !harness.focus_of(".ds-popover") && !harness.focus_of(".ds-preset-custom"),
+        "Tab goes to a control in the popover"
+    );
+    harness.send(Input::key(ShortcutKey::Escape));
+    harness.advance(ms(400));
+    assert_eq!(harness.count(".ds-custom-colour"), 0, "Escape closes it");
+    assert!(harness.focus_of(".ds-preset-custom"), "back to its opener");
+}

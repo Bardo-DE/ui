@@ -37,7 +37,6 @@ pub(crate) fn BezelSlider(
     let value = value.clamped();
     let mut state = use_signal(|| Hold::Idle);
     let mut rail = use_signal(|| None::<Rc<MountedData>>);
-    let mut root = use_signal(|| None::<Rc<MountedData>>);
     let takes_input = availability == Availability::Enabled;
     let mut apply = move |input: LevelInput, at: Fraction| {
         let stepped = step(*state.peek(), at, input);
@@ -78,7 +77,6 @@ pub(crate) fn BezelSlider(
             "aria-busy": availability.aria_busy(),
             style: "--f:{fill}",
             onmounted: move |event| {
-                root.set(Some(event.data()));
                 common.mounted(event);
             },
             onpointerdown: move |event| {
@@ -87,14 +85,7 @@ pub(crate) fn BezelSlider(
                 }
                 let x = Px(narrow::f32_of(event.client_coordinates().x));
                 apply(LevelInput::Down { x }, value);
-                // The press focuses the control (Blitz focuses only text inputs on click, spike
-                // S12) and measures the rail after layout, never in `onmounted` (spike S9); the
-                // two are separate tasks, so the measurement never waits for the focus.
-                if let Some(focus) = root() {
-                    spawn(async move {
-                        let _ = crate::focus::soon::focus_element(&focus).await;
-                    });
-                }
+                // The rail is measured after layout, never in `onmounted` (spike S9).
                 if let Some(mounted) = rail() {
                     spawn(async move {
                         if let Some(measured) = client_rect(&mounted).await {

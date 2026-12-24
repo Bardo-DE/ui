@@ -2,7 +2,7 @@
 //!
 //! [`open_window`] asks the event loop `launch` runs for a new window with its own `VirtualDom`.
 //! The new document gets exactly what `launch` gives the first one: the same `Host` around the
-//! root (input modality, focus seams, caret, click focus, the edit surface's IME, the window
+//! root (input modality, focus seams, caret, the edit surface's IME, the window
 //! frame's `WindowHost`, the scale, file drops), the app's `AppConfig` setup (its root contexts,
 //! net policy, frame links, focus fallback), Bardo faces, and dioxus-native's own window
 //! contexts (the document, `use_window`, `use_window_event`). Its root renders its own `Ds`, as

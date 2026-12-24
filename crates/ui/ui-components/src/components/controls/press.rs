@@ -4,8 +4,7 @@
 //! A tray icon's right-click has to reach the app as a secondary press, its middle click as a
 //! middle one, and SNI's `ContextMenu(x, y)` and `Activate(x, y)` want the point.
 
-use crate::focus::click::kept_click;
-use crate::focus::press_focus::on_click;
+use crate::focus::press_focus::on_mouse_down;
 use crate::host::narrow;
 use dioxus::html::input_data::MouseButton;
 use dioxus::prelude::*;
@@ -44,9 +43,8 @@ pub fn button_of(trigger: Option<MouseButton>) -> Option<PointerButton> {
 /// itself. A stopped press ends at the control: its propagation is stopped before `onclick` runs,
 /// and its default action is prevented, since on Blitz a click's default action walks up the
 /// ancestors (it is what toggles a `<details>` from its `<summary>`). A `type=button` has no
-/// default action of its own, so nothing the control does is lost. The keyboard still moves to
-/// the control, as for any press: the control hands the click to the host's click focus itself
-/// (FINDINGS "Native focus").
+/// default action of its own, so nothing the control does is lost. The keyboard moved to the
+/// control on the mouse-down, as for any press.
 fn keep_at_control(stop: bool, event: &MouseEvent) {
     if stop {
         event.stop_propagation();
@@ -104,7 +102,7 @@ pub(crate) fn activates(event: &KeyboardEvent, keys: ActivationKeys) -> bool {
     is_activation_key(&event.key(), keys) && !event.is_auto_repeating()
 }
 
-/// The three listeners a pressable control puts on its element, all reporting through `press`.
+/// The listeners a pressable control puts on its element, all reporting through `press`.
 ///
 /// `click` (primary, and keyboard activation), `contextmenu` (secondary: Blitz and browsers send a
 /// right-click as that and never as a click; its default is prevented), and `mouseup` for the
@@ -135,17 +133,16 @@ impl PressListeners {
         }
     }
 
-    /// A `click`: primary, or whatever button the event names. A click kept at the control
-    /// (a stopped press) is handed to the host's click focus last, as the root would have
-    /// (`focus::click::kept_click`): the control has the keyboard afterwards.
+    /// A `mousedown`: under a `FocusOnPressScope` that refuses, the keyboard stays where it is.
+    pub fn mouse_down(&self, event: &MouseEvent) {
+        on_mouse_down(event);
+    }
+
+    /// A `click`: primary, or whatever button the event names.
     pub fn click(&self, event: &MouseEvent) {
         keep_at_control(self.stop_propagation, event);
-        on_click(event);
         if let Some(button) = button_of(event.trigger_button()) {
             self.press.call(press_of(event, button));
-        }
-        if self.stop_propagation {
-            kept_click(event);
         }
     }
 

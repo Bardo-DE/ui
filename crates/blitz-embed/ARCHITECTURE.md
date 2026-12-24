@@ -32,7 +32,6 @@ crate, Bardo, the shell, layer-shell-host and mouse_gestures. Consumers depend o
 | `adapter` (feature) | `AdapterFacts`, `DeviceKind`, `GpuBackend`, `AdapterPref`, `PciVendor`, `PciDevice`, `rank`; `ranked`, `request_device` (its wgpu errors are logged, not panics), `request_watched_device` (with a deadline, returning the device's `DeviceHealth`), `block_on`, `block_on_timeout`, `ADAPTER_ENV`, `opening` (the one lock every wgpu opener in a process holds while it makes an instance and requests a device) |
 | `hit` | the element Blitz would hit at a point, lifted to its element |
 | `paint_rect` | where a laid-out box paints, through its own and its ancestors' transforms |
-| `snap` | `snap_layout`: whole device pixels for every box after a resolve |
 | `blitz_embed_types::element_id` | `ElementId`: an element's `id` attribute, as a typed name |
 | `scroll` | the scroll engine (design/11), shared by every host: its physics, the document side, and a driver joining them (below) |
 
@@ -49,7 +48,6 @@ crate, Bardo, the shell, layer-shell-host and mouse_gestures. Consumers depend o
 | `adapter` | `AdapterFacts::{of, label}`, `DeviceKind`, `GpuBackend`, `AdapterPref::{with_env, Device}`, `PciVendor`, `PciDevice`, `rank`, `ranked`, `request_device`, `request_watched_device`, `WatchedDevice`, `DeviceHealth`, `DeviceError`, `block_on`, `block_on_timeout`, `ADAPTER_ENV`, `opening` |
 | `hit` | `element_at`, `element_of`, `is_content_element` |
 | `paint_rect` | `Affine2`, `Placed`, `painted_bounds`, `painted_rect` |
-| `snap` | `snap_layout(&mut BaseDocument, Scale120)` |
 
 `blitz_embed_types::units::Scale120::from_factor` turns a viewport's `f64` scale into 120ths.
 

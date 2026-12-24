@@ -4,6 +4,7 @@
 
 use crate::edit_locate::{Order, Side, Spot, order_of};
 use crate::edit_tree::Segment;
+use blitz_dom::node::INLINE_BOX_CHAR;
 use blitz_dom::{BaseDocument, Node, NodeId};
 use parley::{Affinity, BoundingBox, Cursor, Selection};
 use ui_components::prelude::*;
@@ -100,7 +101,10 @@ fn segment_rects(
             .map(|(bounds, _line)| to_logical(doc, node, layout.scale(), bounds));
             let boxes = layout
                 .inline_boxes()
-                .filter(|b| covers((index, b.index, 0), (index, b.index, 2)))
+                .filter(|b| {
+                    let after = b.index + INLINE_BOX_CHAR.len_utf8();
+                    covers((index, b.index, 1), (index, after, 1))
+                })
                 .filter_map(|b| doc.get_node(NodeId::from_u64(b.id)))
                 .map(|boxed| border_box(doc, boxed));
             lines.chain(boxes).collect()

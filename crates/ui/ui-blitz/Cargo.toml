@@ -17,7 +17,7 @@ ui-components = {path = "../ui-components"}
 # The colour emoji face's detection, shared with temor's terminal (no renderer, only fontique).
 ui-emoji = {path = "../ui-emoji"}
 # Portable Blitz repairs shared with layer-shell-host: `data:` decoding, the local file read, hover sync,
-# fonts, pixel snap, adapter choice. `adapter`: `AdapterPref`, the GPU ranking.
+# fonts, adapter choice. `adapter`: `AdapterPref`, the GPU ranking.
 blitz-embed = {features = ["adapter"], path = "../../blitz-embed/blitz-embed"}
 dioxus = { workspace = true, features = ["macro", "html", "hooks", "signals"] }
 blitz-dom = {workspace = true, features = ["svg", "system-fonts", "custom-widget", "accessibility"]}
@@ -27,7 +27,7 @@ blitz-html = {workspace = true}
 dioxus-native-dom = {workspace = true, features = ["svg", "system-fonts", "accessibility"]}
 # `html`: an `<iframe srcdoc>` in the window parses into a real sub-document (G4). `clipboard`:
 # copy and paste in every text field, and `ui_blitz::clipboard` (G5).
-dioxus-native = {workspace = true, features = ["accessibility", "html", "svg", "system-fonts", "vello-gpu"]}
+dioxus-native = {workspace = true, features = ["accessibility", "html", "svg", "system-fonts", "vello-gpu", "winit"]}
 # A deadline for each call to the print portal (the `print` feature).
 base-time = {path = "../../base/base-time", optional = true}
 base-machine = { path = "../../base/base-machine" }
@@ -35,7 +35,7 @@ base-machine = { path = "../../base/base-machine" }
 # (`crate::windows`), and the two providers dioxus-native keeps private (`crate::native_providers`).
 # `custom-widget`: the shell hands a texture layer's widget the renderer when it resumes and
 # unregisters a removed layer's texture from the renderer (`crate::texture_layer`).
-blitz-shell = {workspace = true, features = ["custom-widget"]}
+blitz-shell = {workspace = true, features = ["custom-widget", "winit"]}
 dioxus-asset-resolver = { workspace = true, features = ["native"] }
 webbrowser = { workspace = true }
 # `text/html` from the system clipboard for an edit surface's paste.

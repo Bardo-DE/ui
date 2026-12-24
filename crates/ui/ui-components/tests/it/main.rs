@@ -21,7 +21,6 @@ mod edit_surface_ssr;
 mod file_icon_ssr;
 mod forms_ssr;
 mod hig_lint;
-mod kept_click_rule;
 mod launcher_parts_ssr;
 mod legibility;
 mod motion_drift;

@@ -59,8 +59,8 @@ pub(crate) fn focus(element: &MountedData) -> Focused {
         Some(Held::Gone) => Focused::Unknown,
         Some(Held::Already) => Focused::Done,
         Some(Held::Not) => done(node.write(|doc| {
+            lay_out_field(doc, node.node);
             doc.set_focus_to(node.node);
-            enable_ime_for_unbuilt_field(doc, node.node);
             caret_after_text(doc, node.node);
         })),
     }
@@ -70,35 +70,38 @@ pub(crate) fn focus(element: &MountedData) -> Focused {
 /// field cannot be typed into between the two (a deferred select-all selected the empty length it
 /// had seen and put the caret at 0, and "invoice" became "nvoicei"). A field that has the
 /// keyboard already keeps it but takes the caret again (a second request on a focused field selects
-/// its text anew; `set_focus_to` is not called, it would put the caret back at the start). A field
-/// not laid out yet has no editor to
-/// type into or place a caret in, so it takes the keyboard now and its first layout puts the caret
-/// at the start; an element that is no text field is only focused.
+/// its text anew; `set_focus_to` is not called, it would put the caret back at the start). An
+/// element that is no text field is only focused.
 pub(crate) fn focus_placing(element: &MountedData, caret: InitialCaret) -> Focused {
     let Some(node) = NodeRef::of(element) else {
         return Focused::Unknown;
     };
-    let probed = node.read(|doc| {
-        doc.get_node(node.node).map(|found| {
-            let held = if doc.get_focussed_node_id() == Some(node.node) {
-                Held::Already
-            } else {
-                Held::Not
-            };
-            (held, field_of(found))
-        })
+    let held = node.read(|doc| {
+        doc.get_node(node.node)
+            .map(|_| doc.get_focussed_node_id() == Some(node.node))
     });
-    match probed {
+    match held {
         None => Focused::Busy,
-        Some(None | Some((Held::Gone, _))) => Focused::Unknown,
-        Some(Some((Held::Already, Field::Editable))) => place_caret(element, caret),
-        Some(Some((Held::Already, Field::NotLaidOut | Field::Absent))) => Focused::Done,
-        Some(Some((Held::Not, Field::Editable))) => done(node.write(|doc| {
-            doc.set_focus_to(node.node);
+        Some(None) => Focused::Unknown,
+        Some(Some(already)) => done(node.write(|doc| {
+            lay_out_field(doc, node.node);
+            if !already {
+                doc.set_focus_to(node.node);
+            }
             put_caret(doc, node.node, caret);
             doc.shell_provider.request_redraw();
         })),
-        Some(Some((Held::Not, Field::NotLaidOut | Field::Absent))) => focus(element),
+    }
+}
+
+/// Lay the document out if `node` is a text field that has not been: Blitz builds a field's
+/// editor with its first layout, and a caret needs one. A browser's `focus()` lays out too.
+fn lay_out_field(doc: &mut BaseDocument, node: NodeId) {
+    if doc
+        .get_node(node)
+        .is_some_and(|found| matches!(field_of(found), Field::NotLaidOut))
+    {
+        doc.resolve_at_frame_time();
     }
 }
 
@@ -127,8 +130,7 @@ enum Held {
     Not,
 }
 
-/// Take the keyboard from `element` if it has it: Blitz clears the focus, as a click on nothing
-/// focusable does, and dispatches no `blur` (the field's handle says so itself).
+/// Take the keyboard from `element` if it has it: Blitz clears the focus and dispatches no `blur` (the field's handle says so itself).
 pub(crate) fn blur(element: &MountedData) -> Focused {
     let Some(node) = NodeRef::of(element) else {
         return Focused::Unknown;
@@ -146,9 +148,8 @@ pub(crate) fn blur(element: &MountedData) -> Focused {
 /// Clear the document's focus without the `blur` and `focusout` that `BaseDocument::clear_focus`
 /// queues for the element that had it: the events queued before are kept, in order, and the
 /// two the clear added are dropped. For a caller that takes the keyboard on purpose and whose
-/// element must not hear that it did (the field's handle says so itself; a click's fallback
-/// gives the focus back a frame later).
-pub(crate) fn clear_quietly(doc: &mut BaseDocument) {
+/// element must not hear that it did (the field's handle says so itself).
+fn clear_quietly(doc: &mut BaseDocument) {
     let Some(leaving) = doc.get_focussed_node_id() else {
         return;
     };
@@ -209,11 +210,10 @@ pub(crate) fn caret(element: &MountedData) -> Caret {
     };
     node.read(|doc| {
         let input = doc.get_node(node.node)?.element_data()?.text_input_data()?;
-        let selection = input.editor.raw_selection();
         Some(caret_at(
             input.editor.raw_text(),
-            selection.focus().index(),
-            selection.is_collapsed(),
+            input.editor.selection_focus(),
+            input.editor.selection_is_collapsed(),
         ))
     })
     .flatten()
@@ -237,39 +237,13 @@ pub(crate) fn selection(element: &MountedData) -> FieldSelection {
             text.get(..byte)
                 .map_or_else(|| text.chars().count(), |s| s.chars().count())
         };
-        let selection = editor.raw_selection();
         Some(FieldSelection::Focused {
-            anchor: chars(selection.anchor().index()),
-            focus: chars(selection.focus().index()),
+            anchor: chars(editor.selection_anchor()),
+            focus: chars(editor.selection_focus()),
         })
     })
     .flatten()
     .unwrap_or(FieldSelection::Unknown)
-}
-
-/// Whether `element` is a field with text whose editor is not built yet, so a caret asked for when
-/// it was focused is still owed. A document busy rendering is read as owing: the caller then
-/// places the caret with a retry, which waits for the editor, rather than leaving a field that is
-/// not laid out yet with its caret at the start.
-pub(crate) fn caret_owed(element: &MountedData) -> bool {
-    let Some(node) = NodeRef::of(element) else {
-        return false;
-    };
-    let read = node.read(|doc| {
-        let found = doc.get_node(node.node)?;
-        let element = found.element_data()?;
-        let empty = element
-            .attr(LocalName::from("value"))
-            .is_none_or(str::is_empty);
-        Some(matches!(
-            (field_of(found), empty),
-            (Field::NotLaidOut, false)
-        ))
-    });
-    match read {
-        None => true,
-        Some(owed) => owed.unwrap_or(false),
-    }
 }
 
 /// Put the caret of `node`, if it is a laid-out text field, after its text. Blitz builds a field's
@@ -289,23 +263,6 @@ fn done(written: Result<(), Busy>) -> Focused {
     match written {
         Ok(()) => Focused::Done,
         Err(Busy) => Focused::Busy,
-    }
-}
-
-/// Turn the input method on for a text field that took the keyboard before its first layout.
-///
-/// Blitz switches the input method on when a node with an editor takes the keyboard
-/// (`Node::focus`), and builds the editor with the first layout, so a field focused on mount
-/// found none and left it off. On macOS that is not only about composing text: with the input
-/// method off winit does not run `interpretKeyEvents`, the standard key bindings (Backspace among
-/// them, which Blitz leaves to them on macOS) never arrive, and the field takes typing but
-/// cannot delete until the keyboard has moved away and back.
-fn enable_ime_for_unbuilt_field(doc: &BaseDocument, node: NodeId) {
-    if doc
-        .get_node(node)
-        .is_some_and(|found| matches!(field_of(found), Field::NotLaidOut))
-    {
-        doc.shell_provider.set_ime_enabled(true);
     }
 }
 
@@ -335,8 +292,7 @@ fn field_of(node: &Node) -> Field {
 
 /// Whether an `input` of `kind` is one Blitz gives an editor (`blitz-dom`'s layout, the types it
 /// builds a `TextInputData` for). A checkbox, a button, a range or a file input never has one, so
-/// it is never a field waiting for its editor: turning the input method on for it would leave it
-/// on, as Blitz turns it off on blur only for a node with an editor.
+/// it is never a field waiting for its editor.
 fn takes_text(kind: Option<&str>) -> bool {
     matches!(
         kind.map(str::to_ascii_lowercase).as_deref(),

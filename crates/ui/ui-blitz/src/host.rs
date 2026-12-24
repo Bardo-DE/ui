@@ -10,11 +10,9 @@
 //!   holding instead of panicking (`crate::measure`); focus changes go through it the same way,
 //!   and an element named by selector is found through it (`crate::focus`); an edit surface's
 //!   geometry and IME through its edit part (`crate::edit`).
-//! - Under `FocusFallback::Ancestor` (the default), the host's click-focus part: a click on
-//!   nothing focusable leaves the keyboard on the nearest focusable ancestor, and a click a
-//!   The UI kit control kept to itself on the pressed control (`crate::click_focus`),
-//!   and so does the removal of the focused element (`crate::focus_keep`), looked at on every
-//!   window event before the document hears it, so a key after a menu closed reaches the app.
+//! - Under `FocusFallback::Ancestor` (the default), the keeper that hands a removed element's
+//!   keyboard on (`crate::focus_keep`), looked at on every window event before the document hears
+//!   it, so a key after a menu closed reaches the app.
 //! - IME events: dioxus-native-dom drops them, but this window hook hears each winit event
 //!   before the document does, so an IME event goes to the edit surface that has the keyboard
 //!   (`crate::edit_ime`).
@@ -30,9 +28,7 @@
 //!   page zoom blitz-shell keeps (Ctrl or Super with `=`, `-` and `0`), so `Ds` writes the pixel
 //!   tokens for it and a hairline is one device pixel wide, and a surface that draws its own
 //!   pixels (a texture) draws them at the size the page is laid out at. The window's pointer
-//!   positions become CSS pixels by the same scale. The window path cannot snap positions (blitz-shell
-//!   resolves and paints in one call, with nothing between; FINDINGS "Pixel snapping"), so at a
-//!   fractional scale a line may still start half-way through a device pixel here.
+//!   positions become CSS pixels by the same scale.
 //!
 //! The document is reached through a hidden element's `onmounted` handle: dioxus-native builds
 //! the document itself and hands the app nothing else that can see it.
@@ -156,7 +152,6 @@ pub(crate) fn Host(props: HostProps) -> Element {
     let host = use_hook(|| {
         let found = Rc::clone(&document);
         let provided = Provided::of(Wiring {
-            focus_fallback: fallback,
             keeper: keeper.clone(),
             find: Some(crate::focus::finder(move || {
                 found.borrow().clone().map(DocRef::Handle)

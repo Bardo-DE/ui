@@ -2,14 +2,12 @@
 //! of focusable elements, nearest first, remembered while they were in the document.
 //!
 //! Remembered, not read at the moment of focusing, because Blitz severs a removed node from its
-//! parent: by the time a click's restore or the removed-focus fallback runs, the element it
+//! parent: by the time the removed-focus fallback runs, the element it
 //! meant is no longer anyone's child and its ancestors cannot be walked. Each candidate is
 //! checked for life at the moment of focusing (still in the document, still the same kind of
-//! element, still focusable), so a candidate the click itself removed is skipped for the next.
+//! element, still focusable), so a candidate that has gone too is skipped for the next.
 
-use crate::node_ref::{DocRef, NodeRef};
 use blitz_dom::{BaseDocument, LocalName, Node, NodeId};
-use dioxus::html::RenderedElementBacking;
 
 /// One remembered element: its id, and its tag, so an id Blitz reused for a new element of
 /// another kind is not taken for it.
@@ -46,8 +44,20 @@ impl Mark {
 
     /// Whether the element is still in `doc` and can take the keyboard.
     fn takes_focus(&self, doc: &BaseDocument) -> bool {
-        self.is_here(doc) && doc.get_node(self.node).is_some_and(Node::is_focussable)
+        self.is_here(doc) && doc.get_node(self.node).is_some_and(can_hold)
     }
+}
+
+/// Whether `node` can have the keyboard: a control, or any `tabindex`. One of `-1` is no Tab stop
+/// (Blitz's `is_focussable` says no), but a press or the app gives it the keyboard, as a sheet's
+/// or a popover's surface has.
+fn can_hold(node: &Node) -> bool {
+    node.is_focussable()
+        || node.element_data().is_some_and(|element| {
+            element
+                .attr_parsed::<i32>(LocalName::from("tabindex"))
+                .is_some()
+        })
 }
 
 /// Focusable elements, nearest first.
@@ -61,7 +71,7 @@ impl Candidates {
             std::iter::successors(doc.get_node(start), |node| {
                 node.parent.and_then(|id| doc.get_node(id))
             })
-            .filter(|node| node.is_focussable())
+            .filter(|node| can_hold(node))
             .filter_map(Mark::of)
             .collect(),
         )
@@ -75,65 +85,13 @@ impl Candidates {
             .map(Mark::node)
     }
 
+    /// The remembered nodes' ids, nearest first.
+    pub(crate) fn nodes(&self) -> impl Iterator<Item = NodeId> + '_ {
+        self.0.iter().map(Mark::node)
+    }
+
     /// These candidates, then `more`.
     pub(crate) fn then(&self, more: &Candidates) -> Candidates {
         Candidates(self.0.iter().chain(more.0.iter()).cloned().collect())
-    }
-}
-
-/// Candidates as a mounted handle, so `ui_components::host::parts::ClickFocusHost::restore` receives the whole run the
-/// click found rather than one element that may be gone by the time it runs.
-#[derive(Clone)]
-pub(crate) struct ChainNode {
-    pub(crate) doc: DocRef,
-    pub(crate) candidates: Candidates,
-}
-
-impl RenderedElementBacking for ChainNode {
-    fn as_any(&self) -> &dyn std::any::Any {
-        self
-    }
-}
-
-/// Where `restore` may put the keyboard: a remembered run, or (for a handle the app holds, a
-/// menu's anchor) that element or its nearest focusable ancestor as the document has them when
-/// it runs.
-pub(crate) enum Target {
-    /// A run remembered when it was asked for.
-    Chain(ChainNode),
-    /// One element, walked from when focusing.
-    Element(NodeRef),
-}
-
-impl Target {
-    /// The target behind a mounted handle, if it is a Blitz one.
-    pub(crate) fn of(element: &dioxus::prelude::MountedData) -> Option<Target> {
-        if let Some(chain) = element.downcast::<ChainNode>() {
-            return Some(Target::Chain(chain.clone()));
-        }
-        NodeRef::of(element).map(Target::Element)
-    }
-
-    /// The document it lives in.
-    pub(crate) fn doc(&self) -> &DocRef {
-        match self {
-            Target::Chain(chain) => &chain.doc,
-            Target::Element(node) => &node.doc,
-        }
-    }
-
-    /// The element to focus in `doc` now, if any candidate is alive and focusable.
-    pub(crate) fn pick(&self, doc: &BaseDocument) -> Option<NodeId> {
-        match self {
-            Target::Chain(chain) => chain.candidates.first_live(doc),
-            Target::Element(node) => {
-                let alive = doc
-                    .get_node(node.node)
-                    .is_some_and(|found| found.flags.is_in_document());
-                alive
-                    .then(|| Candidates::from(doc, node.node).first_live(doc))
-                    .flatten()
-            }
-        }
     }
 }

@@ -27,8 +27,8 @@ pub(crate) fn press(
     if event.trigger_button() != Some(MouseButton::Primary) {
         return;
     }
-    // Blitz's default would start its own text selection, and the click after it would clear
-    // the focus (FINDINGS "Edit surface").
+    // Blitz's default would start its own text selection and move the focus by its own rule
+    // (FINDINGS "Edit surface").
     event.prevent_default();
     let at = point_of(event);
     let clicks = ctx.state.press(at);

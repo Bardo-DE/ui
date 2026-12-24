@@ -39,6 +39,7 @@
 .ds-popover[*|data-dismiss][*|data-presence=entering],.ds-popover[*|data-dismiss][*|data-presence=present]{ animation:fade var(--t-quick) var(--e-out); }
 .ds-popover[*|data-dismiss][*|data-presence=entering][*|data-pulse=b],.ds-popover[*|data-dismiss][*|data-presence=present][*|data-pulse=b]{ animation-name:fade--b; }
 .ds-popover[*|data-presence=leaving]{ animation:menu-out var(--t-quick) var(--e-exit) forwards; pointer-events:none; }
+.ds-popover:focus,.ds[*|data-modality=keyboard] .ds-popover:focus{ outline:none; }
 .ds-popover-body{ position:relative; border-radius:inherit; }
 
 /* The arrow (`Arrow::Arrow`): a 34 x 8 point on the side facing the anchor. A 12 px square turned

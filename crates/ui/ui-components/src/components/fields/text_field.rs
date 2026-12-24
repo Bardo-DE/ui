@@ -122,8 +122,9 @@ fn clear_size(size: ControlSize) -> ControlSize {
 /// button and hears which was pressed; `on_token_remove` puts a remove button on each and hears
 /// which was removed; either way the caret goes back to the field. Each is the token's place in
 /// `tokens`. `bezeled` is its edge (`NSTextField.isBezeled`; `false` is a plain field, no box).
-/// `onchange` hears the value committed: Enter, or the caret leaving (Blitz sends no `change`
-/// event, so the field makes its own, the same on both renderers). `onsubmit` hears the value on
+/// `onchange` hears the value committed: Enter, or the caret leaving, whether or not it changed.
+/// The field makes its own rather than listening to the renderer's `change`, which a blur through
+/// the handle (it takes the keyboard without events) would lose. `onsubmit` hears the value on
 /// Enter alone (never on the caret leaving, never in a multi-line field, never while the field is
 /// not enabled). The controlled shape is `value` in, `oninput` out for each change, `onsubmit`
 /// for Enter; a secure field takes `value` too under `text: FieldText::Caller`, and then keeps

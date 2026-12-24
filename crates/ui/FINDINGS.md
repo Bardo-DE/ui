@@ -152,10 +152,9 @@ Not built, or limited, in Bardo:
 - **Other Blitz hosts get less than `launch` and the harness.** shell-host and the shell call
   `ui_blitz::provide_host()`, which installs every part of the document host, but do not
   forward IME events or pointer capture to an `EditSurface`, have no hand-back of a removed
-  element's keyboard (no `FocusKeeper`; the click-focus part they do have), find no element by
+  element's keyboard (no `FocusKeeper`), find no element by
   selector, and provide no spell checker (`ui_blitz::spell::provide()`) or resting-pointer hover
-  replay; they must call
-  `ui_blitz::snap_to_device` after each resolve themselves. Each needs a ui-blitz entry point
+  replay. Each needs a ui-blitz entry point
   the host calls.
 - **shell-host does not register the UI kit's faces.** `SharedFonts::system()` never calls
   `SharedFonts::register`, and Inter is not installed system-wide, so the shell draws system-ui
@@ -680,10 +679,12 @@ own caret and selection. The route needs no Blitz fork.
 
 ## Native focus
 
-- **Blitz's click default clears the focus** (`handle_click`) unless something on the way up is
-  its own (a text field, any `input`, a submit button, a `summary`, a `label`, a link, a
-  `disabled` element). A `button type="button"` is none of these. The click default also
-  dispatches `dblclick` and the blur of a field the click leaves.
+- **Blitz moves the focus on the mouse-down, as a browser does**: the main button's
+  `pointerdown` default focuses the nearest focusable ancestor (`tabindex`, `-1` included, or a
+  natively focusable element) of what was pressed, clears it when there is none, and leaves it
+  alone on a `disabled` element. Preventing the default of `pointerdown` or `mousedown` keeps it
+  where it was, which is all `FocusOnPressScope` does. A finger moves it on `pointerup`, so the
+  scope does not hold for touch. The kit has no click-focus part of its own.
 - **Programmatic focus dispatches no event** (Open items). Every host focus write that lands
   calls the target field's `onfocus` itself (`focus_soon_told`); `FieldHandle::blur()` calls
   `onblur` itself; a node found by selector is matched to a mounted `TextField` through
@@ -692,24 +693,6 @@ own caret and selection. The route needs no Blitz fork.
   fields and no constructor. ui-blitz wraps a found node in its own `RenderedElementBacking`
   (`FoundNode`), which answers focus, blur and select only. `focus_by_selector` waits up to
   twenty frames for the element to be drawn.
-- **Keep-focus.** Under `FocusFallback::Ancestor` (the default), `Ds`'s root click handler asks
-  `ClickFocusHost` what the click will do: when Blitz would clear the focus and the target or an
-  ancestor is focusable (`tabindex >= 0` or natively focusable), that element takes the keyboard
-  after the click if the click left it nowhere. The default is not prevented; when the ancestor
-  already has the focus it is cleared first without events and refocused by a task, so a handler
-  that moved the focus during the click wins. `BlitzDefault` switches the fallback off.
-  `provide_host()` (shell surfaces) has the same part, with no keeper. Blitz counts `tabindex="-1"`
-  as not focusable (`flush_is_focussable`: `index >= 0`), so a panel that is the keyboard's home
-  must carry `tabindex="0"` to be the ancestor a press on empty space lands on; a browser would
-  take `-1` too, and the UI kit does not yet (departure from the browser, kept to leave menus' and
-  radios' roving `-1` items out of the click chain).
-- **The kept-click rule.** dioxus 0.7 has no capture phase and Blitz dispatches bottom-up only
-  (blitz-dom's events/driver.rs), so a control that stops a click keeps it from the root. Every Bardo click
-  handler that stops a click or prevents its default calls `focus::click::kept_click` last: with
-  the default left to run it goes through `ClickFocusHost`; with the default prevented,
-  `ClickFocusHost::press` gives the nearest focusable element from the pressed one up the keyboard at
-  once, as a pressed button has it in a browser. `crates/ds/tests/it/kept_click_rule.rs` fails on a
-  component `onclick` that stops a click without it.
 - **Removal sends the focus nowhere.** `process_removed_subtree` blurs a removed focused node and
   sets the focus to `None` (hover and active retarget to a surviving ancestor; focus does not).
   A removed node's ancestors cannot be walked afterwards (`remove_node` takes the parent after
@@ -773,7 +756,7 @@ own caret and selection. The route needs no Blitz fork.
 
 - **Every host seam is a part of `ds::prelude::DocumentHost`, `ds::prelude::HostSignals` or a trait**, provided by
   `ui_blitz::launch`, the harness and `ui_blitz::provide_host()`: the host's `FocusHost`,
-  `CaretHost`, `GeometryHost`, `ClickFocusHost`, `EditHost` (with `ImeHost`) and `FileDropHost`;
+  `CaretHost`, `GeometryHost`, `EditHost` (with `ImeHost`) and `FileDropHost`;
   the `FileDropBoard` and `Rc<dyn Clipboard>` beside it; `HostSignals` (modality, scale,
   activity); `WindowHost`. `ds` names none of Blitz's types.
 - **`use_environment` runs its watches on a `Spawner`** (`ds::spawn::Spawner`; the portal watch and
@@ -966,30 +949,19 @@ on a machine other builds were also using, so about +-10 ms).
 
 ### Pixel snapping
 
-- **Blitz lays out in logical pixels and rounds to whole logical pixels.** The device takes the
-  viewport as `window_size / scale`, and `resolve_layout` ends with `taffy::round_layout`
-  (cumulative). Nothing in taffy, blitz-dom, blitz-paint, anyrender or vello_cpu rounds geometry
-  to device pixels; paint multiplies by the scale and antialiases.
-- **stylo snaps border and outline widths to device pixels** (floor, never below one device
-  pixel: `border: 1px` at 1.5 is 0.667 logical px), and taffy then rounds that back up to 1
-  logical pixel (1.5 device pixels). `box-shadow` offsets and spreads are painted unrounded.
-- **So no CSS value alone makes a crisp line at a fractional scale.** A black `height: 1px` line
-  on white inks its device rows 255, 128 at 1.5 (y 10); 128, 191 at 1.25; 128, 255, 64 at 1.75;
-  two full rows at 2.
-- **`ui_blitz::snap_to_device`** runs after every resolve in the harness and `snapshot`: it
-  redoes taffy's cumulative rounding from each node's unrounded layout on the device grid,
-  rounds border widths to whole device pixels (at least one), re-derives transforms and
-  scrollable overflow, and rounds pure translations, through blitz-dom's public layout
-  accessors. Hit testing and rect reads use the same final layout. At a whole scale it does
-  nothing.
+- **Blitz snaps boxes to whole device pixels** (`blitz-dom/src/layout/round.rs`): outer edges
+  cumulatively, border widths on their own and never below one device pixel, padding, scrollbar
+  size and scrollable overflow. The kit does no snapping of its own, in the window, the harness
+  or a snapshot.
 - **The pixel tokens** (`--hair` 1 px, `--hairline` .5 px, `--px`, `--ring`, `--focus-ring`,
   `--caret-w`, `--dpr`) are declared on `.ds` from `--scale-*` inputs the root writes at a
-  fractional scale, so nested scopes keep the root's value. With snapping, rules, `--hair` edges
-  and menu separators are one full device row at 1.25, 1.5 and 1.75.
-- **Not snapped**: the `launch` window; a literal `1px` box (it lands on one or two rows by
-  phase); transforms that are not pure translations while they run; text baselines (parley
-  positions runs inside the snapped box); glyph diagonals and off-grid lines; 1.5 px shadows and
-  inset rings; fractional scroll offsets.
+  fractional scale, so nested scopes keep the root's value. Rules, `--hair` edges and menu
+  separators are one full device row at 1.25, 1.5 and 1.75 (`ui-blitz/tests/it/pixel_snap.rs`).
+- **Not snapped**: a transform's translation (a `translateX(-50%)` of an odd device width leaves
+  its box half-way through a device pixel); text (laid out at its unrounded position); glyph
+  diagonals and off-grid lines; 1.5 px shadows and inset rings; fractional scroll offsets.
+- **`blitz_paint::paint_scene`'s third argument is a zoom on top of the viewport's scale**: a
+  painter passes `1.0`.
 
 ### Root height
 
@@ -1884,7 +1856,7 @@ Two requests from temor (a terminal).
    is decorative (hidden from assistive technology); a control belongs in `Accessory::Slot`.
    Example: `Row { title: "main", leading: RowLeading::Element(rsx! { span { class: "orb" } }) }`.
 3. **`Accessory::Slot` swallowing the click is not a bug.** The slot stops the click and
-   mousedown (and calls `kept_click`) by design: it hosts controls (a `PopUpButton`, a cancel
+   mousedown by design: it hosts controls (a `PopUpButton`, a cancel
    button) whose press must not open the row; `row_slot` and `row_action_menu` pin that. A
    decorative orb or dot should use `RowLeading::Element` instead; Slot's behaviour is unchanged.
 4. **Public names for temor.** `ds::prelude::RunTone::Mono`, `ds::prelude::RowLeading::Element`.

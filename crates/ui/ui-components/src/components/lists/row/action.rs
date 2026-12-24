@@ -10,7 +10,6 @@
 use crate::components::content::icon_source::IconSource;
 use crate::components::controls::button::Button;
 use crate::components::controls::button_model::{Bezel, ImagePosition};
-use crate::focus::click::kept_click;
 use crate::root::common::Common;
 use dioxus::prelude::*;
 use ui_core::press::Press;
@@ -63,7 +62,6 @@ pub(crate) fn trailing(action: &RowAction) -> Element {
             // A click here is the action's, never the row's pick.
             onclick: move |event| {
                 event.stop_propagation();
-                kept_click(&event);
             },
             // The row keeps the focus where it was and does not start a press-drag-release.
             onmousedown: move |event| {

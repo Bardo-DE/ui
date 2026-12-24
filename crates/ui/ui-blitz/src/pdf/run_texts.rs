@@ -36,7 +36,13 @@ pub(crate) fn collect(doc: &BaseDocument) -> RunTexts {
         if let Some(input) = element.text_input_data()
             && let Some(layout) = input.editor.try_layout()
         {
-            record(&mut texts, input.editor.raw_text(), layout);
+            // A masked field is laid out as bullets: they are its text, never the value.
+            if input.editor.is_masked() {
+                let bullets = "\u{2022}".repeat(input.editor.raw_text().chars().count());
+                record(&mut texts, &bullets, layout);
+            } else {
+                record(&mut texts, input.editor.raw_text(), layout);
+            }
         }
     }
     texts

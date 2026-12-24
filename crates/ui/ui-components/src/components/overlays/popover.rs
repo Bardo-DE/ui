@@ -9,6 +9,7 @@
 //! sections 5 and 18).
 
 use crate::components::overlays::catcher::Catcher;
+use crate::focus::opener::record_opener;
 use crate::host::document::DocumentHost;
 use crate::host::measure::follow_rect;
 use crate::host::measure::{Anchor, MountedRef, RectProbe};
@@ -500,7 +501,11 @@ pub fn Popover(
                 } else {
                     format!("{};visibility:hidden", position_style(at))
                 },
+                // A press on nothing focusable inside keeps the keyboard in the popover, so Escape
+                // still closes it.
+                tabindex: "-1",
                 onmounted: move |event| {
+                    record_opener(&event.data(), &anchor);
                     common.mounted(event.clone());
                     probe.on_mounted(event);
                 },

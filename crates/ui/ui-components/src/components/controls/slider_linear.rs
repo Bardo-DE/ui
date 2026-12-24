@@ -131,8 +131,7 @@ fn point(at: ClientPoint) -> Point {
 ///
 /// The `DragTracker` owns the gesture: pointer down jumps the value to the pointer and marks
 /// the thumb live, moves follow 1:1, up releases. The slider's rect is read in the pointer-down
-/// handler, after layout, never in `onmounted` (spike S9), and the pointer-down also focuses the
-/// slider, since Blitz focuses only text inputs on click (spike S12). With `ticks` the value is
+/// handler, after layout, never in `onmounted` (spike S9). With `ticks` the value is
 /// always a mark's and the knob springs to it on release; a key moves one mark.
 #[component]
 pub(crate) fn LinearSlider(
@@ -198,8 +197,6 @@ pub(crate) fn LinearSlider(
                 meter.set(VelocityMeter::default().moved(at.x, base_machine::time::clock::now()));
                 if let Some(mounted) = element() {
                     spawn(async move {
-                        // Focus is best-effort: a renderer without it still slides.
-                        let _ = crate::focus::soon::focus_element(&mounted).await;
                         if let Some(measured) = client_rect(&mounted).await {
                             track.set(Some(measured));
                             onchange.call(snap(ticks, fraction_at(measured, at.x)));

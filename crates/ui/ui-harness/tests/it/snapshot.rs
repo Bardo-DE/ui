@@ -82,6 +82,13 @@ fn a_fade_at_two_motion_moments() {
     assert_ne!(frames[0], frames[1], "nothing moved between 0 and 125 ms");
 }
 
+#[test]
+fn a_moment_is_measured_from_the_first_frame_however_long_the_waits_took() {
+    let first = Harness::new(FadeApp, VIEW).render().expect("renders");
+    let frames = snapshot_at(FadeApp, VIEW, &[Duration::ZERO]).expect("renders");
+    assert_eq!(frames, vec![first]);
+}
+
 #[allow(non_snake_case, reason = "components are named in PascalCase")]
 fn SpinApp() -> Element {
     let operation = use_hook(|| Operation::Running(PendingToken::start()));

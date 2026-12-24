@@ -151,7 +151,10 @@ pub fn Button(
             "aria-busy": availability.aria_busy(),
             disabled: disabled(availability),
             "data-pressed": if live { pressing.attr() } else { None },
-            onmousedown: move |event| pressing.pointer_down(&event),
+            onmousedown: move |event| {
+                listen.mouse_down(&event);
+                pressing.pointer_down(&event);
+            },
             onpointerdown: {
                 let tip = tip.clone();
                 move |_| tip.press()

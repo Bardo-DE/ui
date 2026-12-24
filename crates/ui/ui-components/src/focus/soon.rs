@@ -17,9 +17,6 @@ use dioxus::prelude::*;
 use std::rc::Rc;
 use ui_style::busy::wait_out_busy;
 
-/// How many tries an owed caret waits for the field's first layout: a few frames, not forever.
-const LAYOUT_ATTEMPTS: usize = 40;
-
 /// Give `element` the keyboard from a task of the calling scope, a frame later whenever the
 /// document is busy.
 ///
@@ -82,36 +79,15 @@ pub fn focus_landing_told(
 
 /// Move the focus to `element` and do `landing` with its text, in one host write: the caret
 /// lands with the focus, so nothing typed between the two can be selected away or overwritten.
-/// A busy document or a field not laid out yet retries the whole write; the outcome is the
-/// focus's.
+/// A busy document retries the whole write.
 pub(crate) async fn focus_selecting(
     element: &MountedData,
     landing: Option<InitialCaret>,
 ) -> Focused {
     let host = use_document_host();
-    if let Some(caret) = landing {
-        let focused = retry_busy(|| host.focus().focus_placing(element, caret)).await;
-        land_owed_caret(element, focused, caret).await;
-        focused
-    } else {
-        let focused = focus_element(element).await;
-        // Focusing without a caret still leaves a field with text and no editor yet with its
-        // caret at the start once the editor is built, so the next key would land before the
-        // text: it owes the caret after the text, as a placed `End` does.
-        land_owed_caret(element, focused, InitialCaret::End).await;
-        focused
-    }
-}
-
-/// A field with text focused before its first layout has no editor yet, so nothing can have been
-/// typed into it: its caret lands as soon as the editor is built, however many frames the layout
-/// takes (`LAYOUT_ATTEMPTS`; a select-all that gave up after `BUSY_ATTEMPTS` left the caret at the
-/// start). An empty one owes nothing, so a key typed once its editor is built stays where it went.
-/// A document too busy to read counts as owing (the placing retries).
-async fn land_owed_caret(element: &MountedData, focused: Focused, caret: InitialCaret) {
-    let host = use_document_host();
-    if focused == Focused::Done && host.caret().caret_owed(element) {
-        let _ = retry_for(LAYOUT_ATTEMPTS, || host.caret().place_caret(element, caret)).await;
+    match landing {
+        Some(caret) => retry_busy(|| host.focus().focus_placing(element, caret)).await,
+        None => focus_element(element).await,
     }
 }
 
@@ -131,13 +107,8 @@ pub(crate) async fn blur_element(element: &MountedData) -> Focused {
 /// Try a host write until the document is free, for up to `BUSY_ATTEMPTS` tries: the first few
 /// as soon as the render that holds it ends, so the write lands in the frame it was asked in
 /// (`ui_style::busy`), the rest a frame apart.
-pub(crate) async fn retry_busy(write: impl FnMut() -> Focused) -> Focused {
-    retry_for(BUSY_ATTEMPTS, write).await
-}
-
-/// As [`retry_busy`], for up to `attempts` tries.
-async fn retry_for(attempts: usize, mut write: impl FnMut() -> Focused) -> Focused {
-    for attempt in 0..attempts {
+pub(crate) async fn retry_busy(mut write: impl FnMut() -> Focused) -> Focused {
+    for attempt in 0..BUSY_ATTEMPTS {
         match write() {
             Focused::Busy => wait_out_busy(attempt).await,
             tried => return tried,

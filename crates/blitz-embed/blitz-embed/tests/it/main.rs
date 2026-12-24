@@ -9,5 +9,4 @@ mod hit;
 mod hover_sync;
 mod net;
 mod paint_rect;
-mod snap;
 mod support;

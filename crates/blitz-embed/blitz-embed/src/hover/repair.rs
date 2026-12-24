@@ -1,10 +1,10 @@
 //! The repair itself, applied to a document.
 
 use blitz_dom::{BaseDocument, Document, NodeId};
-use blitz_traits::events::{BlitzPointerEvent, UiEvent};
+use blitz_traits::events::{BlitzPointerEvent, UiEvent, UiEventData};
 
 use super::{HoverSync, LastMove, Shift, decide};
-use crate::hit::element_at;
+use crate::hit::{element_at, in_viewport};
 use blitz_embed_types::units::Bounds;
 
 /// Whether [`repair`] changed anything.
@@ -33,19 +33,21 @@ pub fn repair(doc: &mut dyn Document, last: &LastMove, shift: Shift) -> Repaired
     match sync {
         HoverSync::Unchanged => return Repaired::No,
         HoverSync::Restore(at) => {
-            #[expect(
-                clippy::cast_possible_truncation,
-                reason = "page coordinates are far inside f32's range, and f32 is Blitz's own coordinate type"
-            )]
-            doc.inner_mut().set_hover_to(at.x as f32, at.y as f32);
+            let mut inner = doc.inner_mut();
+            let (x, y) = in_viewport(&inner, at);
+            inner.set_hover_to(x, y);
         }
         HoverSync::Clear => {
             doc.inner_mut().clear_hover();
         }
     }
     if let LastMove::At(event) = last {
-        let scroll = doc.inner().viewport_scroll();
-        doc.handle_ui_event(UiEvent::PointerMove(at_page(event, (scroll.x, scroll.y))));
+        let (scroll, now) = {
+            let inner = doc.inner();
+            (inner.viewport_scroll(), inner.frame_time())
+        };
+        let moved = UiEventData::PointerMove(at_page(event, (scroll.x, scroll.y)));
+        doc.handle_ui_event(UiEvent::new(moved, now));
     }
     Repaired::Yes
 }

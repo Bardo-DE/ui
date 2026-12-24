@@ -8,7 +8,6 @@
 //! - [`scroll`]: the scroll engine (physics, keys, rubber band, a driver per document).
 //! - [`hover`]: repairs Blitz's hover when an element arrives under a resting pointer.
 //! - [`hit`] and [`paint_rect`]: what a point hits, and an element's painted rectangle.
-//! - [`snap`]: pixel snapping at fractional scales.
 //! - [`fonts`]: one shared font context for every document.
 //! - [`net`] and [`data_url`]: a local-only network provider and `data:` URL decoding.
 //! - `blitz_embed_types`: the small typed vocabulary the rest shares (`units`, `element_id`).
@@ -46,5 +45,3 @@ pub mod net;
 pub mod paint_rect;
 #[cfg(feature = "blitz")]
 pub mod scroll;
-#[cfg(feature = "blitz")]
-pub mod snap;

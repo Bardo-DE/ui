@@ -53,7 +53,6 @@ fn seams(window: &str) -> String {
             "HostSignals",
             try_consume_context::<HostSignals>().is_some(),
         ),
-        ("ClickFocusHost", host.click_focus().is_some()),
         (
             "GeometryHost::find",
             !matches!(host.geometry().find("body"), Found::Unreachable),

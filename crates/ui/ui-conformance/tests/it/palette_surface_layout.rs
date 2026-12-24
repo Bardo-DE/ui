@@ -93,9 +93,9 @@ fn Rows() -> Element {
     }
 }
 
-/// Built before its surface is laid out, the palette reports no rect while every read is
-/// 0 x 0, then its first row's real rect a few frames after the surface is laid out; the rect
-/// follows the selection, and follows the row when the results above it move it.
+/// Built before its surface is laid out, the palette never reports a 0 x 0 rect, only its first
+/// row's real one; the rect follows the selection, and follows the row when the results above it
+/// move it.
 #[test]
 fn a_palette_on_a_fresh_surface_reports_its_first_row_once_laid_out() {
     let mut harness = Harness::new(
@@ -105,11 +105,7 @@ fn a_palette_on_a_fresh_surface_reports_its_first_row_once_laid_out() {
             .with_layout(Layout::Held),
     );
     harness.advance(ms(150));
-    assert_eq!(
-        log(&harness),
-        "select:0",
-        "no rect is reported before layout"
-    );
+    assert!(!log(&harness).contains("rect:0x"), "{}", log(&harness));
     harness.map();
     harness.advance(ms(100));
     let first = rect(&harness, &nth_row(1));

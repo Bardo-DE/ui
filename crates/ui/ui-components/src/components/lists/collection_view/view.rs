@@ -300,6 +300,11 @@ pub fn CollectionView<K: Clone + Eq + Hash + 'static>(
                             "data-drop": tile.drop,
                             "data-drag": tile.drag,
                             onpointerdown: move |_| marquee.item_pressed(),
+                            onmousedown: move |event| {
+                                if tile.act.is_some() {
+                                    crate::focus::press_focus::on_mouse_down(&event);
+                                }
+                            },
                             onclick: move |event| {
                                 if tile.landing.is_some_and(Landing::lit) {
                                     return;

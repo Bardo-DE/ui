@@ -6,7 +6,7 @@ use crate::harness::Harness;
 use crate::harness_input::paste_keys;
 use crate::input::{ImeInput, PasteChord, RawKeyInput, RawKeyPhase};
 use crate::query::first;
-use blitz_traits::events::{BlitzImeEvent, MouseEventButton, UiEvent};
+use blitz_traits::events::{BlitzImeEvent, MouseEventButton, UiEventData};
 use ui_blitz::seam::edit_hit as hit;
 use ui_components::host::captured::{CapturedPointer, PointerPhase};
 use ui_components::host::ime::ImeEvent;
@@ -68,10 +68,10 @@ impl Harness {
 
     /// Hand a pointer move or primary release to the edit surface holding the pointer, if one
     /// does.
-    pub(crate) fn route_captured(&self, event: &UiEvent) {
+    pub(crate) fn route_captured(&self, event: &UiEventData) {
         let (phase, pointer) = match event {
-            UiEvent::PointerMove(pointer) => (PointerPhase::Drag, pointer),
-            UiEvent::PointerUp(pointer) if pointer.button == MouseEventButton::Main => {
+            UiEventData::PointerMove(pointer) => (PointerPhase::Drag, pointer),
+            UiEventData::PointerUp(pointer) if pointer.button == MouseEventButton::Main => {
                 (PointerPhase::Release, pointer)
             }
             _ => return,
@@ -98,7 +98,7 @@ impl Harness {
             let heard = event.clone();
             self.doc.doc.vdom.in_runtime(|| sink.call(heard));
         }
-        self.deliver(UiEvent::Ime(blitz_ime(event)));
+        self.deliver(UiEventData::Ime(blitz_ime(event)));
     }
 }
 

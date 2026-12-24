@@ -16,7 +16,6 @@
 //! A focus cleared on purpose (a field's blur, a click on nothing) leaves the element in the
 //! document, and the keeper then does nothing, even if the element leaves later.
 
-use crate::click_focus::nowhere;
 use crate::focus_chain::{Candidates, Mark};
 use crate::node_ref::{DocRef, NodeRef};
 use blitz_dom::{BaseDocument, NodeId};
@@ -113,14 +112,15 @@ impl FocusKeeper {
         });
     }
 
-    /// The candidates `surface`'s registered opener offers now (its ancestors from when the
-    /// surface mounted, if the opener has gone), and the registrations of surfaces no longer in
-    /// `doc` forgotten.
-    fn opener_of(&mut self, doc: &BaseDocument, surface: NodeId) -> Candidates {
-        let offered = self
-            .returns
-            .iter()
-            .find(|back| back.surface == surface)
+    /// What the opener of the nearest registered surface that left `doc` with `held` offers now
+    /// (its ancestors from when the surface mounted, if the opener has gone too): the surface had
+    /// the keyboard itself, or something inside it did. The registrations of surfaces no longer in
+    /// `doc` are forgotten.
+    fn opener_of(&mut self, doc: &BaseDocument, held: &Held) -> Candidates {
+        let offered = std::iter::once(held.node.node())
+            .chain(held.candidates.nodes())
+            .filter(|&surface| !in_document(doc, surface))
+            .find_map(|surface| self.returns.iter().find(|back| back.surface == surface))
             .map(|back| {
                 if in_document(doc, back.opener) {
                     Candidates::from(doc, back.opener)
@@ -142,13 +142,20 @@ impl FocusKeeper {
             return None;
         }
         let next = self
-            .opener_of(doc, held.node.node())
+            .opener_of(doc, &held)
             .then(&held.candidates)
             .then(&self.before)
             .first_live(doc);
         self.seen = Seen::Nothing;
         next
     }
+}
+
+/// Whether the keyboard is nowhere: no focused node, or the root element.
+fn nowhere(doc: &BaseDocument) -> bool {
+    let root = doc.try_root_element().map(|root| root.id);
+    doc.get_focussed_node_id()
+        .is_none_or(|focused| Some(focused) == root)
 }
 
 /// The focusable elements from the one under the pointer up.
