@@ -29,6 +29,8 @@ pub(crate) enum Remote {
     Redraw,
     /// The shell's outputs changed: the screen is read again.
     Screen,
+    /// The windows are asked first, and one that declines keeps the app running.
+    AskToQuit,
     Quit,
     Hold,
     Release,
@@ -142,8 +144,21 @@ impl AppHandle {
         self.push(Remote::Screen)
     }
 
+    /// End the app as the person would: each window is asked as if they closed it
+    /// ([`use_close_request`](crate::use_close_request)), and the app ends as [`quit`](Self::quit)
+    /// ends it once all agree. The first that declines is brought to the front, where it asks
+    /// about its unsaved work; the app goes on, and is asked to quit again once that is settled.
+    ///
+    /// # Errors
+    ///
+    /// Returns `AppEndedError` when the app's event loop has ended.
+    pub fn ask_to_quit(&self) -> Result<(), AppEndedError> {
+        self.push(Remote::AskToQuit)
+    }
+
     /// End the app: every window is dropped and `launch` returns, whatever the
-    /// `LastWindowClosed` policy says.
+    /// `LastWindowClosed` policy says, and no window is asked ([`ask_to_quit`](Self::ask_to_quit)
+    /// asks them).
     ///
     /// # Errors
     ///
@@ -312,11 +327,12 @@ mod tests {
         std::thread::spawn(move || {
             other.open_window_with(spec(), |_: u32| rsx! {}, 7).unwrap();
             other.redraw().unwrap();
+            other.ask_to_quit().unwrap();
             other.quit().unwrap();
         })
         .join()
         .expect("the worker thread ends cleanly");
-        assert_eq!(woken.load(Ordering::SeqCst), 3);
+        assert_eq!(woken.load(Ordering::SeqCst), 4);
         let kinds: Vec<&str> = handle
             .take()
             .iter()
@@ -324,12 +340,13 @@ mod tests {
                 Remote::Open { .. } => "open",
                 Remote::Redraw => "redraw",
                 Remote::Screen => "screen",
+                Remote::AskToQuit => "ask to quit",
                 Remote::Quit => "quit",
                 Remote::Hold => "hold",
                 Remote::Release => "release",
             })
             .collect();
-        assert_eq!(kinds, ["open", "redraw", "quit"]);
+        assert_eq!(kinds, ["open", "redraw", "ask to quit", "quit"]);
         assert!(handle.take().is_empty());
     }
 
@@ -355,7 +372,12 @@ mod tests {
             .unwrap();
         let built = handle.take().into_iter().find_map(|request| match request {
             Remote::Open { make, .. } => Some(make()),
-            Remote::Redraw | Remote::Screen | Remote::Quit | Remote::Hold | Remote::Release => None,
+            Remote::Redraw
+            | Remote::Screen
+            | Remote::AskToQuit
+            | Remote::Quit
+            | Remote::Hold
+            | Remote::Release => None,
         });
         assert!(matches!(built, Some(Root::Shared(_))));
     }
@@ -372,7 +394,11 @@ mod tests {
             .map(|request| match request {
                 Remote::Hold => "hold",
                 Remote::Release => "release",
-                Remote::Open { .. } | Remote::Redraw | Remote::Screen | Remote::Quit => "other",
+                Remote::Open { .. }
+                | Remote::Redraw
+                | Remote::Screen
+                | Remote::AskToQuit
+                | Remote::Quit => "other",
             })
             .collect();
         assert_eq!(kinds, ["hold", "release"]);

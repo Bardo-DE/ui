@@ -321,6 +321,17 @@ impl Windows {
                 }),
                 // The screen was read above, with the outputs just set.
                 Remote::Screen => {}
+                Remote::AskToQuit => {
+                    let desktop = self.base.desktop.clone();
+                    let declined = self.all().find(|sub| !sub.close.ask());
+                    if let Some(sub) = declined {
+                        if let Some(window) = sub.slot.window() {
+                            raise(&*window, None, desktop.as_deref());
+                        }
+                    } else {
+                        self.life.quit();
+                    }
+                }
                 Remote::Quit => self.life.quit(),
                 Remote::Hold => self.life.hold(),
                 Remote::Release => self.life.release(Instant::now()),

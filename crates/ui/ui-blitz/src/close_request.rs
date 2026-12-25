@@ -6,7 +6,8 @@
 //! [`use_close_request`], and drops it when the handler answers `true`. With no handler it closes, as
 //! it always did. An app with unsaved work answers `false`, asks the person in its
 //! own UI, and closes the window through [`WindowHandle::close`](crate::WindowHandle::close)
-//! once they have answered; that call, [`AppHandle::quit`](crate::AppHandle::quit) and the
+//! once they have answered. [`AppHandle::ask_to_quit`](crate::AppHandle::ask_to_quit) asks every
+//! window in the same way before the app ends. That close, [`AppHandle::quit`](crate::AppHandle::quit) and the
 //! `LastWindowClosed` policy are the app's own doing and are never put to the handler.
 
 use dioxus::core::{Runtime, current_scope_id};
