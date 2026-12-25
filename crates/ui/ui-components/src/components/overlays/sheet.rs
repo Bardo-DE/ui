@@ -17,7 +17,10 @@ use crate::components::overlays::catcher::Catcher;
 use crate::components::overlays::popover::{Stacking, escape_closes, use_float};
 use crate::components::overlays::sheet_attach::Attach;
 use crate::components::overlays::sheet_width::SheetWidth;
-use crate::focus::soon::{focus_soon, focus_stop_soon, holds_keyboard};
+use crate::focus::soon::{focus_element, focus_soon, focus_stop_soon, holds_keyboard};
+use crate::host::document::use_document_host;
+use crate::host::focused::Focused;
+use crate::host::found::Found;
 use crate::root::common::Common;
 use crate::stack::roving::Edge;
 use base_machine::time::{FRAME_SLACK, clock::sleep};
@@ -101,6 +104,8 @@ pub fn Sheet(
     let mut held = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
     // A sheet that another surface covered takes the keyboard again once it is on top, unless
     // the keyboard is inside it by then.
+    // Its own name in the document, to find an alert's default button in it.
+    let instance = use_hook(ui_style::scope::next_instance_id);
     let mut covering = use_hook(|| CopyValue::new(Covering::Unseen));
     use_effect(move || {
         let leads = float.leads();
@@ -109,7 +114,7 @@ pub fn Sheet(
         covering.set(now);
         let uncovered = before == Covering::Covered && now == Covering::OnTop;
         if let (true, Some(panel)) = (uncovered, held.peek().clone()) {
-            take_keyboard(panel);
+            take_keyboard(panel, instance);
         }
     });
     if up != *joined.peek() {
@@ -137,12 +142,13 @@ pub fn Sheet(
             "data-attach": attach.slug(),
             "data-width": width.attribute(),
             "data-overscroll": "band",
+            "data-sheet": "{instance}",
             role: "dialog",
             "aria-label": "{label}",
             tabindex: "-1",
             onmounted: move |event: MountedEvent| {
                 held.set(Some(event.data()));
-                take_keyboard(event.data());
+                take_keyboard(event.data(), instance);
                 common.mounted(event);
             },
             onkeydown: move |event| {
@@ -229,11 +235,23 @@ impl Covering {
 /// that opened it may be gone (a context menu's pick), and then no key reached the app. A frame
 /// later, so a first stop the caller asked for inside it (a field's or button's `OnMount`, an
 /// alert's default button) has had its turn; only if the keyboard is not inside it by then.
-fn take_keyboard(panel: Rc<MountedData>) {
+/// An alert's keyboard goes to its default button: one that arrives while something else is
+/// moving the keyboard (a page closing under it) still has it there, never on the whole sheet.
+fn take_keyboard(panel: Rc<MountedData>, instance: u64) {
+    let host = use_document_host();
     spawn(async move {
         sleep(FRAME_SLACK).await;
-        if !holds_keyboard(&panel).await {
-            focus_soon(panel);
+        if holds_keyboard(&panel).await {
+            return;
         }
+        let default = format!(
+            "[*|data-sheet=\"{instance}\"] .ds-alert [*|data-answers=return][*|data-availability=enabled]"
+        );
+        if let Found::Element(button) = host.geometry().find(&default)
+            && focus_element(&button).await == Focused::Done
+        {
+            return;
+        }
+        focus_soon(panel);
     });
 }

@@ -59,3 +59,41 @@ fn escape_closes_a_sidebar_a_key_opened_and_the_list_has_the_keyboard_again() {
     assert_eq!(harness.text_of(".open").as_deref(), Some("false"));
     assert!(harness.focus_of("#list"), "{}", harness.html());
 }
+
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn LongSidebar() -> Element {
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Window,
+            div { style: "display:grid; height:100%; grid-template-rows:minmax(0,1fr)",
+                EdgePeek { label: "Sidebar", pinned: false, onpin: |()| {},
+                    div { style: "height:2000px", "Places" }
+                }
+                div { id: "list", style: "position:absolute; top:0; left:200px; width:200px; height:100px", "Messages" }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_long_hidden_sidebar_does_not_let_the_window_scroll() {
+    let mut harness = Harness::new(
+        LongSidebar,
+        HarnessConfig::new(VIEW).with_clock(Clock::Virtual),
+    );
+    let side = harness.rect(".ds-side").expect("the sidebar is laid out");
+    assert!(side.size.height.0 <= 400.0, "{side:?}");
+    let before = harness.rect("#list").expect("the list is laid out");
+    harness.send(Input::wheel(
+        Point {
+            x: Px(before.origin.x.0 + 20.0),
+            y: Px(before.origin.y.0 + 20.0),
+        },
+        Px(0.0),
+        Px(-300.0),
+    ));
+    harness.advance(Duration::from_millis(600));
+    assert_eq!(harness.with_doc(|doc| doc.viewport_scroll().y), 0.0);
+}

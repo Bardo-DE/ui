@@ -32,7 +32,7 @@ pub struct RowConfirm {
 pub(crate) fn question(confirm: &RowConfirm) -> Element {
     rsx! {
         span { class: "ds-row-words",
-            b { class: "ds-row-title ds-truncate", dir: dir_of(&confirm.question), "{confirm.question}" }
+            b { class: "ds-row-title", dir: dir_of(&confirm.question), "{confirm.question}" }
         }
     }
 }

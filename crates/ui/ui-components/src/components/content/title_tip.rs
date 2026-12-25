@@ -9,8 +9,10 @@
 //! tips. With no `Ds` to provide a hub the native `title` attribute stays.
 
 use crate::components::content::tip_text::TipText;
+use crate::host::event_point::client_point;
 use crate::host::measure::MountedRef;
 use crate::keys::use_keys;
+use crate::root::pointer_trail::{PointerTrail, moved_to, use_pointer_trail};
 use crate::stack::hover_hub::HoverKey;
 use dioxus::prelude::*;
 
@@ -53,6 +55,7 @@ pub struct Tip {
     say: Say,
     key: HoverKey,
     element: Signal<Option<MountedRef>>,
+    trail: Option<PointerTrail>,
 }
 
 impl std::fmt::Debug for Tip {
@@ -74,7 +77,12 @@ pub fn use_tip(title: Option<TipText>) -> Tip {
         (Some(text), Some(port), false) => Say::Tip(text, port),
         (Some(text), None, false) => Say::Native(text),
     };
-    Tip { say, key, element }
+    Tip {
+        say,
+        key,
+        element,
+        trail: use_pointer_trail(),
+    }
 }
 
 impl Tip {
@@ -120,6 +128,10 @@ impl Tip {
     pub fn over(&self, event: &MouseEvent) {
         if let Say::Tip(_, port) = &self.say {
             event.stop_propagation();
+            // Not for a control that came under a resting pointer: that move is a replay.
+            if !moved_to(self.trail, client_point(event)) {
+                return;
+            }
             port.over
                 .call((self.key.clone(), self.element.peek().clone()));
         }

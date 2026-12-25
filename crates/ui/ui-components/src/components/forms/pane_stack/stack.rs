@@ -116,8 +116,12 @@ fn use_track<K: Clone + PartialEq + 'static>(
         opener.and_then(|opener| opener.call(key.clone()))
     });
     if let Some(selector) = wanted {
-        // A field of the arriving page that already has the keyboard keeps it.
-        let held = format!("#{id} [*|data-pane={}] :focus", next.slot.slug());
+        // A field of the arriving page that already has the keyboard keeps it, and so does an
+        // alert that the change of page brought up.
+        let held = format!(
+            "#{id} [*|data-pane={}] :focus, .ds-alert :focus",
+            next.slot.slug()
+        );
         spawn(async move {
             let _ = focus_unless(selector, held, Select::None).await;
         });

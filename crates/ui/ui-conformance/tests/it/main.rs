@@ -44,6 +44,7 @@ mod launcher_chords;
 mod launcher_palette_cues;
 mod launcher_pane_cues;
 mod launcher_unmount;
+mod layers_hunted;
 mod layout_signal;
 mod level_control;
 mod list_focus;

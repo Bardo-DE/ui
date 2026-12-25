@@ -9,6 +9,7 @@ use crate::components::menus::menu::blink::Blink;
 use crate::components::menus::menu::choices::choices;
 use crate::components::menus::menu::cursor::MenuCursor;
 use crate::components::menus::menu::decide::{Decision, Level};
+use crate::components::menus::menu::keys::keep_tab;
 use crate::components::menus::menu::panel::Panel;
 use crate::components::menus::menu::pick::Picked;
 use crate::components::menus::menu::placement::MENU_INSET;
@@ -129,6 +130,7 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
                 onmouseleave: move |event| leave.left(&event),
                 onkeydown: move |event| {
                     keyed.run(|| {
+                        keep_tab(&event);
                         if key_panel.key(&event) == Decision::Back {
                             onback.call(());
                         }

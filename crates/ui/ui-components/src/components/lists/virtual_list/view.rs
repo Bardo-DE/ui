@@ -67,7 +67,9 @@ struct Memory<K> {
 /// `keys`, each drawn by `row` only while it is within the viewport (and `overscan` rows around
 /// it); `overscan` is how many rows, `None` for a viewport's worth (and at least four). `height` is every row's height, one for all or one per key. `cursor` is the key the owner's keys rest on: it is kept
 /// in view, and the arrow keys, Home and End ask `onselect` to move it, Enter and Space ask
-/// `onpick`, and Page Up and Page Down move it a screenful. A key the list answers goes no
+/// `onpick`, and Page Up and Page Down move it a screenful. An owner whose arrows do more than
+/// move (they open the row) gives no `onselect` and moves the cursor itself: `onpage` then hears
+/// the key a screenful from the cursor for Page Up and Page Down (it wins over `onselect`). A key the list answers goes no
 /// further; a named key held with a modifier is left to the application. `near_end` is called when
 /// fewer than `page_rows` rows lie below the viewport, and again when the list grows and it is
 /// still so. A row's content must fit its height.
@@ -90,6 +92,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
     #[props(default)] cursor: Option<K>,
     #[props(default)] onselect: Option<EventHandler<K>>,
     #[props(default)] onpick: Option<EventHandler<K>>,
+    #[props(default)] onpage: Option<EventHandler<K>>,
     #[props(default)] near_end: Option<EventHandler<()>>,
     #[props(default = PAGE_ROWS)] page_rows: usize,
     #[props(default)] total: Option<usize>,
@@ -220,6 +223,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
     use_cursor_reveal(
         scroller,
         cursor_at.map(|at| (keys[at].clone(), layout.span(at))),
+        layout.total(),
     );
     let onkeydown = move |event: KeyboardEvent| {
         let (key, modifiers) = (event.key(), event.modifiers());
@@ -267,12 +271,16 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
             }
             ListKey::Jump(_) => return,
         };
-        if let (Some(to), Some(onselect)) = (to, onselect) {
+        let hears = match act {
+            ListKey::Page(_) => onpage.or(onselect),
+            _ => onselect,
+        };
+        if let (Some(to), Some(hears)) = (to, hears) {
             let key = held.keys[to].clone();
             drop(held);
             event.prevent_default();
             event.stop_propagation();
-            onselect.call(key);
+            hears.call(key);
         }
     };
     let data = common.data_attributes();
@@ -384,15 +392,20 @@ fn items<K: Clone + Eq + Hash + 'static>(
 pub(crate) fn use_cursor_reveal<K: Clone + PartialEq + 'static>(
     scroller: ScrollerRef,
     cursor: Option<(K, ScrollSpan)>,
+    content: Px,
 ) {
     let measured = use_memo(move || scroller.scroll().read().viewport.0 > 0.0);
     let key = cursor.as_ref().map(|(key, _)| key.clone());
     let mut span = use_hook(|| CopyValue::new(None::<ScrollSpan>));
     span.set(cursor.map(|(_, span)| span));
+    // How long the content is now: the last one observed may be shorter, as when the keys grew
+    // to the whole list and the cursor went to its end in one step.
+    let mut long = use_hook(|| CopyValue::new(content));
+    long.set(content);
     use_effect(use_reactive((&key,), move |(key,)| {
         let _ = measured();
         if let (Some(_), Some(span)) = (key, *span.peek()) {
-            scroller.reveal(span);
+            scroller.reveal_in(span, *long.peek());
         }
     }));
 }

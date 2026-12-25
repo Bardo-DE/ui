@@ -55,6 +55,7 @@ use ui_blitz::{
 };
 use ui_components::file_drop::board::FileDropBoard;
 use ui_components::host::gesture::GestureBus;
+use ui_components::host::resized::WindowResized;
 use ui_components::prelude::*;
 use ui_host_hooks::FocusFallback;
 
@@ -130,6 +131,8 @@ pub(crate) struct Headless {
     /// The window the sizer asks, and the sizer components read with `use_window_sizer`.
     pub(crate) window: FakeWindow,
     pub(crate) sizer: WindowSizer,
+    /// Told of every change of size or scale.
+    resized: WindowResized,
     /// What the app set through its window host, when it has one.
     pub(crate) window_log: WindowLog,
     /// The platform the document's keymap is fixed to.
@@ -205,6 +208,9 @@ impl Headless {
         let window = FakeWindow::new(viewport, spec);
         let sizer = vdom.in_runtime(|| WindowSizer::over(Rc::new(window.clone())));
         vdom.provide_root_context(sizer.clone());
+        // As in a window: a floating surface is placed again when the size or scale changes.
+        let resized = vdom.in_scope(ScopeId::ROOT, WindowResized::new);
+        vdom.provide_root_context(resized);
         let window_log = WindowLog::default();
         match spec.hosting {
             WindowHosting::Absent => {}
@@ -281,6 +287,7 @@ impl Headless {
             scroll,
             window,
             sizer,
+            resized,
             window_log,
             platform: setup.keys.platform(),
         }
@@ -342,6 +349,8 @@ impl Headless {
                 scale.set(percent);
             }
         });
+        let resized = self.resized;
+        self.doc.vdom.in_runtime(|| resized.bump());
     }
 
     /// Run every render the document has queued; whether there was any.

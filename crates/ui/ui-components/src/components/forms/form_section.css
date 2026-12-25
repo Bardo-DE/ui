@@ -11,7 +11,7 @@
 .ds-form-section{ display:flex; flex-direction:column; min-width:0; }
 .ds-form-section-title{ padding:0 var(--s-14) var(--s-6); font-size:var(--fs-control); font-weight:600; color:var(--ink-soft); line-height:1.3; }
 .ds-form-section-group{ display:flex; flex-direction:column; border-radius:var(--r-group); background:var(--grp); overflow:hidden; min-width:0; }
-.ds-form-section-footer{ margin:0; padding:var(--s-6) var(--s-14) 0; font-size:var(--fs-eyebrow); color:var(--ink-faint); line-height:1.35; }
+.ds-form-section-footer{ margin:0; padding:var(--s-6) var(--s-14) 0; font-size:var(--fs-eyebrow); color:var(--ink-soft); line-height:1.35; }
 
 .ds-form-section-group > .ds-field-row{ position:relative; min-height:var(--row-settings-h); padding:var(--s-6) var(--s-14); }
 .ds-form-section-group > .ds-field-row + .ds-field-row::before,

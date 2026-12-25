@@ -35,16 +35,20 @@ use {intent::HoverAnchor, parts::HoverCardPart};
 /// Where each hover target was when the pointer last came over it, shared by every target
 /// and card under the root.
 #[derive(Clone, Copy)]
-pub(crate) struct Anchors(Signal<BTreeMap<HoverKey, Rect>>);
+pub(crate) struct Anchors {
+    rects: Signal<BTreeMap<HoverKey, Rect>>,
+    /// The element behind a key filed by one: what a hint watches so it goes with its target.
+    elements: CopyValue<BTreeMap<HoverKey, MountedRef>>,
+}
 
 /// The shared anchor book, created at the root on first use.
 pub(crate) fn use_anchors() -> Anchors {
     use_hook(|| {
         try_consume_context::<Anchors>().unwrap_or_else(|| {
-            provide_root_context(Anchors(Signal::new_in_scope(
-                BTreeMap::new(),
-                ScopeId::ROOT,
-            )))
+            provide_root_context(Anchors {
+                rects: Signal::new_in_scope(BTreeMap::new(), ScopeId::ROOT),
+                elements: CopyValue::new_in_scope(BTreeMap::new(), ScopeId::ROOT),
+            })
         })
     })
 }
@@ -52,19 +56,30 @@ pub(crate) fn use_anchors() -> Anchors {
 impl Anchors {
     /// The target `key`'s last rect.
     pub(crate) fn of(&self, key: &HoverKey) -> Option<Rect> {
-        self.0.read().get(key).copied()
+        self.rects.read().get(key).copied()
+    }
+
+    /// The element `key` was last filed by, if it was filed by one.
+    pub(crate) fn element_of(&self, key: &HoverKey) -> Option<MountedRef> {
+        self.elements.read().get(key).cloned()
     }
 
     /// File `anchor` under `key`: a rect at once, an element once measured, and nothing (the
     /// key's old rect dropped) for an unplaced anchor.
     pub(crate) fn file(self, key: HoverKey, anchor: HoverAnchor) {
-        let mut book = self.0;
+        let mut book = self.rects;
+        let mut elements = self.elements;
         match anchor {
             HoverAnchor::Rect(rect) => {
+                elements.write().remove(&key);
                 book.with_mut(|book| book.insert(key, rect));
             }
-            HoverAnchor::Element(element) => self.record(key, element),
+            HoverAnchor::Element(element) => {
+                elements.write().insert(key.clone(), element.clone());
+                self.record(key, element);
+            }
             HoverAnchor::Unplaced => {
+                elements.write().remove(&key);
                 if book.peek().contains_key(&key) {
                     book.with_mut(|book| book.remove(&key));
                 }
@@ -76,7 +91,7 @@ impl Anchors {
     fn record(self, key: HoverKey, element: MountedRef) {
         // On the root, not the caller's scope: a target that re-renders must not lose its answer.
         ui_style::task::spawn_in(ScopeId::ROOT, async move {
-            let mut book = self.0;
+            let mut book = self.rects;
             follow_rect(&element.0, |rect| {
                 book.with_mut(|book| book.insert(key.clone(), rect));
             })

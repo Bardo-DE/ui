@@ -10,5 +10,8 @@
 .ds-virtual-spacer{ flex:none; }
 /* A drag from a row selects no text. Renderers read the pressed node's own `user-select`. */
 .ds-virtual-list, .ds-virtual-list *{ user-select:none; }
-/* With no row under the cursor nothing shows where the keyboard is, so the list is ringed. */
-.ds[*|data-modality=keyboard] .ds-virtual-list[*|data-cursor=none]:focus{ outline:var(--ring) solid var(--accent-ring); outline-offset:calc(var(--ring) * -1); }
+/* With no row under the cursor nothing shows where the keyboard is, so the list is ringed.
+   The ring is drawn over the rows, not as the list's own outline, which a row paints over. */
+.ds-virtual-list{ position:relative; }
+.ds[*|data-modality=keyboard] .ds-virtual-list[*|data-cursor=none]:focus{ outline:none; }
+.ds[*|data-modality=keyboard] .ds-virtual-list[*|data-cursor=none]:focus::after{ content:""; position:absolute; inset:0; pointer-events:none; z-index:var(--z-raise); box-shadow:inset 0 0 0 var(--ring) var(--accent-ring); }

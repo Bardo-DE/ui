@@ -86,6 +86,13 @@ pub(crate) fn is_space(key: &Key) -> bool {
     matches!(key, Key::Character(text) if text == " ")
 }
 
+/// Whether `key` with `modifiers` activates a control that takes `keys`: with Ctrl, Alt or Super
+/// held it is a chord of the app's.
+fn answers(key: &Key, modifiers: Modifiers, keys: ActivationKeys) -> bool {
+    is_activation_key(key, keys)
+        && !modifiers.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META)
+}
+
 /// Whether `key` activates a control that takes `keys`.
 pub(crate) fn is_activation_key(key: &Key, keys: ActivationKeys) -> bool {
     match keys {
@@ -99,7 +106,7 @@ pub(crate) fn is_activation_key(key: &Key, keys: ActivationKeys) -> bool {
 /// Whether `event` is a fresh activation for a control that takes `keys`: a held key's repeats
 /// are not.
 pub(crate) fn activates(event: &KeyboardEvent, keys: ActivationKeys) -> bool {
-    is_activation_key(&event.key(), keys) && !event.is_auto_repeating()
+    answers(&event.key(), event.modifiers(), keys) && !event.is_auto_repeating()
 }
 
 /// The listeners a pressable control puts on its element, all reporting through `press`.
@@ -158,8 +165,10 @@ impl PressListeners {
     /// `button`, so the control reports the activation itself, and the key stays at the control:
     /// what a key activates nothing around it hears as well. A held key does not repeat it, and
     /// its repeats stay at the control too, so a held Return never reaches a dialog's default.
+    /// With Ctrl, Alt or Super held the key is a chord of the app's (Super+Return to send) and is
+    /// left to go on; Shift alone still activates.
     pub fn key_down(&self, event: &KeyboardEvent, keys: ActivationKeys) {
-        if !is_activation_key(&event.key(), keys) {
+        if !answers(&event.key(), event.modifiers(), keys) {
             return;
         }
         event.prevent_default();
@@ -222,7 +231,7 @@ impl Pressing {
 
     /// A key went down: the `keys` that activate the control press it.
     pub fn key_down(&self, event: &KeyboardEvent, keys: ActivationKeys) {
-        if is_activation_key(&event.key(), keys) {
+        if answers(&event.key(), event.modifiers(), keys) {
             self.set(PressPhase::Pressed);
         }
     }
@@ -235,9 +244,9 @@ impl Pressing {
 
 #[cfg(test)]
 mod tests {
-    use super::{ActivationKeys, button_of, disabled, is_activation_key};
+    use super::{ActivationKeys, answers, button_of, disabled, is_activation_key};
     use dioxus::html::input_data::MouseButton;
-    use dioxus::prelude::{Key, NamedKey};
+    use dioxus::prelude::{Key, Modifiers, NamedKey};
     use ui_core::press::PointerButton;
     use ui_core::vocab::Availability;
 
@@ -246,6 +255,21 @@ mod tests {
         assert_eq!(disabled(Availability::Disabled), Some("true"));
         assert_eq!(disabled(Availability::Enabled), None);
         assert_eq!(disabled(Availability::Busy), None);
+    }
+
+    #[test]
+    fn a_chord_is_the_apps_and_shift_alone_still_answers() {
+        let enter = Key::Named(NamedKey::Enter);
+        for (modifiers, want) in [
+            (Modifiers::empty(), true),
+            (Modifiers::SHIFT, true),
+            (Modifiers::META, false),
+            (Modifiers::CONTROL, false),
+            (Modifiers::ALT, false),
+        ] {
+            let got = answers(&enter, modifiers, ActivationKeys::ReturnAndSpace);
+            assert_eq!(got, want, "{modifiers:?}");
+        }
     }
 
     #[test]

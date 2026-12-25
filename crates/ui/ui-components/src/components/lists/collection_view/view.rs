@@ -170,6 +170,7 @@ pub fn CollectionView<K: Clone + Eq + Hash + 'static>(
         cursor
             .filter(|at| *at < len)
             .map(|at| (at, layout.span(at / columns))),
+        layout.total(),
     );
     let marquee = use_marquee(scroller);
     let mut held = use_signal(|| false);

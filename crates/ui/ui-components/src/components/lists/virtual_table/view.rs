@@ -222,6 +222,7 @@ pub fn VirtualTable<C: Clone + PartialEq + 'static>(
         cursor
             .filter(|at| *at < rows)
             .map(|at| (at, layout.span(at))),
+        layout.total(),
     );
     let resize = use_resize();
     let marquee = use_marquee(scroller);

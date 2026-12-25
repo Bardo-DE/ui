@@ -83,8 +83,9 @@ pub(crate) fn departed<K: Clone + Eq + Hash>(
 /// How far to scroll so the rows the viewer is looking at stay where they are when the keys
 /// change from `old` (laid out as `before`) to `new` (laid out as `after`): the first row that
 /// shows whole in `seen` and is still listed is the anchor, and the shift is how far its top moved.
-/// `None` at the top of the list (new rows arriving there should show), when no row shows whole
-/// that is still listed, or when the anchor did not move.
+/// When every row showing has left, the next one still listed takes the first one's place.
+/// `None` at the top of the list (new rows arriving there should show), when nothing from there
+/// on is still listed, or when the anchor did not move.
 pub(crate) fn anchored<K: Eq + Hash>(
     old: &[K],
     before: &Layout,
@@ -101,6 +102,8 @@ pub(crate) fn anchored<K: Eq + Hash>(
     (first..old.len())
         .take_while(|at| before.top(*at + 1).0 <= bottom)
         .find_map(|at| index.get(&old[at]).map(|now| (at, *now)))
+        // Every row in view left: the first one after them that stayed comes to where they were.
+        .or_else(|| (first..old.len()).find_map(|at| index.get(&old[at]).map(|now| (first, *now))))
         .and_then(|(at, now)| {
             let shift = after.top(now).0 - before.top(at).0;
             (shift != 0.0).then_some(Px(shift))
@@ -352,6 +355,19 @@ mod tests {
             anchored(&old, &even(30), &new, &even(30), seen(205.0)),
             None
         );
+    }
+
+    #[test]
+    fn when_every_row_in_view_leaves_the_next_one_that_stayed_takes_its_place() {
+        let old: Vec<u32> = (0..40).collect();
+        // 5 to 24 are archived at once, all that shows at 205 among them: 25 comes to where 11 was.
+        let new: Vec<u32> = old
+            .iter()
+            .copied()
+            .filter(|k| !(5..25).contains(k))
+            .collect();
+        let got = anchored(&old, &even(40), &new, &even(20), seen(205.0));
+        assert_eq!(got, Some(Px(-120.0)));
     }
 
     #[test]

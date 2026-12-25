@@ -92,6 +92,17 @@ pub(crate) struct Float {
     hosted: bool,
 }
 
+/// What a change of the window's size did to a floating surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AfterResize {
+    /// No change since last asked.
+    Unchanged,
+    /// The surface's mounted anchor is measured again and it follows.
+    Follows,
+    /// Its anchor cannot be measured again: it is nowhere now.
+    Stranded,
+}
+
 /// Bounds used before the overlay wrapper has been measured: the window's top-left corner and
 /// no far edge, so the first frame (and a server render) places against the anchor alone.
 const UNMEASURED: Rect = Rect {
@@ -185,22 +196,25 @@ impl Float {
         }
     }
 
-    /// Whether the window has been resized since this was last asked, leaving a surface on
-    /// `anchor` where its anchor no longer is. A mounted anchor is measured again, so its surface
-    /// follows it and this answers `false`; a rect or a point cannot be, so it answers `true` and
-    /// the surface closes. Call it from render, before the anchor is read.
-    pub(crate) fn stranded(&self, anchor: &Anchor) -> bool {
+    /// What a change of the window's size since this was last asked did to a surface on
+    /// `anchor`. A mounted anchor is measured again, so its surface follows it; a rect or a
+    /// point cannot be, so the surface is stranded and closes. Call it from render, before the
+    /// anchor is read.
+    pub(crate) fn resized_under(&self, anchor: &Anchor) -> AfterResize {
         let Some(count) = self.resized.map(|resized| resized.count()) else {
-            return false;
+            return AfterResize::Unchanged;
         };
         let mut seen = self.seen_resize;
         if *seen.peek() == count {
-            return false;
+            return AfterResize::Unchanged;
         }
         seen.set(count);
         let mut asked = self.asked;
         asked.set(None);
-        !matches!(anchor, Anchor::Mounted(_))
+        match anchor {
+            Anchor::Mounted(_) => AfterResize::Follows,
+            Anchor::Point(_) | Anchor::Rect(_) => AfterResize::Stranded,
+        }
     }
 
     /// Read a mounted anchor once layout has run.
@@ -478,6 +492,17 @@ fn arrow_at(side: Side, anchor: Rect, at: Point, panel: Size) -> (&'static str, 
     }
 }
 
+/// What a popover's anchor is to the keyboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AnchorRole {
+    /// What opened the popover: the keyboard goes back to it.
+    #[default]
+    Opener,
+    /// Only where the popover hangs (a line across the window): the keyboard goes back to what
+    /// had it before the popover took it.
+    Place,
+}
+
 /// A floating surface anchored to an element, a rect or a point (`NSPopover`).
 ///
 /// `dismiss` says what closes it: [`Dismiss::Transient`] (the default) Escape and a click
@@ -494,6 +519,7 @@ pub fn Popover(
     gap: Px,
     #[props(default)] arrow: bool,
     #[props(default)] dismiss: Dismiss,
+    #[props(default)] anchor_role: AnchorRole,
     onclose: EventHandler<()>,
     #[props(default)] common: Common,
     children: Element,
@@ -501,7 +527,7 @@ pub fn Popover(
     let layer = ZLayer::Menu;
     let float = use_float(layer, Stacking::Layer(dismiss));
     let gap = if arrow { gap + ARROW_HEIGHT } else { gap };
-    let stranded = float.stranded(&anchor);
+    let stranded = float.resized_under(&anchor) == AfterResize::Stranded;
     let anchor_rect = float.anchor_rect(&anchor);
     let placed = float.placing(anchor_rect, placement, gap);
     let at = placed.map_or_else(Point::default, |placed| placed.origin);
@@ -567,9 +593,11 @@ pub fn Popover(
                 // still closes it.
                 tabindex: "-1",
                 onmounted: move |event| {
-                    record_opener(&event.data(), &anchor);
+                    if anchor_role == AnchorRole::Opener {
+                        record_opener(&event.data(), &anchor);
+                    }
                     held.set(Some(event.data()));
-                    if cycles {
+                    if cycles && anchor_role == AnchorRole::Opener {
                         take_from_opener(event.data(), taker.clone(), entered);
                     }
                     common.mounted(event.clone());

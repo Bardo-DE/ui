@@ -241,3 +241,46 @@ fn a_segmented_controls_title_is_one_tip_for_the_group_and_its_name_stays_whole(
     harness.advance(ms(300));
     assert_eq!(harness.count(".ds-tooltip"), 0, "hidden on press");
 }
+
+/// A titled button that leaves its place, or arrives at (200, 100), on its own.
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn Shifting() -> Element {
+    let mut late = use_signal(|| false);
+    use_future(move || async move {
+        base_machine::time::clock::sleep(ms(1000)).await;
+        late.set(true);
+    });
+    let (first, second) = if late() { (400, 200) } else { (100, 500) };
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
+            div { style: "position:absolute;left:{first}px;top:100px", {icon("first", Some("Archive"), Icon::Archive)} }
+            div { style: "position:absolute;left:{second}px;top:100px", {icon("second", Some("Reply"), Icon::Reply)} }
+        }
+    }
+}
+
+#[test]
+fn a_tip_goes_when_its_control_moves_and_none_opens_under_a_resting_pointer() {
+    let mut harness = started(Shifting);
+    let first = harness.centre("#first").expect("first");
+    harness.send(Input::pointer_move(first));
+    harness.advance(ms(100));
+    assert_eq!(tip_text(&harness).as_deref(), Some("Archive"));
+    harness.advance(ms(1500));
+    assert_eq!(tip_text(&harness), None, "its control has moved away");
+
+    let mut harness = started(Shifting);
+    let rest = Point {
+        x: Px(216.0),
+        y: Px(116.0),
+    };
+    harness.send(Input::pointer_move(rest));
+    harness.advance(ms(1500));
+    // The replay a host sends once the layout has changed under the pointer.
+    harness.send(Input::pointer_move(rest));
+    harness.advance(ms(200));
+    assert_eq!(tip_text(&harness), None, "the pointer never came to it");
+}

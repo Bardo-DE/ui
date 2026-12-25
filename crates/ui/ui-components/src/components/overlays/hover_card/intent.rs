@@ -82,6 +82,11 @@ impl HoverDriver {
         self.anchors.of(key)
     }
 
+    /// The element `key`'s target was filed by, if it was filed by one.
+    pub(crate) fn element_of(&self, key: &HoverKey) -> Option<MountedRef> {
+        self.anchors.element_of(key)
+    }
+
     /// The pointer left the target: the card closes after 150 ms unless it comes back or
     /// enters the card.
     pub fn out(&self) {

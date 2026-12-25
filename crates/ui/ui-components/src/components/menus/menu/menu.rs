@@ -16,6 +16,7 @@ use crate::components::menus::menu::cursor::MenuCursor;
 use crate::components::menus::menu::decide::{Decision, Level};
 use crate::components::menus::menu::hand_back::{give_back, hand_back};
 use crate::components::menus::menu::hung::Hung;
+use crate::components::menus::menu::keys::keep_tab;
 use crate::components::menus::menu::panel::Panel;
 use crate::components::menus::menu::pick::{Closer, Gesture, Picked, picker};
 use crate::components::menus::menu::placement::{MENU_INSET, MenuPlacement};
@@ -24,7 +25,7 @@ use crate::components::menus::menu::surface::{Surface, stacking};
 use crate::components::menus::menu::tracker::{Via, use_tracker};
 use crate::components::menus::search::card::RowsScroller;
 use crate::components::overlays::flow::Flow;
-use crate::components::overlays::popover::{escape_closes, use_float};
+use crate::components::overlays::popover::{AfterResize, escape_closes, use_float};
 use crate::host::measure::{Anchor, MountedRef};
 use crate::keys::use_keys;
 use crate::root::common::Common;
@@ -162,8 +163,13 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
         }
     });
     // An inline menu hangs from nothing: its anchor is a placeholder, which no resize strands.
-    if flow == Flow::Floating && float.stranded(&anchor) {
-        queue_effect(move || fade_out.call(()));
+    if flow == Flow::Floating {
+        match float.resized_under(&anchor) {
+            AfterResize::Unchanged => {}
+            // An open submenu stands against where its row was.
+            AfterResize::Follows => queue_effect(move || tracker.close_sub()),
+            AfterResize::Stranded => queue_effect(move || fade_out.call(())),
+        }
     }
     let handed = {
         let anchor = anchor.clone();
@@ -216,6 +222,9 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
         let (panel, alive) = (panel.clone(), alive.clone());
         move |event: KeyboardEvent| {
             alive.run(|| {
+                if flow == Flow::Floating {
+                    keep_tab(&event);
+                }
                 if panel.key(&event) == Decision::CloseMenu {
                     let close = EventHandler::new(move |()| {
                         handed.call(());

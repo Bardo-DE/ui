@@ -125,9 +125,14 @@ fn few_per_layer<T: PartialEq, L: PartialEq>(
     kept.into_iter().map(|(item, _)| item).collect()
 }
 
+/// Whether `a` and `b` stand in one overlay: a floating surface, not the app's own tree.
+pub(crate) fn same_surface(doc: &BaseDocument, a: NodeId, b: NodeId) -> bool {
+    layer_of(doc, a).is_some_and(|layer| layer_of(doc, b) == Some(layer))
+}
+
 /// The overlay `node` stands in (the outermost element with a `data-layer`), `None` for the
 /// app's own tree.
-fn layer_of(doc: &BaseDocument, node: NodeId) -> Option<NodeId> {
+pub(crate) fn layer_of(doc: &BaseDocument, node: NodeId) -> Option<NodeId> {
     std::iter::successors(doc.get_node(node), |node| {
         node.parent.and_then(|id| doc.get_node(id))
     })

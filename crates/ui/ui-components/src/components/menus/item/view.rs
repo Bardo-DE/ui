@@ -11,6 +11,7 @@ use crate::components::menus::alive::Alive;
 use crate::components::menus::item::item::MenuImage;
 use crate::components::menus::item::text::{Emphasis, ItemText};
 use crate::components::menus::item::tip::RowTip;
+use crate::components::menus::search::card::RowsScroller;
 use crate::host::event_point::client_point;
 use base_words::Word;
 use dioxus::prelude::*;
@@ -114,7 +115,9 @@ pub(crate) fn item(view: ItemView<'_>, events: RowEvents) -> Element {
         },
         (Branch::Leaf, None) => rsx! {},
     };
-    let label = label(view.title, view.text);
+    // A search card's rows are as wide as the card: a long one fades out at its end.
+    let cut = try_consume_context::<RowsScroller>().is_some();
+    let label = label(view.title, view.text, cut);
     let lines = view
         .text
         .is_some_and(|text| text.subtitle.is_some())
@@ -173,17 +176,24 @@ pub(crate) fn item(view: ItemView<'_>, events: RowEvents) -> Element {
 
 /// The title: plain text for a plain item, and for one with matched characters or a second line
 /// the title's runs over its subtitle.
-fn label(title: &str, text: Option<&ItemText>) -> Element {
+fn label(title: &str, text: Option<&ItemText>, cut: bool) -> Element {
+    let line = |class: &'static str| {
+        if cut {
+            format!("{class} ds-truncate")
+        } else {
+            class.to_owned()
+        }
+    };
     let Some(text) = text.filter(|text| !text.marks.is_empty() || text.subtitle.is_some()) else {
         return rsx! {
-            span { class: "ds-menu-label", "{title}" }
+            span { class: line("ds-menu-label"), "{title}" }
         };
     };
     let runs = text.marks.runs(title);
     let subtitle = text.subtitle.clone();
     rsx! {
         span { class: "ds-menu-label",
-            span { class: "ds-menu-title",
+            span { class: line("ds-menu-title"),
                 for (at , run) in runs.into_iter().enumerate() {
                     match run.emphasis {
                         Emphasis::Plain => rsx! {
@@ -196,7 +206,7 @@ fn label(title: &str, text: Option<&ItemText>) -> Element {
                 }
             }
             if let Some(subtitle) = subtitle {
-                span { class: "ds-menu-subtitle", "{subtitle}" }
+                span { class: line("ds-menu-subtitle"), "{subtitle}" }
             }
         }
     }
@@ -272,6 +282,9 @@ fn image_mark(image: Option<&MenuImage>) -> Element {
             span { class: "ds-menu-image", "data-image": "swatch",
                 span { class: "ds-menu-swatch", "data-tag": colour.slug() }
             }
+        },
+        Some(MenuImage::Mark(mark)) => rsx! {
+            span { class: "ds-menu-image", "data-image": "mark", "aria-hidden": "true", "{mark}" }
         },
         None => rsx! {
             span { class: "ds-menu-image", "data-image": "none" }

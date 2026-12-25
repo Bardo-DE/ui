@@ -3,7 +3,7 @@
 //! surface and the card adds only its layout.
 
 use crate::components::menus::search::model::CardPlace;
-use crate::components::overlays::popover::Popover;
+use crate::components::overlays::popover::{AnchorRole, Popover};
 use crate::host::measure::MountedRef;
 use dioxus::prelude::*;
 use ui_core::geometry::units::Px;
@@ -49,6 +49,7 @@ pub(crate) fn card(
                 placement,
                 gap: Px(0.0),
                 dismiss: Dismiss::Transient,
+                anchor_role: AnchorRole::Place,
                 onclose: move |()| ondismiss.call(()),
                 div { class: "ds-search-card", {inside} }
             }

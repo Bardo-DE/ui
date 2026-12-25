@@ -15,6 +15,10 @@
 .ds-sheet[*|data-presence=present][*|data-pulse=held]{ animation:hold var(--t-quick) var(--e-linear); }
 .ds-sheet[*|data-presence=leaving]{ animation:sheet-out var(--t-quick) var(--e-exit) forwards; pointer-events:none; }
 
+/* The sheet itself may hold the keyboard (nothing in it asked for it): it is a surface, not a
+   control, and draws no ring. */
+.ds-sheet:focus,.ds[*|data-modality=keyboard] .ds-sheet:focus{ outline:none; }
+
 /* The body: the caller's content, filling the sheet. */
 .ds-sheet-body{ display:flex; flex-direction:column; flex:1; min-height:0; }
 

@@ -14,9 +14,10 @@ html,body{margin:0;padding:0;background:transparent}
 :where(.ds) button,:where(.ds) input,:where(.ds) textarea,:where(.ds) select{font:inherit;color:inherit}
 /* An overlay root (`RootExtent::Viewport`): at least the viewport, since a root of
    positioned content lays out nothing and Taffy places a fixed box against its parent. A window
-   root (`RootExtent::Window`) is the window's height exactly, so its children can be `height:100%`. */
+   root (`RootExtent::Window`) is the window's height exactly, so its children can be `height:100%`, and
+   nothing in it scrolls the window itself: what stands past an edge is cut there. */
 .ds[*|data-extent=viewport]{min-height:100vh;min-width:100vw}
-.ds[*|data-extent=window]{height:100vh;min-width:100vw;box-sizing:border-box}
+.ds[*|data-extent=window]{height:100vh;min-width:100vw;box-sizing:border-box;overflow:clip}
 /* The focus ring (design/30 section 1.4, Ring): a 3 px translucent accent outline one pixel off the
    element, on keyboard focus only. Blitz never matches the visible-focus pseudo
    class, so ds-native stamps the input modality on the root and the ring keys on it (spike

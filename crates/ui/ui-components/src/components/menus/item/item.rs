@@ -23,6 +23,9 @@ pub enum MenuImage {
     /// A coloured dot in a tag's colour (`--tag-*`): a row for a Finder tag, in the menu that
     /// tags files. It keeps its colour under the highlight.
     Swatch(SystemHue),
+    /// A short text mark in the glyph's place (`Aa`, `H1`, `•`, `{}`): drawn only, never part of
+    /// the item's name.
+    Mark(String),
 }
 
 /// One line of a menu.

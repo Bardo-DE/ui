@@ -18,16 +18,17 @@
 
 use crate::components::content::tip_text::TipText;
 use crate::components::content::title_tip::{Hinted, own_key};
-use crate::components::overlays::hover_card::intent::{HoverAnchor, use_hover_intent};
+use crate::components::overlays::hover_card::intent::{HoverAnchor, HoverDriver, use_hover_intent};
 use crate::components::overlays::hover_card::target::HoverTarget;
 use crate::components::overlays::hover_card::{Standing, use_card};
-use crate::host::measure::{MountedRef, client_rect};
+use crate::host::measure::{MountedRef, client_rect, laid_out};
 use crate::keys::use_keys;
 use crate::root::common::Common;
 use crate::stack::hover_hub::{HoverKey, use_hover_hub};
 use base_machine::time::{FRAME_SLACK, clock::sleep};
 use base_words::Word;
 use dioxus::prelude::*;
+use ui_core::geometry::units::Rect;
 use ui_core::vocab::Shortcut;
 use ui_motion::hover_intent::HoverProfile;
 
@@ -160,6 +161,45 @@ fn Anchored(
     }
 }
 
+/// How far a hovered target may shift (a press or hover scale) before its tip counts as left
+/// behind.
+const TARGET_SLACK: f32 = 4.0;
+
+/// Take a hovered hint down once its target goes away, is no longer laid out or moves: the
+/// pointer's leaving is never heard then.
+async fn leave_with_target(driver: &HoverDriver, key: &HoverKey) {
+    let mut first = None::<Rect>;
+    loop {
+        sleep(FRAME_SLACK).await;
+        // A hint placed against a point of the page has no element to follow.
+        let Some(target) = driver.element_of(key) else {
+            return;
+        };
+        let now = client_rect(&target.0).await.filter(|rect| laid_out(*rect));
+        let gone = match (first, now) {
+            (None, _) => {
+                first = now;
+                false
+            }
+            (Some(_), None) => true,
+            (Some(first), Some(now)) => [
+                first.left() - now.left(),
+                first.top() - now.top(),
+                first.right() - now.right(),
+                first.bottom() - now.bottom(),
+            ]
+            .into_iter()
+            .any(|shift| shift.0.abs() > TARGET_SLACK),
+        };
+        if gone {
+            if driver.hub().open().is_some_and(|(open, _)| open == *key) {
+                driver.press();
+            }
+            return;
+        }
+    }
+}
+
 /// The hint's surface, mounted while it is up.
 #[component]
 fn HintSurface(
@@ -180,6 +220,7 @@ fn HintSurface(
         let followed = followed.clone();
         async move {
             if !own {
+                leave_with_target(&driver, &followed).await;
                 return;
             }
             loop {

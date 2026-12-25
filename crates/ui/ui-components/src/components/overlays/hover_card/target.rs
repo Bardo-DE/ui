@@ -9,7 +9,9 @@
 
 use super::intent::{HoverAnchor, HoverDriver, use_hover_intent};
 use super::kind_slug;
+use crate::host::event_point::client_point;
 use crate::host::measure::MountedRef;
+use crate::root::pointer_trail::{PointerTrail, moved_to, use_pointer_trail};
 use crate::stack::hover_hub::{HoverKey, HoverKind};
 use dioxus::prelude::*;
 use ui_motion::hover_intent::HoverProfile;
@@ -33,6 +35,7 @@ struct Hooks {
     element: Signal<Option<MountedRef>>,
     key: HoverKey,
     profile: HoverProfile,
+    trail: Option<PointerTrail>,
 }
 
 impl Hooks {
@@ -46,6 +49,11 @@ impl Hooks {
     /// the pointer and stops it.
     fn over(&self, event: &MouseEvent) {
         event.stop_propagation();
+        // A tip or a label is for a pointer that came to its target. One that came under a resting
+        // pointer (a layer opened by a press, a sidebar sliding in) is a replayed move.
+        if self.profile != HoverProfile::Card && !moved_to(self.trail, client_point(event)) {
+            return;
+        }
         let anchor = self
             .element
             .peek()
@@ -85,6 +93,7 @@ pub fn HoverTarget(
         element: use_signal(|| None::<MountedRef>),
         key: hover_key.clone(),
         profile,
+        trail: use_pointer_trail(),
     };
     let (mount, over, out, down) = (hooks.clone(), hooks.clone(), hooks.clone(), hooks);
     let slug = kind.map(kind_slug);

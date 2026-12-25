@@ -10,13 +10,18 @@
 //! a removed node from its parent). A surface a component registered through `ui_components::host::hand_back::HandBack`
 //! (a floating menu's panel, whose own ancestors are the overlay layer) gives it to the element
 //! it named first (the menu's anchor). After those, the element focused before the removed one
-//! and then the element under the pointer when the keyboard moved to it (the button whose press
+//! and then the element under the pointer when the keyboard moved to it from outside its surface (the button whose press
 //! opened the menu, when the menu's own focus overtook the press's): the opener, in both cases.
 //!
+//! An app may name one element `data-focus-home` (focusable, say its main list): it takes the
+//! keyboard where only a container around it, such as the window's root, would be left.
+//!
 //! A focus cleared on purpose (a field's blur, a click on nothing) leaves the element in the
-//! document, and the keeper then does nothing, even if the element leaves later.
+//! document, and the keeper then does nothing, even if the element leaves later. Unless the
+//! element stands in a floating surface: a press outside it clears the focus and closes it, so
+//! once it leaves, the keyboard goes back as if the surface had still held it.
 
-use crate::focus_chain::{Candidates, Mark};
+use crate::focus_chain::{Candidates, Mark, layer_of, same_surface};
 use crate::node_ref::{DocRef, NodeRef};
 use blitz_dom::{BaseDocument, NodeId};
 use dioxus::prelude::MountedData;
@@ -31,6 +36,16 @@ struct Held {
     candidates: Candidates,
 }
 
+impl Held {
+    /// The keyboard on the element `id`, if it is one.
+    fn by(doc: &BaseDocument, id: NodeId) -> Option<Held> {
+        Some(Held {
+            node: Mark::of(doc.get_node(id)?)?,
+            candidates: Candidates::from(doc, id),
+        })
+    }
+}
+
 /// What the keeper last saw.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 enum Seen {
@@ -39,15 +54,16 @@ enum Seen {
     Nothing,
     /// An element has the keyboard.
     On(Held),
-    /// The focus was cleared while the element stayed: on purpose, so it is left there.
-    Released(Held),
+    /// The focus was cleared while the element stayed: on purpose, so it is left there, unless
+    /// the element is `floating` (in an overlay) and leaves.
+    Released { held: Held, floating: bool },
 }
 
 impl Seen {
     fn held(&self) -> Option<&Held> {
         match self {
             Seen::Nothing => None,
-            Seen::On(held) | Seen::Released(held) => Some(held),
+            Seen::On(held) | Seen::Released { held, .. } => Some(held),
         }
     }
 }
@@ -80,7 +96,7 @@ impl FocusKeeper {
         match focused(doc) {
             Some(held) => {
                 if self.seen.held().map(|seen| &seen.node) != Some(&held.node) {
-                    self.before = self.before_next(doc);
+                    self.before = self.before_next(doc, held.node.node());
                 }
                 self.seen = Seen::On(held);
                 None
@@ -94,10 +110,17 @@ impl FocusKeeper {
     /// returned to before that. So a keyboard that moved about inside a sheet or a popover still
     /// finds what had it before the surface opened. When the element that had it is already gone
     /// (a menu replaced by the part its row opened), it was only passing the keyboard on, so the
-    /// history stands as it was.
-    fn before_next(&self, doc: &BaseDocument) -> Candidates {
+    /// history stands as it was. A move from one element of a surface to another (Tab in a
+    /// sheet) was not made by the pointer, so what rests under it is not remembered.
+    fn before_next(&self, doc: &BaseDocument, next: NodeId) -> Candidates {
         let newer = match self.seen.held() {
-            Some(seen) if seen.node.is_here(doc) => seen.candidates.then(&under_pointer(doc)),
+            Some(seen) if seen.node.is_here(doc) => {
+                if same_surface(doc, seen.node.node(), next) {
+                    seen.candidates.clone()
+                } else {
+                    seen.candidates.then(&under_pointer(doc))
+                }
+            }
             Some(_) => return self.before.clone(),
             None => under_pointer(doc),
         };
@@ -137,21 +160,50 @@ impl FocusKeeper {
 
     /// The focus is nowhere: removed, or cleared on purpose.
     fn lost(&mut self, doc: &BaseDocument) -> Option<NodeId> {
-        let Seen::On(held) = self.seen.clone() else {
-            return None;
+        let held = match self.seen.clone() {
+            Seen::On(held) if held.node.is_here(doc) => {
+                let floating = layer_of(doc, held.node.node()).is_some();
+                self.seen = Seen::Released { held, floating };
+                return None;
+            }
+            Seen::On(held) => held,
+            Seen::Released {
+                held,
+                floating: true,
+            } if !held.node.is_here(doc) => held,
+            Seen::Nothing | Seen::Released { .. } => return None,
         };
-        if held.node.is_here(doc) {
-            self.seen = Seen::Released(held);
-            return None;
-        }
         let next = self
             .opener_of(doc, &held)
             .then(&held.candidates)
             .then(&self.before)
-            .first_live(doc);
-        self.seen = Seen::Nothing;
+            .first_live(doc)
+            .map(|next| named_home(doc, next).unwrap_or(next));
+        // What takes it is held from now on, not from the next look: it may be drawn anew before.
+        self.seen = next
+            .and_then(|next| Held::by(doc, next))
+            .map_or(Seen::Nothing, Seen::On);
         next
     }
+}
+
+/// The element the app names as the keyboard's home (`data-focus-home`), when `next` is only a
+/// container around it (the window's own root): what had the keyboard has gone, and the root is
+/// no place to leave it.
+fn named_home(doc: &BaseDocument, next: NodeId) -> Option<NodeId> {
+    if doc
+        .get_node(next)
+        .is_none_or(blitz_dom::Node::is_focussable)
+    {
+        return None;
+    }
+    let home = doc.query_selector("[*|data-focus-home]").ok().flatten()?;
+    let inside = std::iter::successors(doc.get_node(home)?.parent, |&id| {
+        doc.get_node(id).and_then(|node| node.parent)
+    })
+    .any(|id| id == next);
+    let takes = Candidates::from(doc, home).nodes().next() == Some(home);
+    (inside && takes).then_some(home)
 }
 
 /// Whether the keyboard is nowhere: no focused node, or the root element.
@@ -178,12 +230,7 @@ fn focused(doc: &BaseDocument) -> Option<Held> {
     if nowhere(doc) {
         return None;
     }
-    let id = doc.get_focussed_node_id()?;
-    let node = Mark::of(doc.get_node(id)?)?;
-    Some(Held {
-        node,
-        candidates: Candidates::from(doc, id),
-    })
+    Held::by(doc, doc.get_focussed_node_id()?)
 }
 
 /// Look at the document behind `doc` and focus what the keeper answers. `true` when it focused
@@ -225,4 +272,39 @@ pub(crate) fn hand_back_seam(
             }
         },
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FocusKeeper;
+    use blitz_dom::{BaseDocument, DocumentConfig, NodeId};
+    use blitz_html::HtmlDocument;
+
+    fn found(doc: &BaseDocument, selector: &str) -> NodeId {
+        doc.query_selector(selector).ok().flatten().unwrap()
+    }
+
+    /// The keyboard goes back to a list that leaves before the next look, drawn anew.
+    #[test]
+    fn what_was_just_given_the_keyboard_is_missed_when_it_goes() {
+        let mut doc = HtmlDocument::from_html(
+            r#"<div tabindex="-1"><b id="old" tabindex="0"></b><b id="new" tabindex="0" data-focus-home></b></div><i id="query" tabindex="0"></i>"#,
+            DocumentConfig::default(),
+        );
+        let (old, new, query) = (
+            found(&doc, "#old"),
+            found(&doc, "#new"),
+            found(&doc, "#query"),
+        );
+        let mut keeper = FocusKeeper::default();
+        for node in [old, query] {
+            doc.set_focus_to(node);
+            assert_eq!(keeper.look(&doc), None);
+        }
+        doc.mutate().remove_and_drop_node(query);
+        assert_eq!(keeper.look(&doc), Some(old));
+        doc.set_focus_to(old);
+        doc.mutate().remove_and_drop_node(old);
+        assert_eq!(keeper.look(&doc), Some(new));
+    }
 }

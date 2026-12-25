@@ -65,12 +65,10 @@ pub fn use_scroller() -> ScrollerRef {
         }
         handle.flush_asked();
     });
+    let away = use_hook(|| CopyValue::new(false));
     use_effect(move || {
         if let Some(observed) = seen() {
-            let mut scroll = scroll;
-            if *scroll.peek() != observed {
-                scroll.set(observed);
-            }
+            handle.follow(observed, away);
         }
     });
     handle
@@ -100,6 +98,39 @@ impl ScrollerRef {
         let mut scroll = self.scroll;
         scroll.set(next);
         self.write(next.offset);
+    }
+
+    /// [`ScrollerRef::reveal`] in content that is now `content` long, as [`ScrollerRef::by_in`].
+    pub(crate) fn reveal_in(&self, span: ScrollSpan, content: Px) {
+        let now = *self.scroll.peek();
+        let at = ui_core::geometry::scroll::nearest_scroll(now.offset.0, now.viewport.0, span);
+        self.by_in(Px(at - now.offset.0), content);
+    }
+
+    /// What the document shows after a layout. A scroller whose box is gone (its pane is away)
+    /// reports nothing to show and has lost its offset: the model keeps the place, and writes it
+    /// back when the box returns.
+    fn follow(&self, observed: Scroll, mut away: CopyValue<bool>) {
+        let held = *self.scroll.peek();
+        if observed.viewport.0 <= 0.0 && held.viewport.0 > 0.0 {
+            away.set(true);
+            return;
+        }
+        let mut scroll = self.scroll;
+        if *away.peek() {
+            away.set(false);
+            if observed.offset != held.offset {
+                scroll.set(Scroll {
+                    offset: held.offset,
+                    ..observed
+                });
+                self.write(held.offset);
+                return;
+            }
+        }
+        if held != observed {
+            scroll.set(observed);
+        }
     }
 
     /// Scroll `delta` further, negative going back.
