@@ -4399,8 +4399,8 @@ around the same `div.ds-alert`. Inside: `div.ds-alert-icon` (optional, `IconView
 **Behaviour.** The default button is the action; when `emphasis` is `Destructive` it is Cancel
 (HIG, buttons: don't assign the primary role to a button that performs a destructive action, since
 people press the primary button without reading it). The default button takes the keyboard as the
-alert opens. Return presses the default button wherever the keyboard is; Space presses the button
-that has the keyboard; Tab and Shift+Tab move between the two buttons and never out (the alert is
+alert opens. Return presses the button that has the keyboard, or the default button when none has
+(as in a sheet and any dialog); Space presses the button that has the keyboard; Tab and Shift+Tab move between the two buttons and never out (the alert is
 modal); Escape, or a press on the scrim, is Cancel. Every key it takes is prevented and stops
 there, so neither the sheet's own Escape nor a browser's synthesised click presses anything twice.
 Floating, it is a modal sheet (`SheetModality::Modal`): until it is answered nothing behind it
@@ -4426,7 +4426,7 @@ keys, as tables); `ds/tests/it/alert_ssr.rs` (goldens under `tests/snapshots/ale
 and dark, inline in a 320 px popover, destructive, destructive with an icon, hidden both ways; lint
 clean; every class styled; the default is the filled button); `ui-conformance/tests/it/alert.rs` on
 `Clock::Virtual` (focus starts on the default, Cancel when destructive; Return presses the
-default wherever the focus is; Escape and the scrim cancel in both flows; Space presses the
+focused button, the default when none is; Escape and the scrim cancel in both flows; Space presses the
 focused button; Tab stays inside; inline it fits inside a 320 px popover, floating it is centred in
 the window).
 

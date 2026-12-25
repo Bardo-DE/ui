@@ -231,7 +231,7 @@ pub fn SplitView(
     #[props(default)]
     least_rest: Px,
     /// The one part drawn, over the view's whole length, when there is no room for them side by
-    /// side ([`Arrangement::Single`](super::model::Arrangement)); the others stay mounted and
+    /// side ([`PaneArrangement::Single`](super::model::PaneArrangement)); the others stay mounted and
     /// keep their sizes for when they stand again.
     #[props(default)]
     only: Option<PaneAt>,

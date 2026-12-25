@@ -66,7 +66,8 @@ fn spinner_size(size: ControlSize) -> ControlSize {
 /// drops every press; `Busy` does the same for input, writes `aria-busy`, and shows a spinner in
 /// the leading slot, faded in over `--t-quick`.
 ///
-/// `answers` says which window key the button answers (see [`Answers`]): a dialog that wants
+/// A focused button takes its own Return and Space. `answers` says which window key the button
+/// answers besides (see [`Answers`]): a dialog that wants
 /// Return and Escape to press it routes them itself (a sheet's
 /// `on_return`, an alert's own keys). `autofocus: true` gives it the keyboard as it
 /// mounts. A caller-controlled disabled state is `availability`.
@@ -118,10 +119,6 @@ pub fn Button(
     let pressing = use_pressing();
     let operation = use_busy(availability);
     let live = availability == Availability::Enabled;
-    let keys = match answers {
-        Answers::Escape => ActivationKeys::SpaceOnly,
-        Answers::Nothing | Answers::Return => ActivationKeys::ReturnAndSpace,
-    };
     let turning = busy == BusyLook::TurnIcon && availability == Availability::Busy;
     let glyph = glyph_size(size);
     // The turn is the symbol effect `Rotate` while busy; the wrapper wears what it says.
@@ -172,8 +169,8 @@ pub fn Button(
             },
             onkeydown: move |event| {
                 if live {
-                    pressing.key_down(&event, keys);
-                    listen.key_down(&event, keys);
+                    pressing.key_down(&event, ActivationKeys::ReturnAndSpace);
+                    listen.key_down(&event, ActivationKeys::ReturnAndSpace);
                 }
             },
             onkeyup: move |_| pressing.released(),

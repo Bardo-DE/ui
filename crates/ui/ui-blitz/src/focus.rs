@@ -19,7 +19,9 @@ use dioxus::prelude::*;
 use std::rc::Rc;
 use ui_components::host::caret::{Caret, FieldSelection, InitialCaret, caret_at, stem_end};
 use ui_components::host::found::Found;
+use ui_components::host::probe::Probe;
 use ui_components::prelude::*;
+use ui_components::stack::roving::Edge;
 
 /// The selector lookup over the document `source` reaches, once it has one.
 pub fn finder(source: impl Fn() -> Option<DocRef> + 'static) -> FindDocument {
@@ -128,6 +130,68 @@ enum Held {
     Already,
     /// It is there and does not.
     Not,
+}
+
+/// Whether the keyboard is on `element` or inside it.
+pub(crate) fn focus_within(element: &MountedData) -> Probe<bool> {
+    let Some(node) = NodeRef::of(element) else {
+        return Probe::Unknown;
+    };
+    node.read(|doc| {
+        std::iter::successors(doc.get_focussed_node_id(), |&id| {
+            doc.get_node(id).and_then(|found| found.parent)
+        })
+        .any(|id| id == node.node)
+    })
+    .map_or(Probe::Busy, Probe::Found)
+}
+
+/// Give the keyboard to the first or last Tab stop inside `element` (`end`), or to `element`
+/// itself when it holds none. A one-line field has its text selected, as Tab into it does.
+pub(crate) fn focus_stop(element: &MountedData, end: Edge) -> Focused {
+    let Some(node) = NodeRef::of(element) else {
+        return Focused::Unknown;
+    };
+    let Some(stop) = node.read(|doc| stop_in(doc, node.node, end)) else {
+        return Focused::Busy;
+    };
+    done(node.write(|doc| {
+        lay_out_field(doc, stop);
+        doc.set_focus_to(stop);
+        let one_line = doc
+            .get_node(stop)
+            .and_then(Node::element_data)
+            .and_then(|found| found.text_input_data())
+            .is_some_and(|input| !input.is_multiline);
+        if one_line {
+            put_caret(doc, stop, InitialCaret::SelectAll);
+        } else {
+            caret_after_text(doc, stop);
+        }
+        doc.shell_provider.request_redraw();
+    }))
+}
+
+/// The first or last Tab stop under `within`, in document order as Blitz's Tab walks it, or
+/// `within` itself.
+fn stop_in(doc: &BaseDocument, within: NodeId, end: Edge) -> NodeId {
+    let mut stops = Vec::new();
+    let mut walk = vec![within];
+    while let Some(id) = walk.pop() {
+        let Some(found) = doc.get_node(id) else {
+            continue;
+        };
+        if id != within && doc.is_tab_stop(found) {
+            stops.push(id);
+        }
+        walk.extend(found.children.iter().rev().copied());
+    }
+    let stop = match end {
+        Edge::First => stops.first(),
+        Edge::Last => stops.last(),
+    };
+    // A surface with no stop of its own keeps the keyboard itself.
+    stop.copied().unwrap_or(within)
 }
 
 /// Take the keyboard from `element` if it has it: Blitz clears the focus and dispatches no `blur` (the field's handle says so itself).

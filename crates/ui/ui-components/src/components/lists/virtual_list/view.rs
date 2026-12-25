@@ -17,9 +17,11 @@ use crate::components::lists::virtual_list::model::{
 };
 use crate::root::common::Common;
 use crate::stack::roving::{Edge, Rove};
+use base_machine::time::clock::sleep;
 use base_words::Word;
 use dioxus::prelude::*;
 use std::hash::Hash;
+use std::time::Duration;
 use ui_core::geometry::scroll::{Scroll, ScrollSpan};
 use ui_core::geometry::units::Px;
 use ui_motion::presence::{Exit, Presence};
@@ -31,6 +33,8 @@ use ui_motion::use_roster::{LeaveBy, RosterSpec, use_roster_from};
 const OVERSCAN_ROWS: usize = 4;
 /// How many rows from the end `near_end` starts to be reported.
 const PAGE_ROWS: usize = 10;
+/// How long End waits for a page that was asked for before it gives up: the owner has no more.
+const PAGE_WAIT: Duration = Duration::from_secs(10);
 
 /// A row that left while mounted: what it drew and how tall it was, for as long as it plays out.
 struct Exiting<K> {
@@ -69,7 +73,9 @@ struct Memory<K> {
 /// still so. A row's content must fit its height.
 ///
 /// `total` is how many rows the whole list has, for an owner that lists them a page at a time:
-/// End then asks `near_end` until that many are listed and selects the last.
+/// End then asks `near_end` until that many are listed and selects the last. It stops waiting
+/// when the viewer does something else (another key, a press on the list, the cursor moved), or
+/// when a page it asked for does not come: an owner that has no more may also lower `total`.
 ///
 /// A key the owner stops listing while its row is mounted plays `exit` where it stood and the
 /// rows below heal, unless `change` says the keys were replaced: then the row is gone at once. A
@@ -120,14 +126,36 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
         },
     ));
     // Whether End was asked for and the last row is not listed yet.
-    let seeking = use_hook(|| CopyValue::new(false));
+    let mut seeking = use_hook(|| CopyValue::new(false));
+    let mut sought_from = use_hook(|| CopyValue::new(cursor.clone()));
+    if *sought_from.peek() != cursor {
+        sought_from.set(cursor.clone());
+        seeking.set(false);
+    }
+    // How many pages End has asked for: the wait for one ends only if no later one was asked.
+    let mut asks = use_hook(|| CopyValue::new(0u32));
+    let await_page = use_callback(move |()| {
+        let ask = asks.peek().wrapping_add(1);
+        asks.set(ask);
+        spawn(async move {
+            sleep(PAGE_WAIT).await;
+            if *asks.peek() == ask {
+                seeking.set(false);
+            }
+        });
+    });
     let last_listed = use_callback(move |()| {
         let last = memory.peek().keys.last().cloned();
         if let (Some(last), Some(onselect)) = (last, onselect) {
             onselect.call(last);
         }
     });
-    let sought = total.map(|total| (seeking, total, last_listed));
+    let sought = total.map(|total| Sought {
+        seeking,
+        total,
+        last_listed,
+        await_page,
+    });
     use_paging(scroller, &layout, page_rows, near_end, sought);
     let end = window().end.min(len);
     let start = window().start.min(end);
@@ -217,6 +245,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
                 }
                 drop(held);
                 if let Some(near_end) = near_end {
+                    await_page.call(());
                     near_end.call(());
                 }
                 return;
@@ -258,6 +287,10 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
             "data-cursor": cursor_at.is_none().then_some("none"),
             "aria-label": common.aria_label.clone().unwrap_or(label),
             onkeydown,
+            onpointerdown: move |_| {
+                let mut seeking = seeking;
+                seeking.set(false);
+            },
             ..data,
             Scroller { scroller,
                 div { class: "ds-virtual-spacer", style: "height:{above}px" }
@@ -379,15 +412,27 @@ fn use_anchor<K: 'static>(scroller: ScrollerRef, memory: CopyValue<Memory<K>>, a
     }));
 }
 
+/// What End is after while the whole list is not listed yet.
+#[derive(Clone, Copy)]
+struct Sought {
+    /// Whether End was asked for and the last row is not listed yet.
+    seeking: CopyValue<bool>,
+    /// How many rows the whole list has.
+    total: usize,
+    /// Selects the last row.
+    last_listed: Callback<()>,
+    /// Starts the wait for a page just asked for.
+    await_page: Callback<()>,
+}
+
 /// Report the end of the list coming near, and again when the list grows and it still is. With
-/// `sought` set (End was pressed, the whole list being `total` long) keep asking until it is all
-/// listed, then select the last row.
+/// End asked for (`sought`) keep asking until it is all listed, then select the last row.
 fn use_paging(
     scroller: ScrollerRef,
     layout: &Layout,
     page_rows: usize,
     near_end: Option<EventHandler<()>>,
-    sought: Option<(CopyValue<bool>, usize, Callback<()>)>,
+    sought: Option<Sought>,
 ) {
     let near = use_memo(use_reactive(
         (layout, &page_rows),
@@ -404,15 +449,18 @@ fn use_paging(
     let mut handler = use_hook(|| CopyValue::new(near_end));
     handler.set(near_end);
     let len = layout.len();
-    use_effect(use_reactive((&len,), move |(len,)| {
+    let total = sought.map(|sought| sought.total);
+    use_effect(use_reactive((&len, &total), move |(len, _)| {
         let close = near();
         let short = match sought {
-            Some((mut seeking, total, last_listed)) if *seeking.peek() => {
-                if len >= total {
-                    seeking.set(false);
-                    last_listed.call(());
+            Some(mut sought) if *sought.seeking.peek() => {
+                if len >= sought.total {
+                    sought.seeking.set(false);
+                    sought.last_listed.call(());
+                } else {
+                    sought.await_page.call(());
                 }
-                len < total
+                len < sought.total
             }
             Some(_) | None => close,
         };

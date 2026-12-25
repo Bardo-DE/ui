@@ -97,6 +97,9 @@
   position:absolute; left:var(--s-10); top:0; bottom:0; width:var(--s-14);
   display:flex; align-items:center; justify-content:center; color:var(--ink-faint); cursor:grab;
 }
+/* The renderer clicks whatever is under the release: during a drag that is the item itself, never
+   a row or a control in it. */
+.ds-list[*|data-dragging] .ds-list-item *{ pointer-events:none; }
 .ds-list-item[*|data-drag]{ transform:translateY(var(--drag-y)); }
 .ds-list-item[*|data-drag=moved]{ transition:transform var(--t-quick) var(--e-out); }
 .ds-list-item[*|data-drag=lifted]{ z-index:var(--z-raise); background:var(--grp); box-shadow:var(--shadow-drag); }

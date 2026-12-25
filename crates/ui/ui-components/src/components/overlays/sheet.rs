@@ -17,8 +17,9 @@ use crate::components::overlays::catcher::Catcher;
 use crate::components::overlays::popover::{Stacking, escape_closes, use_float};
 use crate::components::overlays::sheet_attach::Attach;
 use crate::components::overlays::sheet_width::SheetWidth;
-use crate::focus::soon::focus_soon;
+use crate::focus::soon::{focus_soon, focus_stop_soon, holds_keyboard};
 use crate::root::common::Common;
+use crate::stack::roving::Edge;
 use base_machine::time::{FRAME_SLACK, clock::sleep};
 use base_words::Word;
 use dioxus::core::queue_effect;
@@ -97,10 +98,9 @@ pub fn Sheet(
     let up = matches!(presence, Presence::Entering | Presence::Present);
     let mut joined = use_hook(|| CopyValue::new(true));
     // Before the early return below, so the hooks keep their order while the sheet comes and goes.
-    let keyed = use_hook(|| CopyValue::new(Keyed::Outside));
     let mut held = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
     // A sheet that another surface covered takes the keyboard again once it is on top, unless
-    // what covered it gave the keyboard back to something inside.
+    // the keyboard is inside it by then.
     let mut covering = use_hook(|| CopyValue::new(Covering::Unseen));
     use_effect(move || {
         let leads = float.leads();
@@ -109,9 +109,7 @@ pub fn Sheet(
         covering.set(now);
         let uncovered = before == Covering::Covered && now == Covering::OnTop;
         if let (true, Some(panel)) = (uncovered, held.peek().clone()) {
-            let mut keyed = keyed;
-            keyed.set(Keyed::Outside);
-            take_keyboard(panel, keyed);
+            take_keyboard(panel);
         }
     });
     if up != *joined.peek() {
@@ -142,16 +140,9 @@ pub fn Sheet(
             role: "dialog",
             "aria-label": "{label}",
             tabindex: "-1",
-            onfocusin: move |_| {
-                let mut keyed = keyed;
-                // A focus that lands after the sheet's scope is gone has nothing left to mark.
-                if let Ok(mut seen) = keyed.try_write() {
-                    *seen = Keyed::Inside;
-                }
-            },
             onmounted: move |event: MountedEvent| {
                 held.set(Some(event.data()));
-                take_keyboard(event.data(), keyed);
+                take_keyboard(event.data());
                 common.mounted(event);
             },
             onkeydown: move |event| {
@@ -177,9 +168,9 @@ pub fn Sheet(
     };
     let guarded = if up {
         rsx! {
-            {guard(held, None)}
+            {guard(held, Edge::Last, None)}
             {stage}
-            {guard(held, None)}
+            {guard(held, Edge::First, None)}
         }
     } else {
         stage
@@ -188,10 +179,13 @@ pub fn Sheet(
     rsx! {}
 }
 
-/// A Tab stop on each side of a sheet (and of a popover that may be dismissed): Tab that would leave it lands here and goes back to the
-/// panel, so the keyboard never reaches what is behind.
+/// A Tab stop on each side of a sheet (and of a popover that may be dismissed): Tab that would
+/// leave it lands here and goes round to the far end of the panel (`to`: the leading guard sends
+/// Shift+Tab to the last stop, the trailing one Tab to the first), so the keyboard never reaches
+/// what is behind.
 pub(crate) fn guard(
     panel: CopyValue<Option<Rc<MountedData>>>,
+    to: Edge,
     entered: Option<Signal<bool>>,
 ) -> Element {
     rsx! {
@@ -203,7 +197,7 @@ pub(crate) fn guard(
                     entered.set(true);
                 }
                 if let Some(panel) = panel.peek().clone() {
-                    focus_soon(panel);
+                    focus_stop_soon(panel, to);
                 }
             },
         }
@@ -231,21 +225,14 @@ impl Covering {
     }
 }
 
-/// Whether the keyboard has been inside the sheet since it mounted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Keyed {
-    Outside,
-    Inside,
-}
-
 /// The sheet takes the keyboard as it comes up, as a Mac sheet becomes key: the menu or button
 /// that opened it may be gone (a context menu's pick), and then no key reached the app. A frame
 /// later, so a first stop the caller asked for inside it (a field's or button's `OnMount`, an
-/// alert's default button) has had its turn; only if nothing inside took it.
-fn take_keyboard(panel: Rc<MountedData>, keyed: CopyValue<Keyed>) {
+/// alert's default button) has had its turn; only if the keyboard is not inside it by then.
+fn take_keyboard(panel: Rc<MountedData>) {
     spawn(async move {
         sleep(FRAME_SLACK).await;
-        if keyed.try_peek().is_ok_and(|seen| *seen == Keyed::Outside) {
+        if !holds_keyboard(&panel).await {
             focus_soon(panel);
         }
     });

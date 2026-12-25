@@ -8,6 +8,7 @@
 //! 3 px the row lifts and follows the pointer up or down, the rows it passes make room, and on
 //! release the new order goes to the caller, who owns it (the list never reorders itself, as
 //! `PinTiles` does not). Only the grip starts a drag, so a press on the row is still the row's.
+//! A drag is not a press: letting go of a dragged row clicks nothing.
 
 use crate::components::lists::list::entry::{ListEntry, SetPlace};
 use crate::components::lists::list::keys::{ListKey, labelled, list_key, moved, unchorded};
@@ -166,6 +167,9 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
             "data-sidebar-size": (style == ListStyle::SourceList).then(|| sidebar.slug()),
             "data-focus": away,
             "data-reorder": onreorder.map(|_| "grip"),
+            // While a row is dragged nothing inside an item takes the pointer, so the release
+            // lands on the item and is no click on the row.
+            "data-dragging": matches!(phase, DragPhase::Live { .. }).then_some("true"),
             onmounted: move |event: MountedEvent| {
                 if autofocus {
                     focus_soon(event.data());

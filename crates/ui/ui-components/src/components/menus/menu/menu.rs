@@ -161,7 +161,8 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
             fade.start(onclose);
         }
     });
-    if float.stranded(&anchor) {
+    // An inline menu hangs from nothing: its anchor is a placeholder, which no resize strands.
+    if flow == Flow::Floating && float.stranded(&anchor) {
         queue_effect(move || fade_out.call(()));
     }
     let handed = {

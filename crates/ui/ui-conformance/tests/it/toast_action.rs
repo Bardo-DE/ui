@@ -148,3 +148,61 @@ fn the_action_toast_paints_in_both_schemes() {
         assert_eq!(shot.width(), VIEW.width, "{scheme}");
     }
 }
+
+/// A sheet whose Delete closes it and offers the thing back, the handler the page's own.
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn Deleting() -> Element {
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Viewport,
+            DeleteSheet {}
+        }
+    }
+}
+
+#[component]
+fn DeleteSheet() -> Element {
+    let toasts = use_toasts();
+    let mut open = use_signal(|| true);
+    let restore = use_callback(|()| PRESSED.write().push("restored".to_string()));
+    rsx! {
+        if open() {
+            Sheet { label: "Edit View".to_owned(), onclose: move |()| open.set(false),
+                Button {
+                    label: "Delete",
+                    common: Common { id: Some("delete".to_string()), ..Common::default() },
+                    onclick: move |_| {
+                        open.set(false);
+                        toasts.push_action(
+                            "View deleted".into(),
+                            ToastAction::new("Undo"),
+                            EventHandler::new(move |()| restore.call(())),
+                        );
+                    },
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn an_action_offered_as_a_sheet_closes_runs_when_pressed() {
+    let mut harness = Harness::new(
+        Deleting,
+        HarnessConfig::new(VIEW).with_clock(Clock::Virtual),
+    );
+    harness.within(|| PRESSED.write().clear());
+    harness.advance(ms(600));
+    let delete = harness.centre("#delete").expect("the sheet's button");
+    harness.send(Input::click(delete));
+    harness.advance(ms(600));
+    let body = harness.centre(".ds-toast-body").expect("the toast");
+    harness.send(Input::pointer_move(body));
+    harness.advance(ms(100));
+    let action = harness.centre(".ds-toast-action").expect("the action");
+    harness.send(Input::click(action));
+    harness.advance(ms(100));
+    assert_eq!(pressed(&mut harness), ["restored"]);
+}

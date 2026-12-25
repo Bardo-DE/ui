@@ -11,8 +11,8 @@
 //! Keys (design/06-INTERACTIONS.md sections 17 and 18): Escape presses the Cancel button, unless
 //! the caller asked to hear a dismissal (`on_dismiss`), when Escape reports that instead and
 //! presses nothing, so "dismissed" and "Don't Allow" are different answers; Return
-//! presses the default button, whichever button has the keyboard; Space presses the button that
-//! has it; Tab and Shift+Tab move between the buttons, wrapping, since the alert is modal. The
+//! presses the button that has the keyboard, or the default button when none has; Space presses
+//! the button that has it; Tab and Shift+Tab move between the buttons, wrapping, since the alert is modal. The
 //! keyboard starts on the default button. Blitz synthesises no click from a key, and each key
 //! taken here is prevented, so a browser's synthesised click cannot press a button twice.
 //!
@@ -330,7 +330,10 @@ fn AlertBody(words: Words, children: Element) -> Element {
                 Key::Named(NamedKey::Enter) => {
                     event.stop_propagation();
                     event.prevent_default();
-                    answer.call(AlertInput::Return);
+                    // A held key answers once.
+                    if !event.is_auto_repeating() {
+                        answer.call(AlertInput::Return);
+                    }
                 }
                 _ => {}
             },

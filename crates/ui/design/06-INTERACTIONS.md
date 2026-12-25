@@ -581,7 +581,7 @@ outbox pill (C:2118-2186).
 | hover card, link pill, toast | never take focus | |
 | focus ring | `:focus-visible` 2.5 px accent outline, offset 2, radius 4 | S:55 |
 | desktop launcher | keyboard-first: never depends on hover for its initial state | plan, shell risks |
-| an alert opens (`Alert`, the shell Q490) | the default button takes focus: the action, or Cancel when the action is destructive (the HIG: never give the primary role to a destructive button); Tab and Shift+Tab move between its two buttons and never leave it (it is modal); Return presses the default wherever the focus is, Space the focused button | design/04 section 55 |
+| an alert opens (`Alert`, the shell Q490) | the default button takes focus: the action, or Cancel when the action is destructive (the HIG: never give the primary role to a destructive button); Tab and Shift+Tab move between its two buttons and never leave it (it is modal); Return presses the focused button (the default when no button has the keyboard), Space the focused button | design/04 section 55 |
 
 ## 18. Escape by context
 

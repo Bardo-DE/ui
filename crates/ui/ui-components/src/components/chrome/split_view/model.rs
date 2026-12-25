@@ -26,7 +26,7 @@ pub enum PaneAt {
 
 /// How a window of a sidebar, a list and a detail beside each other stands at a width.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Arrangement {
+pub enum PaneArrangement {
     /// All three side by side. The split views narrow them from their preferred widths to their
     /// least by themselves (`least_rest`), keeping the widths the person chose for a wider window.
     Beside,
@@ -38,17 +38,17 @@ pub enum Arrangement {
     Single,
 }
 
-impl Arrangement {
+impl PaneArrangement {
     /// The arrangement of a window `width` wide whose panes are at least `sidebar`, `list` and
     /// `detail` wide. A window not measured yet (no width) is `Beside`.
     #[must_use]
     pub fn at(width: Px, sidebar: Px, list: Px, detail: Px) -> Self {
         if width.0 <= 0.0 || width.0 >= sidebar.0 + list.0 + detail.0 {
-            Arrangement::Beside
+            PaneArrangement::Beside
         } else if width.0 >= list.0 + detail.0 {
-            Arrangement::Drawer
+            PaneArrangement::Drawer
         } else {
-            Arrangement::Single
+            PaneArrangement::Single
         }
     }
 }
@@ -293,11 +293,11 @@ mod tests {
 
     #[test]
     fn a_narrowing_window_puts_the_sidebar_away_and_then_shows_one_pane() {
-        let at = |width| super::Arrangement::at(Px(width), Px(212.0), Px(280.0), Px(320.0));
-        assert_eq!(at(0.0), super::Arrangement::Beside);
-        assert_eq!(at(812.0), super::Arrangement::Beside);
-        assert_eq!(at(811.0), super::Arrangement::Drawer);
-        assert_eq!(at(600.0), super::Arrangement::Drawer);
-        assert_eq!(at(599.0), super::Arrangement::Single);
+        let at = |width| super::PaneArrangement::at(Px(width), Px(212.0), Px(280.0), Px(320.0));
+        assert_eq!(at(0.0), super::PaneArrangement::Beside);
+        assert_eq!(at(812.0), super::PaneArrangement::Beside);
+        assert_eq!(at(811.0), super::PaneArrangement::Drawer);
+        assert_eq!(at(600.0), super::PaneArrangement::Drawer);
+        assert_eq!(at(599.0), super::PaneArrangement::Single);
     }
 }

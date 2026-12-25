@@ -144,7 +144,7 @@ fn it_opens_with_the_keyboard_on_the_default_button() {
 }
 
 #[test]
-fn return_presses_the_default_wherever_the_keyboard_is() {
+fn return_presses_the_button_with_the_keyboard() {
     let mut harness = start(AlertRole::Normal, Flow::Floating);
     press(&mut harness, ShortcutKey::Enter);
     assert_eq!(log(&harness), "action");
@@ -159,10 +159,11 @@ fn return_presses_the_default_wherever_the_keyboard_is() {
     );
     press(&mut harness, ShortcutKey::Tab);
     press(&mut harness, ShortcutKey::Enter);
+    assert!(harness.focus_of(CANCEL));
     assert_eq!(
         log(&harness),
-        "action",
-        "Return is the default, not the focus"
+        "cancel",
+        "a focused button takes its own Return"
     );
 
     let mut harness = start(AlertRole::Destructive, Flow::Floating);

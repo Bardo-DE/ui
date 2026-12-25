@@ -9,17 +9,27 @@
 //! host, because it is the sidebar itself, so its children stay mounted whether it is pinned,
 //! peeking or hidden.
 //!
-//! Where the window has no room for it (`Arrangement`), the application keeps it unpinned and
+//! Where the window has no room for it (`PaneArrangement`), the application keeps it unpinned and
 //! opens it over the content with `open`, from a button or a shortcut: it slides in as a peek
 //! does and stays until `on_close` is asked for, by a press outside it or Escape inside it.
+//! Open, it is a layer: it goes on the layer stack and takes the keyboard, and as it closes it
+//! gives the keyboard back to what had it, if the keyboard is still inside.
 
 use crate::components::app::hover_open::use_hover_open;
+use crate::components::overlays::popover::{Float, Stacking, escape_closes, use_float};
+use crate::focus::soon::{focus_element, holds_keyboard};
+use crate::host::document::use_document_host;
+use crate::host::found::Found;
 use crate::root::common::Common;
+use base_machine::time::{FRAME_SLACK, clock::sleep};
 use base_words::Word;
 use dioxus::prelude::*;
+use std::rc::Rc;
+use ui_core::vocab::Dismiss;
 use ui_motion::anim::Anim;
 use ui_motion::hover_intent::HoverProfile;
 use ui_motion::presence::spring::use_spring_presence;
+use ui_style::tokens::layer::ZLayer;
 
 /// Where the sidebar stands (`data-side`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Word)]
@@ -61,10 +71,33 @@ pub fn EdgePeek(
         (SideState::Hidden, true) => SideState::Peek,
         (state, _) => state,
     };
+    // Open over the content, it is a layer: on the stack and holding the keyboard.
+    let layered = open && !pinned;
+    let float = use_hook(|| CopyValue::new(None::<Float>));
+    let mut held = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
+    let opener = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
+    let mut was_layered = use_hook(|| CopyValue::new(false));
+    use_effect(use_reactive(
+        (&layered, &pinned),
+        move |(layered, pinned)| {
+            if layered == *was_layered.peek() {
+                return;
+            }
+            was_layered.set(layered);
+            if layered {
+                take_keyboard(held, opener);
+            } else if !pinned {
+                give_back(held, opener);
+            }
+        },
+    ));
     let class = common.class("ds-side");
     let data = common.data_attributes();
     let name = common.aria_label.clone().unwrap_or(label);
     rsx! {
+        if layered {
+            OpenedLayer { slot: float }
+        }
         if !pinned {
             div {
                 class: "ds-edge",
@@ -95,20 +128,74 @@ pub fn EdgePeek(
             "data-side": side.slug(),
             "data-drive": slide.drive(),
             style: (!pinned).then(|| slide.style()),
-            onmounted: move |event| common.mounted(event),
+            // Focusable while it floats, so it can take the keyboard when opened.
+            tabindex: (!pinned).then_some("-1"),
+            onmounted: move |event: MountedEvent| {
+                held.set(Some(event.data()));
+                common.mounted(event);
+            },
             onpointerenter: move |_| hover.enter_card(),
             onpointerleave: move |_| hover.leave_card(),
             onkeydown: move |event: KeyboardEvent| {
-                if open && !pinned && event.key() == Key::Named(NamedKey::Escape) {
-                    event.prevent_default();
-                    event.stop_propagation();
-                    on_close.call(());
+                if let Some(float) = *float.peek() {
+                    escape_closes(&float, &event, on_close);
                 }
             },
             ..data,
             {children}
         }
     }
+}
+
+/// The opened sidebar's place on the layer stack, for as long as this is mounted: a component of
+/// its own, so a sidebar never opened asks nothing of the root around it.
+#[component]
+fn OpenedLayer(mut slot: CopyValue<Option<Float>>) -> Element {
+    let float = use_float(ZLayer::Edge, Stacking::Layer(Dismiss::Semitransient));
+    use_hook(|| slot.set(Some(float)));
+    use_drop(move || slot.set(None));
+    rsx! {}
+}
+
+/// Give the opened sidebar the keyboard, a frame later (it mounts, and a first stop asked for
+/// inside it has its turn), remembering in `opener` what had it.
+fn take_keyboard(
+    panel: CopyValue<Option<Rc<MountedData>>>,
+    mut opener: CopyValue<Option<Rc<MountedData>>>,
+) {
+    spawn(async move {
+        sleep(FRAME_SLACK).await;
+        let Some(panel) = panel.peek().clone() else {
+            return;
+        };
+        if holds_keyboard(&panel).await {
+            return;
+        }
+        opener.set(match use_document_host().geometry().find(":focus") {
+            Found::Element(focused) => Some(focused),
+            _ => None,
+        });
+        // Best-effort: with no focus to move, Escape is still heard once the keyboard is inside.
+        let _ = focus_element(&panel).await;
+    });
+}
+
+/// Give the keyboard back to `opener` as the sidebar closes, unless what closed it has already
+/// put the keyboard somewhere outside.
+fn give_back(
+    panel: CopyValue<Option<Rc<MountedData>>>,
+    mut opener: CopyValue<Option<Rc<MountedData>>>,
+) {
+    spawn(async move {
+        sleep(FRAME_SLACK).await;
+        let (Some(panel), Some(opener)) = (panel.peek().clone(), opener.write().take()) else {
+            return;
+        };
+        if holds_keyboard(&panel).await {
+            // Best-effort: an opener that has gone leaves the keyboard where it is.
+            let _ = focus_element(&opener).await;
+        }
+    });
 }
 
 #[cfg(test)]

@@ -69,9 +69,9 @@ pub fn disabled(availability: Availability) -> Option<&'static str> {
 
 /// The keys that activate a focused control.
 ///
-/// A push button answers Return and Space; a button that answers Escape leaves Return to the dialog
-/// around it (the default button's key) and answers Space only, as does a switch, a checkbox, a
-/// radio button or a segment.
+/// A push button answers Return and Space, whichever key of the window it also answers: the
+/// default button of a dialog has Return only while no button has the keyboard. A switch, a
+/// checkbox, a radio button or a segment answers Space only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ActivationKeys {
     /// Return and Space.
@@ -156,13 +156,17 @@ impl PressListeners {
     /// A `keydown`: the `keys` that activate the control report a primary press at the origin
     /// (a keyboard activation has no point). Blitz raises no `click` for a key on a focused
     /// `button`, so the control reports the activation itself, and the key stays at the control:
-    /// what a key activates nothing around it hears as well. A held key does not repeat it.
+    /// what a key activates nothing around it hears as well. A held key does not repeat it, and
+    /// its repeats stay at the control too, so a held Return never reaches a dialog's default.
     pub fn key_down(&self, event: &KeyboardEvent, keys: ActivationKeys) {
-        if !activates(event, keys) {
+        if !is_activation_key(&event.key(), keys) {
             return;
         }
         event.prevent_default();
         event.stop_propagation();
+        if event.is_auto_repeating() {
+            return;
+        }
         self.press.call(Press {
             modifiers: event.modifiers(),
             ..Press::primary()

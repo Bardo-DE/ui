@@ -7,7 +7,9 @@ use crate::host::found::Found;
 use crate::host::hand_back::HandBack;
 use crate::host::measure::Measured;
 use crate::host::parts::{CaretHost, EditHost, FileDropHost, FocusHost, GeometryHost};
+use crate::host::probe::Probe;
 use crate::host::reveal::Scrolled;
+use crate::stack::roving::Edge;
 use dioxus::prelude::MountedData;
 
 /// A document with no host: a server render, or a root nobody gave one.
@@ -48,6 +50,14 @@ impl FocusHost for NoHost {
     }
 
     fn select(&self, _: &MountedData) -> Focused {
+        Focused::Unknown
+    }
+
+    fn focus_within(&self, _: &MountedData) -> Probe<bool> {
+        Probe::Unknown
+    }
+
+    fn focus_stop(&self, _: &MountedData, _: Edge) -> Focused {
         Focused::Unknown
     }
 

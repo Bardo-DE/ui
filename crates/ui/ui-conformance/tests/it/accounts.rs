@@ -625,7 +625,12 @@ fn a_fault_without_a_retry_ends_on_done_and_offers_its_extra_action() {
 fn nothing_but_cancel_answers_while_working() {
     let mut harness = start(Working);
     press(&mut harness, ShortcutKey::Enter);
-    assert!(log(&mut harness).is_empty(), "Return answers nothing");
+    assert_eq!(
+        log(&mut harness),
+        ["cancel"],
+        "Cancel has the keyboard, and takes its own Return"
+    );
+    let mut harness = start(Working);
     press(&mut harness, ShortcutKey::Escape);
     assert_eq!(log(&mut harness), ["cancel"]);
 }

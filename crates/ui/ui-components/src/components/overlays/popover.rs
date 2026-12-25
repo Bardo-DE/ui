@@ -21,6 +21,7 @@ use crate::host::resized::WindowResized;
 use crate::root::common::Common;
 use crate::stack::host::{OverlayId, Overlays, use_overlays};
 use crate::stack::layer_stack::{Dismissal, LayerId, LayerStack};
+use crate::stack::roving::Edge;
 use base_machine::time::{FRAME_SLACK, clock::sleep};
 use base_words::Word;
 use dioxus::core::queue_effect;
@@ -547,7 +548,7 @@ pub fn Popover(
     float.show(
         rsx! {
             if inside {
-                {guard(held, Some(entered))}
+                {guard(held, Edge::Last, Some(entered))}
             }
             div {
                 id: common.id.clone(),
@@ -586,7 +587,7 @@ pub fn Popover(
                 div { class: "ds-popover-body", {children} }
             }
             if cycles {
-                {guard(held, Some(entered))}
+                {guard(held, Edge::First, Some(entered))}
             }
         },
         close,

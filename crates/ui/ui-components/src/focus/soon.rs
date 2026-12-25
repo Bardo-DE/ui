@@ -13,6 +13,8 @@ use crate::host::caret::InitialCaret;
 use crate::host::document::use_document_host;
 use crate::host::focused::Focused;
 use crate::host::measure::BUSY_ATTEMPTS;
+use crate::host::probe::Probe;
+use crate::stack::roving::Edge;
 use dioxus::prelude::*;
 use std::rc::Rc;
 use ui_style::busy::wait_out_busy;
@@ -75,6 +77,30 @@ pub fn focus_landing_told(
     spawn(async move {
         let _ = focus_selecting(&element, landing).await;
     });
+}
+
+/// Give the keyboard to the first or last Tab stop inside `element` (`end`), from a task of the
+/// calling scope, as [`focus_soon`] does.
+pub(crate) fn focus_stop_soon(element: Rc<MountedData>, end: Edge) {
+    spawn(async move {
+        let host = use_document_host();
+        // Best-effort, as every focus write here is: the keyboard stays where Tab left it.
+        let _ = retry_busy(|| host.focus().focus_stop(&element, end)).await;
+    });
+}
+
+/// Whether the keyboard is on `element` or inside it, waiting out a busy document as
+/// [`focus_element`] does. `false` when the host cannot say.
+pub(crate) async fn holds_keyboard(element: &MountedData) -> bool {
+    let host = use_document_host();
+    for attempt in 0..BUSY_ATTEMPTS {
+        match host.focus().focus_within(element) {
+            Probe::Found(within) => return within,
+            Probe::Busy => wait_out_busy(attempt).await,
+            Probe::Unknown => return false,
+        }
+    }
+    false
 }
 
 /// Move the focus to `element` and do `landing` with its text, in one host write: the caret

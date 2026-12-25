@@ -94,3 +94,71 @@ fn a_list_that_selects_nothing_leaves_the_arrows_to_what_holds_it() {
     harness.advance(Duration::from_millis(50));
     assert_ne!(harness.text_of(".heard"), before);
 }
+
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn Paged() -> Element {
+    let mut cursor = use_signal(|| 0u32);
+    let mut listed = use_signal(|| 20u32);
+    let row = use_callback(|key: u32| rsx! { div { "Row {key}" } });
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window,
+            div { style: "width:300px; height:200px; display:flex; flex-direction:column",
+                VirtualList::<u32> {
+                    label: "Mail",
+                    keys: (0..listed()).collect::<Vec<u32>>(),
+                    row,
+                    height: RowHeight::Fixed(Px(20.0)),
+                    cursor: Some(cursor()),
+                    onselect: move |key| cursor.set(key),
+                    near_end: |()| {},
+                    total: Some(100),
+                }
+            }
+            button { class: "arrive", style: "width:80px; height:20px", onclick: move |_| listed.set(100), "arrive" }
+            button { class: "move", style: "width:80px; height:20px", onclick: move |_| cursor.set(5), "move" }
+            p { class: "cursor", "{cursor}" }
+        }
+    }
+}
+
+/// What the cursor is once the rest of the list arrives, End having been pressed and then
+/// `meanwhile` done.
+fn cursor_after_end(meanwhile: impl FnOnce(&mut Harness)) -> Option<String> {
+    let mut harness = Harness::new(Paged, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
+    harness.send(Input::key(ShortcutKey::Tab));
+    assert!(harness.focus_of(".ds-virtual-list"), "{}", harness.html());
+    harness.send(Input::key(ShortcutKey::End));
+    harness.advance(Duration::from_millis(50));
+    meanwhile(&mut harness);
+    click(&mut harness, ".arrive");
+    harness.text_of(".cursor")
+}
+
+fn click(harness: &mut Harness, selector: &str) {
+    let at = harness.centre(selector).expect("laid out");
+    harness.send(Input::click(at));
+    harness.advance(Duration::from_millis(100));
+}
+
+#[test]
+fn a_pending_end_is_dropped_once_the_viewer_moves_on_or_no_page_comes() {
+    assert_eq!(cursor_after_end(|_| {}).as_deref(), Some("99"));
+    assert_eq!(
+        cursor_after_end(|harness| click(harness, ".move")).as_deref(),
+        Some("5"),
+        "the cursor moved"
+    );
+    assert_eq!(
+        cursor_after_end(|harness| click(harness, ".ds-virtual-list")).as_deref(),
+        Some("0"),
+        "the list was pressed"
+    );
+    assert_eq!(
+        cursor_after_end(|harness| harness.advance(Duration::from_secs(11))).as_deref(),
+        Some("0"),
+        "the page never came"
+    );
+}

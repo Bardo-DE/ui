@@ -17,6 +17,7 @@ use crate::host::phase::{Observe, Observed, PhaseWrite};
 use crate::host::position::{TextPosition, TextRange};
 use crate::host::probe::Probe;
 use crate::host::reveal::Scrolled;
+use crate::stack::roving::Edge;
 use dioxus::prelude::{EventHandler, MountedData};
 use std::rc::Rc;
 use ui_core::geometry::units::{Point, Px, Rect};
@@ -40,6 +41,11 @@ pub trait FocusHost {
             (focused, _) => focused,
         }
     }
+    /// Whether the keyboard is on `el` or on anything inside it.
+    fn focus_within(&self, el: &MountedData) -> Probe<bool>;
+    /// Give the keyboard to the first or the last Tab stop inside `el` (`end`), or to `el`
+    /// itself when it holds none.
+    fn focus_stop(&self, el: &MountedData, end: Edge) -> Focused;
     /// Where the keyboard goes when a surface that took it is removed.
     fn hand_back(&self) -> &HandBack;
 }

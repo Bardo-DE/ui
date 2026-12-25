@@ -13,7 +13,9 @@ use crate::edit::{
     capture, caret_rect, forget, hit_test, listen, selection_rects, set_ime, visible_height,
 };
 use crate::edit_ime::EditListeners;
-use crate::focus::{blur, caret, focus, focus_placing, place_caret, select_all, selection};
+use crate::focus::{
+    blur, caret, focus, focus_placing, focus_stop, focus_within, place_caret, select_all, selection,
+};
 use crate::focus_keep::{FocusKeeper, hand_back_seam};
 use crate::measure::measure;
 use crate::node_ref::same;
@@ -39,6 +41,7 @@ use ui_components::host::position::{TextPosition, TextRange};
 use ui_components::host::probe::Probe;
 use ui_components::host::reveal::Scrolled;
 use ui_components::prelude::*;
+use ui_components::stack::roving::Edge;
 use ui_host_hooks::TokenSource;
 use ui_host_hooks::clipboard::Clipboard;
 
@@ -217,6 +220,14 @@ impl FocusHost for BlitzFocus {
 
     fn focus_placing(&self, el: &MountedData, at: InitialCaret) -> Focused {
         focus_placing(el, at)
+    }
+
+    fn focus_within(&self, el: &MountedData) -> Probe<bool> {
+        focus_within(el)
+    }
+
+    fn focus_stop(&self, el: &MountedData, end: Edge) -> Focused {
+        focus_stop(el, end)
     }
 
     fn hand_back(&self) -> &HandBack {
