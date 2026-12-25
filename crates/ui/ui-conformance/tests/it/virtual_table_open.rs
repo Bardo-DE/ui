@@ -107,12 +107,12 @@ fn a_double_click_on_a_row_opens_it_and_a_single_click_does_not() {
     // click the second of a pair.
     let mut harness = unfocused(Listening::Yes);
     let at = harness
-        .centre(".ds-vtable-item[data-row=\"7\"]")
-        .expect("row 7");
+        .centre(".ds-vtable-item[data-row=\"3\"]")
+        .expect("row 3, in view with the cursor on row 5");
     harness.send(Input::click(at));
     assert_eq!(opened(&harness), "");
     harness.send(Input::click(at));
-    assert_eq!(opened(&harness), "7,");
+    assert_eq!(opened(&harness), "3,");
 }
 
 #[test]

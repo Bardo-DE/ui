@@ -172,6 +172,7 @@ mod tooltip_hooked;
 mod tray_menu;
 mod user_layer;
 mod virtual_list;
+mod virtual_list_away;
 mod virtual_list_exit;
 mod virtual_list_heights;
 mod virtual_list_keys;

@@ -24,6 +24,14 @@ pub struct ScrollerRef {
     /// An offset asked for before the element mounted: written once it has.
     asked: Signal<Option<Px>>,
     host: CopyValue<HostRef>,
+    stood: CopyValue<Stood>,
+}
+
+/// Where a scroller stood when it was last drawn, and whether its box has been gone since.
+#[derive(Debug, Clone, Copy, Default)]
+struct Stood {
+    at: Px,
+    away: bool,
 }
 
 /// The document host, as a value a `Copy` handle can hold.
@@ -53,6 +61,7 @@ pub fn use_scroller() -> ScrollerRef {
             let host = Rc::clone(&host);
             move || CopyValue::new(HostRef(host))
         }),
+        stood: use_hook(|| CopyValue::new(Stood::default())),
     };
     use_effect(move || {
         let Some(mounted) = node() else {
@@ -65,10 +74,9 @@ pub fn use_scroller() -> ScrollerRef {
         }
         handle.flush_asked();
     });
-    let away = use_hook(|| CopyValue::new(false));
     use_effect(move || {
         if let Some(observed) = seen() {
-            handle.follow(observed, away);
+            handle.follow(observed);
         }
     });
     handle
@@ -108,28 +116,40 @@ impl ScrollerRef {
     }
 
     /// What the document shows after a layout. A scroller whose box is gone (its pane is away)
-    /// reports nothing to show and has lost its offset: the model keeps the place, and writes it
-    /// back when the box returns.
-    fn follow(&self, observed: Scroll, mut away: CopyValue<bool>) {
-        let held = *self.scroll.peek();
+    /// has nothing to show and has lost its offset, which it may have said already
+    /// ([`ScrollerRef::heard`]): the model goes back to where it last stood, and writes that when
+    /// the box returns.
+    fn follow(&self, observed: Scroll) {
+        let (mut scroll, mut stood) = (self.scroll, self.stood);
+        let held = *scroll.peek();
+        let was = *stood.peek();
         if observed.viewport.0 <= 0.0 && held.viewport.0 > 0.0 {
-            away.set(true);
+            stood.set(Stood { away: true, ..was });
+            if held.offset != was.at {
+                scroll.set(Scroll {
+                    offset: was.at,
+                    ..held
+                });
+            }
             return;
         }
-        let mut scroll = self.scroll;
-        if *away.peek() {
-            away.set(false);
-            if observed.offset != held.offset {
-                scroll.set(Scroll {
-                    offset: held.offset,
-                    ..observed
-                });
-                self.write(held.offset);
-                return;
+        let now = if was.away {
+            Scroll {
+                offset: was.at,
+                ..observed
             }
+        } else {
+            observed
+        };
+        stood.set(Stood {
+            at: now.offset,
+            away: false,
+        });
+        if held != now {
+            scroll.set(now);
         }
-        if held != observed {
-            scroll.set(observed);
+        if now.offset != observed.offset {
+            self.write(now.offset);
         }
     }
 
@@ -187,6 +207,10 @@ impl ScrollerRef {
 
     /// Queue the write for the frame phase, or keep it until the element mounts.
     fn write(&self, offset: Px) {
+        let mut stood = self.stood;
+        if stood.peek().away {
+            stood.with_mut(|stood| stood.at = offset);
+        }
         let mut asked = self.asked;
         let Some(mounted) = self.node.peek().clone() else {
             asked.set(Some(offset));

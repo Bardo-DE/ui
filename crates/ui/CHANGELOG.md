@@ -1,5 +1,12 @@
 # Changes
 
+## v0.2.3
+
+Fixed:
+- Resizing the window with a menu open no longer panics when the menu stays where it was.
+- A scroller whose pane is away (`SplitView { only }`) is where it was when the pane is drawn again.
+- A `VirtualList` drawn with its cursor in view is not scrolled to put the cursor at the top.
+
 ## v0.2.2
 
 Added:

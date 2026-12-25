@@ -206,3 +206,35 @@ fn a_press_outside_a_panel_gives_the_keyboard_back_to_what_opened_it() {
     assert_eq!(harness.count("#query"), 0, "{}", harness.html());
     assert!(harness.focus_of("#list"), "{}", harness.html());
 }
+
+/// A menu hung from an element, which a resize of the window leaves where it was.
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn Hanging() -> Element {
+    let mut from = use_signal(|| None::<MountedRef>);
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window, extent: RootExtent::Window,
+            button { onmounted: move |event| from.set(Some(MountedRef(event.data()))), "More" }
+            if let Some(from) = from() {
+                Menu::<usize> {
+                    placement: MenuPlacement::Popup,
+                    anchor: Anchor::Mounted(from),
+                    items: vec![MenuItem::new(0, "Open"), MenuItem::new(1, "Quit")],
+                    onpick: |_| {},
+                    onclose: |()| {},
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_menu_stands_through_a_resize_of_the_window() {
+    let mut harness = started(Hanging);
+    assert_eq!(harness.count(".ds-menu"), 1, "{}", harness.html());
+    harness.resize_window(Extent::new(660, 400));
+    harness.advance(ms(300));
+    assert_eq!(harness.count(".ds-menu"), 1, "{}", harness.html());
+}

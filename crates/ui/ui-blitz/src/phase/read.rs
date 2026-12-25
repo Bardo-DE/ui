@@ -29,14 +29,23 @@ pub(crate) fn border_box(doc: &BaseDocument, node: NodeId) -> Option<Rect> {
 }
 
 /// `node`'s own scroll state: the offset, the height it shows (its border box less its borders) and
-/// the content's length, which is the height plus how far the content can scroll. `None` when the
-/// node is gone.
+/// the content's length, which is the height plus how far the content can scroll. With `display:none`
+/// on it or around it there is no box, whatever the last layout left: it shows nothing. `None` when
+/// the node is gone.
 #[expect(
     clippy::cast_possible_truncation,
     reason = "layout and pointer lengths are far inside f32's exact range"
 )]
 pub(crate) fn scroll_of(doc: &BaseDocument, node: NodeId) -> Option<Scroll> {
     let found = doc.get_node(node)?;
+    let boxless =
+        std::iter::successors(Some(found), |node| doc.get_node(node.parent?)).any(|node| {
+            node.display_style()
+                .is_some_and(|display| display.is_none())
+        });
+    if boxless {
+        return Some(Scroll::default());
+    }
     let layout = found.final_layout();
     let viewport = layout.size.height - layout.border.top - layout.border.bottom;
     Some(Scroll {

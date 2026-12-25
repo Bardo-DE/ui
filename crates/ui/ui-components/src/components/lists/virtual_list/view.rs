@@ -403,7 +403,10 @@ pub(crate) fn use_cursor_reveal<K: Clone + PartialEq + 'static>(
     let mut long = use_hook(|| CopyValue::new(content));
     long.set(content);
     use_effect(use_reactive((&key,), move |(key,)| {
-        let _ = measured();
+        // Before that nothing is in view and every row would seem to need scrolling to.
+        if !measured() {
+            return;
+        }
         if let (Some(_), Some(span)) = (key, *span.peek()) {
             scroller.reveal_in(span, *long.peek());
         }

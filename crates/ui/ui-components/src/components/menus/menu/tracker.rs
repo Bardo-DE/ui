@@ -228,7 +228,8 @@ impl Tracker {
     /// closes, and after a pick that keeps the menu open.
     pub(crate) fn refocus(&self) {
         if let Some(panel) = self.hands.panel.peek().clone() {
-            spawn(async move {
+            // The menu's own task: an effect asks for this too, where no scope is current.
+            spawn_in(self.hands.scope, async move {
                 sleep(FRAME_SLACK).await;
                 let _ = crate::focus::soon::focus_element(&panel.0).await;
             });
