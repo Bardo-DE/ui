@@ -90,15 +90,18 @@ impl FocusKeeper {
     }
 
     /// The candidates to fall back on once the element now focused is removed: those of the
-    /// element that had the keyboard, then the one under the pointer. When that element is
-    /// already gone (a menu replaced by the part its row opened), it was only passing the
-    /// keyboard on, so the opener it came from stays the one to return to.
+    /// element that had the keyboard, then the one under the pointer, then what was to be
+    /// returned to before that. So a keyboard that moved about inside a sheet or a popover still
+    /// finds what had it before the surface opened. When the element that had it is already gone
+    /// (a menu replaced by the part its row opened), it was only passing the keyboard on, so the
+    /// history stands as it was.
     fn before_next(&self, doc: &BaseDocument) -> Candidates {
-        match self.seen.held() {
+        let newer = match self.seen.held() {
             Some(seen) if seen.node.is_here(doc) => seen.candidates.then(&under_pointer(doc)),
-            Some(_) => self.before.clone(),
+            Some(_) => return self.before.clone(),
             None => under_pointer(doc),
-        }
+        };
+        newer.then(&self.before).live_once(doc)
     }
 
     /// Record that `surface`, removed with the keyboard, gives it to `opener`, or to `fallback`

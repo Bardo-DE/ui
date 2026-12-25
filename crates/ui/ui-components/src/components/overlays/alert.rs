@@ -16,8 +16,10 @@
 //! keyboard starts on the default button. Blitz synthesises no click from a key, and each key
 //! taken here is prevented, so a browser's synthesised click cannot press a button twice.
 //!
-//! Where it stands: `Flow::Floating` (the default) is a `Sheet` in the overlay, centred in the
-//! whole root (a full window); `Flow::Inline` draws the same panel where the caller renders it,
+//! Where it stands: `Flow::Floating` (the default) is a modal `Sheet` in the overlay, centred in
+//! the whole root (a full window): nothing behind it takes a press, wheel or key until it is
+//! answered, and a second alert stands over the first, which answers again once the second is gone.
+//! `Flow::Inline` draws the same panel where the caller renders it,
 //! covering the nearest positioned ancestor (a control-center popover) and catching the pointer
 //! for the popover under it, with no layer of its own on the stack.
 //!
@@ -54,7 +56,7 @@ use crate::components::overlays::alert_model::{
 };
 use crate::components::overlays::alert_words::Words;
 use crate::components::overlays::flow::Flow;
-use crate::components::overlays::sheet::Sheet;
+use crate::components::overlays::sheet::{Sheet, SheetModality};
 use crate::components::overlays::sheet_attach::Attach;
 use crate::components::overlays::sheet_width::SheetWidth;
 use crate::focus::soon::focus_soon;
@@ -141,10 +143,14 @@ pub fn Alert(
     match flow {
         Flow::Floating => {
             let escape = words.clone();
+            let enter = words.clone();
             rsx! {
                 Sheet {
                     label: title,
                     onclose: move |()| escape.answer(AlertInput::Escape),
+                    // Return with the keyboard on the panel itself, outside the column.
+                    on_return: move |()| enter.answer(AlertInput::Return),
+                    modality: SheetModality::Modal,
                     shown,
                     on_hidden,
                     attach: Attach::Centre,

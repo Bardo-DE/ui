@@ -411,8 +411,8 @@ pub fn emphasis_word(strong: bool) -> &'static str {
 
 /// `data-modality` on `.ds`: `keyboard` after a key (focus rings show), `pointer` after a pointer.
 ///
-/// blitz-dom hard-codes `:focus-visible` and `:focus-within` to false and a click does not focus
-/// a button (spike S12), so the focus ring is `.ds[*|data-modality=keyboard] :focus` and the host
+/// blitz-dom never matches `:focus-within`, `:focus-visible` says only how one node got the focus,
+/// and a click does not focus a button (spike S12), so the focus ring is `.ds[*|data-modality=keyboard] :focus` and the host
 /// says which modality is current.
 #[must_use]
 pub fn modality_word(keyboard: bool) -> &'static str {

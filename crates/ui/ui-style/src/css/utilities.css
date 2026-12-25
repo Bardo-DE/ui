@@ -3,7 +3,10 @@
    has the generated PNG. */
 
 /* One line, clipped, fading out at the end: the ellipsis Blitz cannot draw (spike S13). */
-.ds-truncate{white-space:nowrap;overflow:hidden;min-width:0;mask-image:linear-gradient(to right,#000 calc(100% - 1.5em),transparent)}
+.ds-truncate{--fade-to:to right;white-space:nowrap;overflow:hidden;min-width:0;unicode-bidi:plaintext;mask-image:linear-gradient(var(--fade-to),#000 calc(100% - 1.5em),transparent)}
+/* A line that reads right to left keeps its start at the right and is cut, and fades, at the
+   left. The element says so with `dir="rtl"` (`ui_core::text::base::dir_of`). */
+.ds-truncate[*|dir=rtl]{--fade-to:to left}
 /* Machine facts in the data face, a size smaller (`S:56`; .86em, as
    the data face is Inter and not a wide monospace). */
 .ds-mono{font-family:var(--font-data);font-size:var(--fs-mono);letter-spacing:var(--tracking-mono);font-variant-numeric:tabular-nums}

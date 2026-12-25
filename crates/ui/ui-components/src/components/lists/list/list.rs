@@ -10,8 +10,8 @@
 //! `PinTiles` does not). Only the grip starts a drag, so a press on the row is still the row's.
 
 use crate::components::lists::list::entry::{ListEntry, SetPlace};
-use crate::components::lists::list::keys::{ListKey, labelled, list_key, moved};
-use crate::components::lists::list::model::{ListItem, ListStyle};
+use crate::components::lists::list::keys::{ListKey, labelled, list_key, moved, unchorded};
+use crate::components::lists::list::model::{ListItem, ListRole, ListStyle};
 use crate::components::lists::list::reorder::{held_to, stand};
 use crate::components::lists::order::moved as reordered;
 use crate::focus::soon::focus_soon;
@@ -108,21 +108,29 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
     let listed = items.clone();
     let cursor_key = cursor.clone();
     let onkey = move |event: KeyboardEvent| {
-        let Some(act) = list_key(&event.key(), event.modifiers()) else {
+        let (key, modifiers) = (event.key(), event.modifiers());
+        let Some(act) = list_key(&key, modifiers).filter(|_| unchorded(&key, modifiers)) else {
             return;
+        };
+        // A key the list answers goes no further: the application's own reading of it would act a
+        // second time.
+        let answered = || {
+            event.prevent_default();
+            event.stop_propagation();
         };
         match act {
             ListKey::Move(rove) => {
                 if let (Some(key), Some(onselect)) =
                     (moved(&listed, cursor_key.as_ref(), rove), onselect)
                 {
-                    event.prevent_default();
+                    answered();
                     onselect.call(key);
                 }
             }
+            ListKey::Page(_) => {}
             ListKey::Pick => {
                 if let (Some(key), Some(onpick)) = (cursor_key.clone(), onpick) {
-                    event.prevent_default();
+                    answered();
                     onpick.call(key);
                 }
             }
@@ -134,18 +142,25 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
                     found
                 });
                 if let (Some(key), Some(onselect)) = (found, onselect) {
+                    answered();
                     onselect.call(key);
                 }
             }
         }
     };
     let away = (!held()).then_some("away");
+    let rowless = items.iter().all(|item| item.role != ListRole::Row);
+    let unrested = cursor
+        .as_ref()
+        .is_none_or(|cursor| items.iter().all(|item| item.key != *cursor));
     rsx! {
         div {
             class: common.class("ds-list"),
             id: common.id.clone(),
             role: "listbox",
-            tabindex: "0",
+            // A list with no rows is no Tab stop: there is nothing to do in it.
+            tabindex: if rowless { "-1" } else { "0" },
+            "data-cursor": unrested.then_some("none"),
             "aria-label": common.aria_label.clone().unwrap_or(label),
             "data-style": style.drawn().slug(),
             "data-sidebar-size": (style == ListStyle::SourceList).then(|| sidebar.slug()),

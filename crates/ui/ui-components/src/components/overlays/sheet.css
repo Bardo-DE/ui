@@ -24,6 +24,9 @@
 .ds-sheet-stage{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:var(--s-36) 0; pointer-events:none; }
 .ds-sheet[*|data-attach=centre]{ position:relative; top:auto; left:auto; right:auto; margin:0; max-height:100%; border-radius:var(--r-panel); }
 
+/* The Tab guards on each side of a sheet: focusable, nothing to see. */
+.ds-sheet-guard{ position:absolute; width:0; height:0; overflow:hidden; outline:none; }
+
 /* Within (`Attach::Within`): the stage is the pane's own box (left, top, width and height inline,
    in the overlay's coordinates). The sheet stands in it by flex, centred across the pane,
    `min(560px, 88%)` of the pane wide, `--s-12` below its top edge and as tall as its content up

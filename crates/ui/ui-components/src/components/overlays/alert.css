@@ -3,8 +3,8 @@
    the polkit prompt's, the optional caller-supplied hero icon at 64 (a Critical alert badges it
    with a 20 px warning glyph at the lower right), the title in the display face at
    `--fs-title-2` 17/700, the body in `--fs-control` in the soft ink, then the footer: one or two
-   buttons side by side at equal width 8 apart, 18 below, the default on the right (the first
-   button is last on screen), or three or more stacked, the default on top, all at the Regular
+   buttons side by side at equal width 8 apart (one that needs more is wider), 18 below, the
+   default on the right (the first button is last on screen), or three or more stacked, the default on top, all at the Regular
    size (the ladder's 28). The default button is the accent one; another is the plain one, or, for a destructive
    action, a Danger whose label is red at rest as well as on hover. The panel's entrance and exit
    are the sheet's. Nothing behind it is dimmed.
@@ -18,10 +18,12 @@
 .ds-alert-title{ font-family:var(--font-display); font-size:var(--fs-title-2); font-weight:700; line-height:1.25; color:var(--ink); }
 .ds-alert-body{ margin-top:var(--s-6); font-size:var(--fs-control); line-height:1.45; color:var(--ink-soft); }
 .ds-alert-footer{ display:flex; gap:var(--s-8); align-self:stretch; margin-top:var(--s-18); }
-.ds-alert-footer[*|data-layout=row]{ flex-direction:row-reverse; }
+.ds-alert-footer[*|data-layout=row]{ flex-direction:row-reverse; flex-wrap:wrap; }
 .ds-alert-footer[*|data-layout=stack]{ flex-direction:column; }
-.ds-alert-slot{ display:flex; flex:1; min-width:0; }
-.ds-alert-slot .ds-button{ width:100%; justify-content:center; }
+/* A slot is never narrower than its button's words and padding: two that do not fit side by side
+   take a line each, the default first. */
+.ds-alert-slot{ display:flex; flex:1; }
+.ds-alert-slot .ds-button{ flex:1 0 auto; justify-content:center; }
 /* A destructive action that is not the default is filled danger with its own ink: the red as
    text on the raised ground measured about 3.5:1 in dark, the filled pair clears 4.5:1 in both
    schemes. The hover and pressed states keep the pair (they outrank the button's own wash). */

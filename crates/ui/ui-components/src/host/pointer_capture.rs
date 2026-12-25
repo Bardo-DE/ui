@@ -58,10 +58,19 @@ impl std::fmt::Debug for PointerCapture {
 /// Capture handle for the element that calls [`PointerCapture::on_mounted`]; `on_pointer` hears
 /// each captured move and the release.
 pub fn use_pointer_capture(on_pointer: impl FnMut(CapturedPointer) + 'static) -> PointerCapture {
+    let element = use_signal(|| None);
+    let host = use_hook(use_document_host);
+    let sink = use_callback(on_pointer);
+    let held = Rc::clone(&host);
+    use_drop(move || {
+        if let Some(edit) = held.edit() {
+            edit.release(sink);
+        }
+    });
     PointerCapture {
-        element: use_signal(|| None),
-        host: use_hook(|| CopyValue::new(use_document_host())),
-        sink: use_callback(on_pointer),
+        element,
+        host: use_hook(|| CopyValue::new(host)),
+        sink,
     }
 }
 

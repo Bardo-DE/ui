@@ -8,6 +8,10 @@
 //! out. A click on the strip pins it (`onpin`). The panel renders in place, not through the overlay
 //! host, because it is the sidebar itself, so its children stay mounted whether it is pinned,
 //! peeking or hidden.
+//!
+//! Where the window has no room for it (`Arrangement`), the application keeps it unpinned and
+//! opens it over the content with `open`, from a button or a shortcut: it slides in as a peek
+//! does and stays until `on_close` is asked for, by a press outside it or Escape inside it.
 
 use crate::components::app::hover_open::use_hover_open;
 use crate::root::common::Common;
@@ -44,11 +48,13 @@ pub fn EdgePeek(
     label: String,
     pinned: bool,
     onpin: EventHandler<()>,
+    #[props(default)] open: bool,
+    #[props(default)] on_close: EventHandler<()>,
     #[props(default)] common: Common,
     children: Element,
 ) -> Element {
     let hover = use_hover_open(HoverProfile::Label);
-    let peeking = hover.shown();
+    let peeking = hover.shown() || open;
     let wanted = if pinned { false } else { peeking };
     let slide = use_spring_presence(Some(wanted), None, Anim::SlideR);
     let side = match (side_state(pinned, peeking), slide.drawn()) {
@@ -71,6 +77,17 @@ pub fn EdgePeek(
                 },
             }
         }
+        if open && !pinned {
+            div {
+                class: "ds-edge-catch",
+                "aria-hidden": "true",
+                onpointerdown: move |event: PointerEvent| {
+                    event.stop_propagation();
+                    event.prevent_default();
+                    on_close.call(());
+                },
+            }
+        }
         nav {
             id: common.id.clone(),
             class,
@@ -81,6 +98,13 @@ pub fn EdgePeek(
             onmounted: move |event| common.mounted(event),
             onpointerenter: move |_| hover.enter_card(),
             onpointerleave: move |_| hover.leave_card(),
+            onkeydown: move |event: KeyboardEvent| {
+                if open && !pinned && event.key() == Key::Named(NamedKey::Escape) {
+                    event.prevent_default();
+                    event.stop_propagation();
+                    on_close.call(());
+                }
+            },
             ..data,
             {children}
         }

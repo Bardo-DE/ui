@@ -4,16 +4,22 @@
    buttons, a run of chips). In a group the rows are one card with a hairline between them. A disabled row draws at
    the disabled .35 and takes no pointer. */
 
-.ds-field-row{ display:flex; align-items:center; gap:var(--s-12); box-sizing:border-box; min-height:var(--row-compact-h); padding:var(--s-6) var(--s-12); min-width:0; }
+.ds-field-row{ display:flex; flex-wrap:wrap; align-items:center; column-gap:var(--s-12); row-gap:var(--s-6); box-sizing:border-box; min-height:var(--row-compact-h); padding:var(--s-6) var(--s-12); min-width:0; }
 .ds-field-row-leading{ display:grid; place-items:center; flex:none; width:var(--row-icon-tile); }
 .ds-field-row-leading[*|data-leading=avatar]{ width:var(--row-avatar); }
 .ds-field-row-leading[*|data-leading=avatar] > .ds-avatar{ width:var(--row-avatar); height:var(--row-avatar); }
-/* The label never shrinks below its words: the control side shrinks and wraps. A long help line is
-   held to 60 % of the row so it wraps rather than crowding the control out. */
+/* The label never shrinks below its words. A control that does not fit beside it goes onto a line
+   of its own below, so it never covers the label or leaves the card; in a form row the controls
+   first wrap among themselves beside the label. A long help line is held to 60 % of the row so it
+   wraps rather than pushing the control down. */
 .ds-field-row-label{ display:flex; flex-direction:column; flex:1 0 auto; max-width:60%; }
 .ds-field-row-title{ font-size:var(--fs-control); color:var(--ink); line-height:1.3; }
 .ds-field-row-help{ font-size:var(--fs-help); color:var(--ink-faint); line-height:1.3; }
-.ds-field-row-control{ display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; flex:0 1 auto; gap:var(--s-8); min-width:0; }
+.ds-field-row-control{ display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; flex:0 1 auto; gap:var(--s-8); max-width:100%; }
+.ds-field-row-control > *{ max-width:100%; }
+/* A segmented control wider than the whole row shares it out and cuts its words, never the card. */
+.ds-field-row-control > .ds-segmented{ grid-auto-columns:minmax(0,1fr); }
+.ds-field-row-control > .ds-segmented > .ds-segmented-segment{ min-width:0; overflow:hidden; }
 .ds-field-row[*|data-layout=setting] > .ds-field-row-control{ margin-inline-start:auto; }
 .ds-field-row[*|data-layout=form]{ padding-left:0; }
 .ds-field-row[*|data-layout=form] .ds-field-row-label{ flex:none; width:120px; align-items:flex-end; text-align:end; }

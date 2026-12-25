@@ -19,7 +19,7 @@ use crate::host::probe::Probe;
 use crate::host::reveal::Scrolled;
 use dioxus::prelude::{EventHandler, MountedData};
 use std::rc::Rc;
-use ui_core::geometry::units::{Point, Rect};
+use ui_core::geometry::units::{Point, Px, Rect};
 
 /// Moving the keyboard focus into and out of an element, and where it goes when its holder leaves.
 pub trait FocusHost {
@@ -89,11 +89,17 @@ pub trait EditHost {
     fn caret_rect(&self, surface: &MountedData, at: &TextPosition) -> Probe<Rect>;
     /// The boxes a selection covers, one per line of text and one per whole atom.
     fn selection_rects(&self, surface: &MountedData, range: &TextRange) -> Probe<Vec<Rect>>;
+    /// How much of the surface's height can be seen at once: the shortest of the window and the
+    /// boxes around the surface.
+    fn visible_height(&self, surface: &MountedData) -> Probe<Px>;
     /// The clipboard, with its HTML when it has any. Call from a handler.
     fn paste(&self) -> Option<Pasted>;
     /// Route every pointer move and the release to `sink` until the button comes up, wherever the
     /// pointer is: called at a press on the surface.
     fn capture(&self, surface: &MountedData, sink: EventHandler<CapturedPointer>) -> Probe<()>;
+    /// Stop routing the pointer to `sink`, if it holds it: whoever captured calls this as it
+    /// unmounts, since a sink is not callable once its component is gone.
+    fn release(&self, sink: EventHandler<CapturedPointer>);
     /// The window's IME.
     fn ime(&self) -> &dyn ImeHost;
 }

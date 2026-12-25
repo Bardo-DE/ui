@@ -62,6 +62,7 @@
 .ds-menu-swatch[*|data-tag=purple]{ background:var(--tag-purple); }
 .ds-menu-swatch[*|data-tag=pink]{ background:var(--tag-pink); }
 .ds-menu-swatch[*|data-tag=brown]{ background:var(--tag-brown); }
+.ds-menu-swatch[*|data-tag=gray]{ background:var(--tag-gray); }
 
 /* Disabled (design/13 section 13.3.3): opacity .35, not selectable. */
 .ds-menu-item[*|aria-disabled=true]{ opacity:.35; }

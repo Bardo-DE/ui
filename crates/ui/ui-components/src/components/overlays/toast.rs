@@ -15,7 +15,8 @@
 //!
 //! While a sheet or a peek is up the toast sits at the top right, where the Mac's banners sit,
 //! instead of the bottom right: a sheet's buttons are at its bottom, and a toast over them would
-//! take the next press (its hold pauses under a still pointer).
+//! take the next press (its hold pauses under a still pointer). An alert is not one of these: it
+//! stands in the middle and the toast keeps its place under it.
 
 use crate::components::overlays::swipe_glue::use_swipe_glue;
 use crate::stack::host::use_overlays;
@@ -70,7 +71,7 @@ pub fn ToastHost() -> Element {
         return rsx! {};
     };
     let (text, action) = last.peek().clone();
-    let place = if overlays.shown_on(ZLayer::Peek) {
+    let place = if overlays.open_on(ZLayer::Peek) {
         "top"
     } else {
         "bottom"

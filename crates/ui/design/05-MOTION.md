@@ -652,9 +652,10 @@ keyframe that moves nothing (a fade, a colour, a ring draining), `CrossFade(In)`
 arrival, `CrossFade(Out)` (`menu-out`) for a departure, `Still` (`hold`) for an emphasis (a bump,
 a shake, a pop). The pulse classes play the form under `.ds[data-motion=reduced]`, and a data
 test (`every_moving_keyframe_has_a_still_reduced_form`) fails any moving keyframe without a still
-form. Springs under Reduced are critically damped and take no thrown velocity; tracking stays
-1:1. The sheet, the edge panel and the pane switcher only cross-fade under Reduced (their
-transforms are dropped); the knob, the thumb and the ring still move, critically damped.
+form. A spring that places something (a pane's width, a knob, a thumb) does not move
+under Reduced: it stands at its target at once; tracking stays 1:1. A spring that only says how far
+a change has come (the pane switcher, the edge panel) still runs, critically damped, and only its
+cross-fade is drawn (the transforms are dropped), as the sheet's keyframes only cross-fade.
 
 A component that writes a moving keyframe in its own stylesheet (not through a pulse class) is
 not reached by the table yet; those keep 60 ms under Reduced (section 3.2) until each is given a

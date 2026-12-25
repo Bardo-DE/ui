@@ -48,9 +48,21 @@ impl SpringMotion {
     }
 
     /// Move toward `target` on the spring `spec` chooses: from where it is at the speed it has,
-    /// or at the contact's release velocity when the touch carries one. Call from a handler or
-    /// an effect.
+    /// or at the contact's release velocity when the touch carries one. Under Reduced motion it
+    /// stands at `target` at once: what this spring places would otherwise slide. Call from a
+    /// handler or an effect.
     pub fn go(self, target: f32, spec: SpringSpec) {
+        if self.level() == MotionLevel::Reduced {
+            self.track(target);
+        } else {
+            self.progress(target, spec);
+        }
+    }
+
+    /// [`go`](Self::go) for a spring that says how far a change has come and places nothing
+    /// itself: it runs under Reduced motion too, where the stylesheet keeps only the cross-fade
+    /// drawn from it.
+    pub fn progress(self, target: f32, spec: SpringSpec) {
         let target = f64::from(target);
         let now = self.state();
         let scale = self.scale.get();
@@ -102,22 +114,40 @@ pub fn use_spring_motion(at: f32, scale: PxPerUnit) -> SpringMotion {
     }
 }
 
+/// [`use_spring`] for a spring that says how far a change has come: it follows `target` by
+/// [`SpringMotion::progress`], so it runs under Reduced motion too.
+#[must_use]
+pub fn use_progress_spring(target: f32, spec: SpringSpec, scale: PxPerUnit) -> SpringFrame {
+    follow(target, spec, scale, SpringMotion::progress)
+}
+
 /// A spring that follows `target`.
 ///
 /// It stands there on mount, and each time `target` changes it springs there from where it is, at
 /// the speed it has, on the spring `spec` chooses (critical for a remote change or a tap, 0.8 for a
-/// throw toward it; critical under Reduced). Asks for frames only while it moves.
+/// throw toward it). Asks for frames only while it moves. Under Reduced motion it stands at the
+/// new target at once ([`SpringMotion::go`]).
 #[must_use]
+pub fn use_spring(target: f32, spec: SpringSpec, scale: PxPerUnit) -> SpringFrame {
+    follow(target, spec, scale, SpringMotion::go)
+}
+
+/// A spring that follows `target`, moved there by `drive`.
 #[expect(
     clippy::float_cmp,
     reason = "a change of the exact value the caller passed is what restarts the spring"
 )]
-pub fn use_spring(target: f32, spec: SpringSpec, scale: PxPerUnit) -> SpringFrame {
+fn follow(
+    target: f32,
+    spec: SpringSpec,
+    scale: PxPerUnit,
+    drive: fn(SpringMotion, f32, SpringSpec),
+) -> SpringFrame {
     let motion = use_spring_motion(target, scale);
     let mut seen = use_hook(|| CopyValue::new(target));
     if *seen.peek() != target {
         seen.set(target);
-        queue_effect(move || motion.go(target, spec));
+        queue_effect(move || drive(motion, target, spec));
     }
     motion.frame()
 }

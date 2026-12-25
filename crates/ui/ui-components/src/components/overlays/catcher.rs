@@ -19,6 +19,9 @@ pub(crate) enum Catcher {
     Pending,
     /// This rect, in the overlay's own coordinates: a press on it reaches the element under it.
     Around(Rect),
+    /// A modal surface's: every press and every wheel turn outside it is taken here and does
+    /// nothing, so the keyboard stays where it is and nothing behind scrolls.
+    Blocking,
 }
 
 impl Catcher {
@@ -26,6 +29,20 @@ impl Catcher {
     pub(crate) fn draw(self, onpress: EventHandler<()>) -> Element {
         match self {
             Catcher::Pending => rsx! {},
+            Catcher::Blocking => rsx! {
+                div {
+                    class: "ds-overlay-catch",
+                    // Preventing the press keeps the renderer from moving the keyboard.
+                    onpointerdown: move |event| {
+                        event.stop_propagation();
+                        event.prevent_default();
+                    },
+                    onwheel: move |event| {
+                        event.stop_propagation();
+                        event.prevent_default();
+                    },
+                }
+            },
             Catcher::Holding => rsx! {
                 div { class: "ds-overlay-catch" }
             },

@@ -53,8 +53,8 @@ pub enum Rule {
     /// is the design system's own, opened by its stylesheet. A consumer's sheets go in `app`
     /// (`ui_style::css::layers::app`).
     LayerDs,
-    /// `:focus-visible` or `:focus-within`, hard-coded false in blitz-dom (spike S12). Focus
-    /// rings are `.ds[*|data-modality=keyboard] :focus`.
+    /// `:focus-visible`, which a page's own rules may use and the kit's rings do not, or
+    /// `:focus-within`, which blitz-dom never matches (spike S12). Focus rings are `.ds[*|data-modality=keyboard] :focus`.
     FocusPseudoClass,
     /// A CSS `stroke` or `fill`: on Blitz SVG paint works only as attributes (spike S6), which
     /// `Glyph` writes.

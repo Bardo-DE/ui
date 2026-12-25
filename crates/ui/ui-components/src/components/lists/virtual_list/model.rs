@@ -107,6 +107,24 @@ pub(crate) fn anchored<K: Eq + Hash>(
         })
 }
 
+/// Where Page Up or Page Down takes the cursor from `at`: as many rows on as `viewport` shows,
+/// less the one that stays in sight, and at least one. From no cursor, as [`roved`] does.
+pub(crate) fn paged(layout: &Layout, at: Option<usize>, viewport: Px, step: Step) -> Option<usize> {
+    let last = layout.len().checked_sub(1)?;
+    let Some(at) = at.map(|at| at.min(last)) else {
+        return roved(None, layout.len(), Rove::Step(step));
+    };
+    let here = layout.top(at).0;
+    let mut to = roved(Some(at), layout.len(), Rove::Step(step))?;
+    loop {
+        let next = roved(Some(to), layout.len(), Rove::Step(step))?;
+        if next == to || (layout.top(next).0 - here).abs() >= viewport.0 {
+            return Some(to);
+        }
+        to = next;
+    }
+}
+
 /// Where the cursor goes from `at` for `rove` among `len` rows; `None` for an empty list. The
 /// cursor stops at the ends.
 pub(crate) fn roved(at: Option<usize>, len: usize, rove: Rove) -> Option<usize> {
@@ -121,7 +139,7 @@ pub(crate) fn roved(at: Option<usize>, len: usize, rove: Rove) -> Option<usize> 
 
 #[cfg(test)]
 mod tests {
-    use super::{Departed, anchored, departed, roved};
+    use super::{Departed, anchored, departed, paged, roved};
     use crate::components::lists::virtual_list::layout::Layout;
     use crate::stack::roving::{Edge, Rove, Step};
     use ui_core::geometry::scroll::Scroll;
@@ -334,5 +352,19 @@ mod tests {
             anchored(&old, &even(30), &new, &even(30), seen(205.0)),
             None
         );
+    }
+
+    #[test]
+    fn a_page_is_the_rows_in_view_less_one() {
+        let layout = Layout::Even {
+            pitch: Px(20.0),
+            len: 12,
+        };
+        let page = |at, step| paged(&layout, at, Px(100.0), step);
+        assert_eq!(page(Some(0), Step::Down), Some(4));
+        assert_eq!(page(Some(4), Step::Up), Some(0));
+        assert_eq!(page(Some(10), Step::Down), Some(11));
+        assert_eq!(page(None, Step::Up), Some(11));
+        assert_eq!(paged(&layout, Some(3), Px(0.0), Step::Down), Some(4));
     }
 }

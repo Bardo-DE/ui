@@ -76,6 +76,8 @@ fn Page() -> Element {
                 }
             }
             if flow == Flow::Floating {
+                button { class: "behind", style: "position:absolute; left:8px; top:8px",
+                    onclick: |_| LOG.write().push("behind".to_owned()), "Behind" }
                 {alert}
             }
             p { class: "log", style: "position:absolute; left:0; bottom:0", {LOG().join(",")} }
@@ -351,4 +353,17 @@ fn an_alert_with_no_buttons_draws_no_footer_and_answers_nothing() {
         "no button to press: {}",
         log(&harness)
     );
+}
+
+#[test]
+fn nothing_behind_a_floating_alert_is_pressed_or_tabbed_to() {
+    let mut harness = start(AlertRole::Normal, Flow::Floating);
+    let behind = harness.centre(".behind").expect("drawn");
+    harness.send(Input::click(behind));
+    harness.advance(Duration::from_millis(20));
+    assert_eq!(log(&harness), "");
+    for _ in 0..4 {
+        press(&mut harness, ShortcutKey::Tab);
+        assert!(!harness.focus_of(".behind"), "{}", harness.html());
+    }
 }

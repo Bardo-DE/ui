@@ -20,6 +20,7 @@ use crate::keys::Keys as WindowKeys;
 use crate::stack::menu_track::types::{MenuTarget, MenuTiming};
 use dioxus::prelude::*;
 use ui_core::geometry::units::Point;
+use ui_core::geometry::units::Px;
 use ui_core::press::Press;
 use ui_core::vocab::Availability;
 
@@ -34,6 +35,9 @@ pub(crate) struct Panel<T: 'static> {
     pub level: Level,
     /// Where in the tree of panels this one is: the root is 0.
     pub depth: u8,
+    /// The left and right edges of this panel's ancestors, the root first, which its submenu
+    /// stays clear of.
+    pub ancestors: Vec<(Px, Px)>,
     /// The pick in flight: while a picked item blinks, its highlight goes out and comes back.
     pub blink: Blink,
     /// The window's keymap, which draws each key equivalent for the platform.
@@ -239,10 +243,12 @@ impl<T: Clone + PartialEq + 'static> Panel<T> {
             return rsx! {};
         };
         let tracker = self.tracker;
+        let ancestors = self.ancestors.clone();
         rsx! {
             SubMenu::<T> {
                 key: "{open.choice}",
                 anchor: open.anchor,
+                ancestors,
                 via: open.via,
                 items: children.clone(),
                 timing,

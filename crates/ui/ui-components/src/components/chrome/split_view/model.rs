@@ -24,6 +24,35 @@ pub enum PaneAt {
     Rest,
 }
 
+/// How a window of a sidebar, a list and a detail beside each other stands at a width.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Arrangement {
+    /// All three side by side. The split views narrow them from their preferred widths to their
+    /// least by themselves (`least_rest`), keeping the widths the person chose for a wider window.
+    Beside,
+    /// The list and the detail side by side; the sidebar is put away and opens over them
+    /// (`EdgePeek`'s `open`).
+    Drawer,
+    /// The list or the detail, one at a time (`SplitView`'s `only`), with a way back that is the
+    /// application's; the sidebar opens over it.
+    Single,
+}
+
+impl Arrangement {
+    /// The arrangement of a window `width` wide whose panes are at least `sidebar`, `list` and
+    /// `detail` wide. A window not measured yet (no width) is `Beside`.
+    #[must_use]
+    pub fn at(width: Px, sidebar: Px, list: Px, detail: Px) -> Self {
+        if width.0 <= 0.0 || width.0 >= sidebar.0 + list.0 + detail.0 {
+            Arrangement::Beside
+        } else if width.0 >= list.0 + detail.0 {
+            Arrangement::Drawer
+        } else {
+            Arrangement::Single
+        }
+    }
+}
+
 /// Whether a pane holds the focus, as far as the view knows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Word)]
 pub enum PaneFocus {
@@ -260,5 +289,15 @@ mod tests {
             DividerDrag::Resize(Px(900.0)),
             "most nine tenths"
         );
+    }
+
+    #[test]
+    fn a_narrowing_window_puts_the_sidebar_away_and_then_shows_one_pane() {
+        let at = |width| super::Arrangement::at(Px(width), Px(212.0), Px(280.0), Px(320.0));
+        assert_eq!(at(0.0), super::Arrangement::Beside);
+        assert_eq!(at(812.0), super::Arrangement::Beside);
+        assert_eq!(at(811.0), super::Arrangement::Drawer);
+        assert_eq!(at(600.0), super::Arrangement::Drawer);
+        assert_eq!(at(599.0), super::Arrangement::Single);
     }
 }

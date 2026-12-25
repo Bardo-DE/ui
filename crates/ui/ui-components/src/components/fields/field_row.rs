@@ -8,7 +8,7 @@
 //! control, so a stack of rows lines its controls up.
 //!
 //! A row may lead with a [`TileFace`] (System Settings' coloured tile, or an avatar). The label
-//! keeps the width its words need; the control side shrinks and wraps instead.
+//! keeps the width its words need; controls that do not fit beside it go below it.
 //!
 //! Markup: `div.ds-field-row[data-layout]` of an optional `span.ds-field-row-leading[data-leading]`,
 //! `span.ds-field-row-label` (`.ds-field-row-title`, `.ds-field-row-help`, which `help_on_request`
@@ -36,7 +36,8 @@ pub enum RowLayout {
 }
 
 /// One row of a form: the `leading` tile or avatar, `label`, the `help` line under it, and the controls in `children`: one, or
-/// several that wrap onto further lines when the row is too narrow for them. A
+/// several that wrap onto further lines when the row is too narrow for them; controls that do not
+/// fit beside the label stand on a line of their own below it. A
 /// disabled or busy row dims its label and takes no pointer.
 #[component]
 pub fn FieldRow(

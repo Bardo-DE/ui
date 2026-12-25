@@ -32,6 +32,7 @@ const SUB_GAP: Px = Px(2.0);
 #[component]
 pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
     anchor: Rect,
+    ancestors: Vec<(Px, Px)>,
     via: Via,
     items: Vec<MenuItem<T>>,
     timing: MenuTiming,
@@ -55,7 +56,11 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
     let pointed = use_hook(|| CopyValue::new(None::<usize>));
     let alive = use_alive();
     let (keyed, opened) = (alive.clone(), alive.clone());
+    // `anchor` has the parent panel's left and width.
+    let mut chain = ancestors.clone();
+    chain.push((anchor.left(), anchor.right()));
     let panel = Panel {
+        ancestors: chain.clone(),
         tracker,
         choices: choices(&items),
         level: Level::Sub,
@@ -71,8 +76,14 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
         alive,
     };
     let want = Placement::new(Side::Right, Align::Start);
-    let at = float.origin(Some(anchor), want, SUB_GAP);
-    let placed = float.placed(Some(anchor), want, SUB_GAP);
+    let mut at = float.origin(Some(anchor), want, SUB_GAP);
+    let mut placed = float.placed(Some(anchor), want, SUB_GAP);
+    if let (Some(rect), Some(bounds)) = (placed.as_mut(), float.bounds())
+        && let Some(left) = clear_of(&chain, rect.size.width, bounds, SUB_GAP)
+    {
+        at.x = left - bounds.left();
+        rect.origin.x = left;
+    }
     let mut reported = use_signal(|| None::<Rect>);
     use_effect(use_reactive!(|placed| {
         if placed.is_some() && *reported.peek() != placed {
@@ -130,5 +141,58 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
     );
     rsx! {
         {child}
+    }
+}
+
+/// Where a submenu `width` wide stands clear of every panel in `chain` (its parent last) and
+/// inside `bounds`: right of its parent, else left of it, else left or right of the whole chain.
+/// `None` when there is no such room, and the plain placement beside the parent stands.
+fn clear_of(chain: &[(Px, Px)], width: Px, bounds: Rect, gap: Px) -> Option<Px> {
+    let &(left, right) = chain.last()?;
+    let first = chain.iter().map(|panel| panel.0.0).fold(left.0, f32::min);
+    let last = chain.iter().map(|panel| panel.1.0).fold(right.0, f32::max);
+    [
+        right.0 + gap.0,
+        left.0 - gap.0 - width.0,
+        first - gap.0 - width.0,
+        last + gap.0,
+    ]
+    .into_iter()
+    .find(|&at| {
+        at >= bounds.left().0
+            && at + width.0 <= bounds.right().0
+            && chain
+                .iter()
+                .all(|panel| at + width.0 <= panel.0.0 || at >= panel.1.0)
+    })
+    .map(Px)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clear_of;
+    use ui_core::geometry::units::{Point, Px, Rect, Size};
+
+    #[test]
+    fn a_third_panel_never_covers_the_first_when_there_is_room_elsewhere() {
+        let bounds = Rect {
+            origin: Point::default(),
+            size: Size {
+                width: Px(800.0),
+                height: Px(600.0),
+            },
+        };
+        let first = (Px(300.0), Px(500.0));
+        let second = (Px(502.0), Px(700.0));
+        // No room right of the second, and left of it is the first: left of both.
+        assert_eq!(
+            clear_of(&[first, second], Px(200.0), bounds, Px(2.0)),
+            Some(Px(98.0))
+        );
+        assert_eq!(
+            clear_of(&[first], Px(200.0), bounds, Px(2.0)),
+            Some(Px(502.0))
+        );
+        assert_eq!(clear_of(&[first, second], Px(400.0), bounds, Px(2.0)), None);
     }
 }

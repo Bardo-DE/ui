@@ -56,6 +56,14 @@ impl EditListeners {
         self.0.borrow_mut().captured = Some(sink);
     }
 
+    /// Stop routing the pointer to `sink`, if it holds it.
+    pub(crate) fn release(&self, sink: EventHandler<CapturedPointer>) {
+        let mut registry = self.0.borrow_mut();
+        if registry.captured == Some(sink) {
+            registry.captured = None;
+        }
+    }
+
     /// The captured surface's sink for `phase`, released with it at the release. `None` when
     /// no surface holds the pointer.
     #[must_use]

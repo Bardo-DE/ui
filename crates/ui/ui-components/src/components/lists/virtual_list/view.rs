@@ -9,11 +9,14 @@
 use crate::components::controls::scroller::handle::{ScrollerRef, use_scroller};
 use crate::components::controls::scroller::view::Scroller;
 use crate::components::lists::list::entry::SetPlace;
-use crate::components::lists::list::keys::{ListKey, list_key};
+use crate::components::lists::list::keys::{ListKey, list_key, unchorded};
 use crate::components::lists::list::list::node_key;
 use crate::components::lists::virtual_list::layout::Layout;
-use crate::components::lists::virtual_list::model::{Change, RowHeight, anchored, departed, roved};
+use crate::components::lists::virtual_list::model::{
+    Change, RowHeight, anchored, departed, paged, roved,
+};
 use crate::root::common::Common;
+use crate::stack::roving::{Edge, Rove};
 use base_words::Word;
 use dioxus::prelude::*;
 use std::hash::Hash;
@@ -60,8 +63,13 @@ struct Memory<K> {
 /// `keys`, each drawn by `row` only while it is within the viewport (and `overscan` rows around
 /// it); `overscan` is how many rows, `None` for a viewport's worth (and at least four). `height` is every row's height, one for all or one per key. `cursor` is the key the owner's keys rest on: it is kept
 /// in view, and the arrow keys, Home and End ask `onselect` to move it, Enter and Space ask
-/// `onpick`. `near_end` is called when fewer than `page_rows` rows lie below the viewport, and
-/// again when the list grows and it is still so. A row's content must fit its height.
+/// `onpick`, and Page Up and Page Down move it a screenful. A key the list answers goes no
+/// further; a named key held with a modifier is left to the application. `near_end` is called when
+/// fewer than `page_rows` rows lie below the viewport, and again when the list grows and it is
+/// still so. A row's content must fit its height.
+///
+/// `total` is how many rows the whole list has, for an owner that lists them a page at a time:
+/// End then asks `near_end` until that many are listed and selects the last.
 ///
 /// A key the owner stops listing while its row is mounted plays `exit` where it stood and the
 /// rows below heal, unless `change` says the keys were replaced: then the row is gone at once. A
@@ -78,6 +86,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
     #[props(default)] onpick: Option<EventHandler<K>>,
     #[props(default)] near_end: Option<EventHandler<()>>,
     #[props(default = PAGE_ROWS)] page_rows: usize,
+    #[props(default)] total: Option<usize>,
     #[props(default = Exit::Row)] exit: Exit,
     #[props(default)] change: Change,
     #[props(default)] common: Common,
@@ -110,7 +119,16 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
             )
         },
     ));
-    use_paging(scroller, &layout, page_rows, near_end);
+    // Whether End was asked for and the last row is not listed yet.
+    let seeking = use_hook(|| CopyValue::new(false));
+    let last_listed = use_callback(move |()| {
+        let last = memory.peek().keys.last().cloned();
+        if let (Some(last), Some(onselect)) = (last, onselect) {
+            onselect.call(last);
+        }
+    });
+    let sought = total.map(|total| (seeking, total, last_listed));
+    use_paging(scroller, &layout, page_rows, near_end, sought);
     let end = window().end.min(len);
     let start = window().start.min(end);
     let roster = use_roster_from(
@@ -176,26 +194,56 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
         cursor_at.map(|at| (keys[at].clone(), layout.span(at))),
     );
     let onkeydown = move |event: KeyboardEvent| {
-        let Some(act) = list_key(&event.key(), event.modifiers()) else {
+        let (key, modifiers) = (event.key(), event.modifiers());
+        let Some(act) = list_key(&key, modifiers).filter(|_| unchorded(&key, modifiers)) else {
             return;
         };
+        let mut seeking = seeking;
+        seeking.set(false);
         let held = memory.peek();
         let at = held.cursor;
-        let keys = &held.keys;
-        match act {
-            ListKey::Move(rove) => {
-                if let (Some(to), Some(onselect)) = (roved(at, keys.len(), rove), onselect) {
-                    event.prevent_default();
-                    onselect.call(keys[to].clone());
+        let len = held.keys.len();
+        let to = match act {
+            ListKey::Move(Rove::Edge(Edge::Last))
+                if total.is_some_and(|total| total > len)
+                    && near_end.is_some()
+                    && onselect.is_some() =>
+            {
+                event.prevent_default();
+                event.stop_propagation();
+                seeking.set(true);
+                if len > 0 {
+                    scroller.reveal(held.layout.span(len - 1));
                 }
+                drop(held);
+                if let Some(near_end) = near_end {
+                    near_end.call(());
+                }
+                return;
+            }
+            ListKey::Move(rove) => roved(at, len, rove),
+            ListKey::Page(step) => {
+                let viewport = scroller.scroll().peek().viewport;
+                paged(&held.layout, at, viewport, step)
             }
             ListKey::Pick => {
                 if let (Some(at), Some(onpick)) = (at, onpick) {
+                    let key = held.keys[at].clone();
+                    drop(held);
                     event.prevent_default();
-                    onpick.call(keys[at].clone());
+                    event.stop_propagation();
+                    onpick.call(key);
                 }
+                return;
             }
-            ListKey::Jump(_) => {}
+            ListKey::Jump(_) => return,
+        };
+        if let (Some(to), Some(onselect)) = (to, onselect) {
+            let key = held.keys[to].clone();
+            drop(held);
+            event.prevent_default();
+            event.stop_propagation();
+            onselect.call(key);
         }
     };
     let data = common.data_attributes();
@@ -205,7 +253,9 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
             class: common.class("ds-virtual-list"),
             id: common.id.clone(),
             role: "listbox",
-            tabindex: "0",
+            // A list with no rows is no Tab stop: there is nothing to do in it.
+            tabindex: if len == 0 { "-1" } else { "0" },
+            "data-cursor": cursor_at.is_none().then_some("none"),
             "aria-label": common.aria_label.clone().unwrap_or(label),
             onkeydown,
             ..data,
@@ -329,12 +379,15 @@ fn use_anchor<K: 'static>(scroller: ScrollerRef, memory: CopyValue<Memory<K>>, a
     }));
 }
 
-/// Report the end of the list coming near, and again when the list grows and it still is.
+/// Report the end of the list coming near, and again when the list grows and it still is. With
+/// `sought` set (End was pressed, the whole list being `total` long) keep asking until it is all
+/// listed, then select the last row.
 fn use_paging(
     scroller: ScrollerRef,
     layout: &Layout,
     page_rows: usize,
     near_end: Option<EventHandler<()>>,
+    sought: Option<(CopyValue<bool>, usize, Callback<()>)>,
 ) {
     let near = use_memo(use_reactive(
         (layout, &page_rows),
@@ -350,8 +403,20 @@ fn use_paging(
     // The newest handler, without its being a reason to report again.
     let mut handler = use_hook(|| CopyValue::new(near_end));
     handler.set(near_end);
-    use_effect(use_reactive((&layout.len(),), move |(_,)| {
-        if let (true, Some(near_end)) = (near(), *handler.peek()) {
+    let len = layout.len();
+    use_effect(use_reactive((&len,), move |(len,)| {
+        let close = near();
+        let short = match sought {
+            Some((mut seeking, total, last_listed)) if *seeking.peek() => {
+                if len >= total {
+                    seeking.set(false);
+                    last_listed.call(());
+                }
+                len < total
+            }
+            Some(_) | None => close,
+        };
+        if let (true, Some(near_end)) = (short, *handler.peek()) {
             near_end.call(());
         }
     }));

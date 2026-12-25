@@ -10,6 +10,7 @@ use crate::components::controls::button_model::{Answers, Bezel};
 use crate::focus::soon::focus_soon;
 use crate::root::common::Common;
 use dioxus::prelude::*;
+use ui_core::text::base::dir_of;
 use ui_style::tokens::control_size::ControlSize;
 
 /// The question a row asks.
@@ -31,7 +32,7 @@ pub struct RowConfirm {
 pub(crate) fn question(confirm: &RowConfirm) -> Element {
     rsx! {
         span { class: "ds-row-words",
-            b { class: "ds-row-title ds-truncate", "{confirm.question}" }
+            b { class: "ds-row-title ds-truncate", dir: dir_of(&confirm.question), "{confirm.question}" }
         }
     }
 }

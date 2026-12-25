@@ -34,6 +34,7 @@ pub(crate) fn PaneBox(
     least: Px,
     shown: bool,
     peeks: bool,
+    alone: bool,
     mover: Mover,
     focus: PaneFocus,
     on_hold: EventHandler<()>,
@@ -71,6 +72,7 @@ pub(crate) fn PaneBox(
             onkeydown: move |_| on_hold.call(()),
             "data-folded": peeks.then_some("peeks"),
             "data-away": away.then_some("true"),
+            "data-alone": alone.then_some("true"),
             "aria-hidden": (!shown && !peeks).then_some("true"),
             style: "--pane-w:{drawn}px;--pane-open:{width.0}px;--pane-least:{held}px",
             div { class: "ds-split-pane-body", {body} }

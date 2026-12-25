@@ -8,6 +8,7 @@ use crate::components::content::pdf_thumb::{PdfPage, PdfThumb, sheet_rect};
 use crate::components::content::picture_fit::picture_style;
 use dioxus::prelude::*;
 use ui_core::geometry::units::{Px, Size};
+use ui_core::text::base::dir_of;
 use ui_style::icon::Icon;
 use ui_style::icon::family::PlateFamily;
 use ui_style::icon::render::{IconPx, IconSize};
@@ -184,7 +185,7 @@ pub(crate) fn caption(content: &PaneContent) -> Element {
                     b { class: "ds-preview-title", "{title}" }
                 }
                 if let Some(line) = line {
-                    small { class: "ds-preview-line ds-truncate", "{line}" }
+                    small { class: "ds-preview-line ds-truncate", dir: dir_of(&line), "{line}" }
                 }
             }
         }

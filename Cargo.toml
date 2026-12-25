@@ -207,16 +207,16 @@ anyrender = "0.16"
 anyrender_vello_cpu = "0.20"
 anyrender_vello_gpu = "0.13"
 arboard = { version = "3.6", default-features = false }
-blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72", default-features = false }
-blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72" }
-blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72" }
-blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72", default-features = false }
-blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72" }
+blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1", default-features = false }
+blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1" }
+blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1" }
+blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1", default-features = false }
+blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1" }
 cssparser = "0.38"
 dioxus = { version = "0.8.0-alpha.4", default-features = false }
 dioxus-asset-resolver = "0.8.0-alpha.4"
-dioxus-native = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72", default-features = false }
-dioxus-native-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "ce8eeee40c57fed359744a7dc22b80972f4f9e72", default-features = false }
+dioxus-native = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1", default-features = false }
+dioxus-native-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "40b8f5ee8617d2ebdabde3f82d74105ab0f91ea1", default-features = false }
 dioxus-ssr = "0.8.0-alpha.4"
 fontique = { version = "0.14", default-features = false }
 futures-timer = "3"

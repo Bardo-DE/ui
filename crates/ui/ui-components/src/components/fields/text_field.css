@@ -46,7 +46,8 @@
 .ds-text-field-suffix{ display:inline-flex; align-items:center; flex:none; color:var(--ink-faint); line-height:0; }
 .ds-text-field-help{ font-size:var(--fs-help); color:var(--ink-faint); }
 .ds-text-field[*|data-validity=invalid] .ds-text-field-help .ds-label{ color:var(--danger); }
-.ds-text-field-tokens{ display:flex; flex-wrap:wrap; gap:var(--s-6); padding:var(--s-4) var(--s-8) var(--s-8); }
+.ds-text-field-tokens{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-6); padding:var(--s-4) var(--s-8) var(--s-8); }
+.ds-text-field-token-actions{ display:inline-flex; align-items:center; gap:var(--s-4); margin-left:auto; }
 .ds-text-field[*|aria-disabled=true] .ds-text-field-frame{ opacity:.35; }
 .ds-text-field[*|aria-busy=true] .ds-text-field-frame{ cursor:default; }
 
@@ -63,7 +64,7 @@
 
 /* The placeholder sits where the input's text starts. */
 .ds-input-placeholder{
-  position:absolute; left:0; top:0; pointer-events:none; white-space:nowrap;
+  position:absolute; left:0; top:0; right:0; pointer-events:none; white-space:nowrap;
   font:inherit; font-size:var(--tf-fs); line-height:1.55; color:var(--ink-faint);
 }
 .ds-input-wrap[*|data-variant=bezeled] .ds-input-placeholder{ line-height:var(--tf-h); }

@@ -12,6 +12,7 @@ pub struct OverlayId(pub u32);
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Overlays {
     entries: Signal<Vec<(OverlayId, ZLayer, Element)>>,
+    modal: Signal<Vec<OverlayId>>,
 }
 
 impl Overlays {
@@ -45,8 +46,34 @@ impl Overlays {
         self.entries.read().iter().any(|(_, at, _)| *at == layer)
     }
 
+    /// Whether anything but a modal surface is shown on `layer`: a sheet or a peek, not an
+    /// alert. Reads the registry, as [`Overlays::shown_on`] does.
+    #[must_use]
+    pub(crate) fn open_on(&self, layer: ZLayer) -> bool {
+        let modal = self.modal.read();
+        self.entries
+            .read()
+            .iter()
+            .any(|(id, at, _)| *at == layer && !modal.contains(id))
+    }
+
+    /// Say whether `id` holds back what is under it.
+    pub(crate) fn set_modal(&self, id: OverlayId, holds: bool) {
+        let mut modal = self.modal;
+        if modal.peek().contains(&id) == holds {
+            return;
+        }
+        modal.with_mut(|modal| {
+            modal.retain(|held| *held != id);
+            if holds {
+                modal.push(id);
+            }
+        });
+    }
+
     /// Stop showing `id`.
     pub fn hide(&self, id: OverlayId) {
+        self.set_modal(id, false);
         let mut entries = self.entries;
         entries.with_mut(|entries| entries.retain(|(shown, _, _)| *shown != id));
     }
@@ -66,6 +93,7 @@ fn stack_order(layer: ZLayer) -> usize {
 pub fn use_overlays_provider() -> Overlays {
     use_context_provider(|| Overlays {
         entries: Signal::new(Vec::new()),
+        modal: Signal::new(Vec::new()),
     })
 }
 

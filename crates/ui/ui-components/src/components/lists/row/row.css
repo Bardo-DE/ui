@@ -41,6 +41,8 @@
    active window or inactive, so the accent is left to the content beside it. The symbol is ink
    too; an inactive window softens it with the words around it. */
 .ds-list[*|data-style=source-list] .ds-row:hover:not([*|data-drop=target]){ background:var(--hover-wash); }
+/* Renderers select by the pressed node's own `user-select`, which is not inherited. */
+.ds-row, .ds-row *{ user-select:none; }
 .ds-list[*|data-style=source-list] .ds-row[*|data-focus=highlight][*|aria-selected=true]{ background:var(--sel-neutral); color:var(--ink); }
 .ds-list[*|data-style=source-list] .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-detail,
 .ds-list[*|data-style=source-list] .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-trailing,
@@ -48,9 +50,22 @@
 .ds-list[*|data-style=source-list] .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-trailing .ds-ic{ color:var(--ink-soft); }
 .ds-list[*|data-style=source-list] .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-leading{ color:var(--ink); }
 .ds[*|data-activity=inactive] .ds-list[*|data-style=source-list] .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-leading{ color:var(--ink-soft); }
+/* A source list that has the keyboard from the keys shows its selection in the accent, as a Mac
+   sidebar does: the neutral wash looks the same with or without it. */
+.ds[*|data-modality=keyboard] .ds-list[*|data-style=source-list]:not([*|data-focus=away]) .ds-row[*|data-focus=highlight][*|aria-selected=true]{ background:var(--sel-bg); color:var(--sel-ink); }
+.ds[*|data-modality=keyboard] .ds-list[*|data-style=source-list]:not([*|data-focus=away]) .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-detail,
+.ds[*|data-modality=keyboard] .ds-list[*|data-style=source-list]:not([*|data-focus=away]) .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-trailing,
+.ds[*|data-modality=keyboard] .ds-list[*|data-style=source-list]:not([*|data-focus=away]) .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-disclosure,
+.ds[*|data-modality=keyboard] .ds-list[*|data-style=source-list]:not([*|data-focus=away]) .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-leading,
+.ds[*|data-modality=keyboard] .ds-list[*|data-style=source-list]:not([*|data-focus=away]) .ds-row[*|data-focus=highlight][*|aria-selected=true] .ds-row-trailing .ds-ic{ color:var(--sel-ink); }
 
 /* The words: the title over its detail. Emphasis Strong is an unread row. */
 .ds-row-words{ display:flex; flex-direction:column; flex:1 1 0; min-width:0; }
+/* Two lines are taller than a compact row: the padding keeps them off the highlight's edges. A
+   palette row and a flush row set their own heights. */
+.ds-row-words[*|data-lines=two]{ padding:var(--s-3) 0; }
+.ds-row[*|data-density=palette] .ds-row-words[*|data-lines=two],
+.ds-row[*|data-density=lines] .ds-row-words[*|data-lines=two]{ padding:0; }
 /* An inline edit (`edit`): the field stands where the words stood, in the row's own face, and
    the row is not a press target while it is there. */
 .ds-row[*|data-editing=true]{ cursor:text; }

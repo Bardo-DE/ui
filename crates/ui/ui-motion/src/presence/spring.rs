@@ -161,12 +161,12 @@ pub fn use_spring_presence(
         Step::Enter => {
             stage.set(Stage::Up);
             let spec = SpringSpec::for_touch(Touch::Remote);
-            queue_effect(move || spring.go(1.0, spec));
+            queue_effect(move || spring.progress(1.0, spec));
         }
         Step::Leave => {
             stage.set(Stage::Leaving);
             let spec = SpringSpec::for_touch(Touch::Remote).response(SpringResponse::Quick);
-            queue_effect(move || spring.go(0.0, spec));
+            queue_effect(move || spring.progress(0.0, spec));
         }
     }
     let out = *stage.peek() == Stage::Leaving && step == Step::Stay;

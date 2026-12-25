@@ -102,7 +102,8 @@ impl<T: Clone + 'static> Moves<T> {
 ///
 /// `value` and `oninput` are the controlled pair of a `TextField`; `onpick` hears the picked
 /// row's value. A caller that wants the field to act on a pick sets `value` from it. `tokens`,
-/// `on_token` and `on_token_remove` are the `TextField`'s chips under the text.
+/// `on_token` and `on_token_remove` are the `TextField`'s chips under the text, and
+/// `token_actions` its buttons at the end of their line (a find's previous and next).
 #[component]
 pub fn SearchField<T: Clone + PartialEq + 'static>(
     label: String,
@@ -112,6 +113,7 @@ pub fn SearchField<T: Clone + PartialEq + 'static>(
     #[props(default)] tokens: Vec<String>,
     #[props(default)] on_token: Option<EventHandler<usize>>,
     #[props(default)] on_token_remove: Option<EventHandler<usize>>,
+    #[props(default)] token_actions: Option<Element>,
     #[props(default)] suggestions: Vec<SuggestionSection<T>>,
     #[props(default = PanelWidth::SameAsField)] width: PanelWidth,
     #[props(default)] top_hit: bool,
@@ -189,6 +191,7 @@ pub fn SearchField<T: Clone + PartialEq + 'static>(
             tokens,
             on_token,
             on_token_remove,
+            token_actions,
             bezeled,
             kind: FieldKind::Search,
             focus,

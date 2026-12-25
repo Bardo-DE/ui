@@ -8,10 +8,15 @@ use crate::components::controls::press::{ActivationKeys, PressListeners};
 use base_words::Word;
 use dioxus::prelude::*;
 use ui_core::press::Press;
+use ui_core::text::base::dir_of;
 use ui_core::vocab::Check;
 use ui_style::icon::Icon;
 use ui_style::icon::render::{Glyph, IconSize};
 use ui_style::tokens::label_hue::LabelHue;
+
+/// How many characters a chip's text may have and still be drawn without the end fade: CSS
+/// cannot ask Blitz whether text overflows, and a fade on text that fits eats its last letters.
+const CHIP_BUDGET: usize = 32;
 
 /// Which chip.
 #[derive(Debug, Clone, PartialEq)]
@@ -63,6 +68,9 @@ impl ChipVariant {
 
 /// A small label (design/04-COMPONENTS.md section 10).
 ///
+/// A long text wider than its room fades at its end; `trailing` follows it and is always drawn
+/// whole (a file's size).
+///
 /// `onremove` puts a remove button (a cross, named "Remove {text}") after the text, on any
 /// variant. `dot` is a small disc before the text, a tag colour (`ChipDot::Tag`, painted from
 /// `--tag-<hue>`) or a CSS colour. A chip with a dot and no text is named by `label` (what
@@ -75,6 +83,7 @@ impl ChipVariant {
 pub fn Chip(
     variant: ChipVariant,
     text: String,
+    #[props(default)] trailing: Option<String>,
     #[props(default)] onremove: Option<EventHandler<()>>,
     #[props(default)] pressed: Option<Check>,
     #[props(default)] onpress: Option<EventHandler<Press>>,
@@ -106,7 +115,14 @@ pub fn Chip(
         if let Some(paint) = paint {
             i { class: "ds-chip-dot", style: "--chip-dot:{paint};" }
         }
-        "{text}"
+        if text.chars().count() > CHIP_BUDGET {
+            span { class: "ds-chip-text ds-truncate", dir: dir_of(&text), "{text}" }
+        } else {
+            "{text}"
+        }
+        if let Some(trailing) = trailing {
+            span { class: "ds-chip-trail", "{trailing}" }
+        }
     };
     rsx! {
         span {
@@ -157,6 +173,8 @@ fn ChipFace(
 #[component]
 fn ChipRemove(text: String, onremove: EventHandler<()>) -> Element {
     let name = format!("Remove {text}");
+    let press = use_callback(move |_: Press| onremove.call(()));
+    let listen = PressListeners::new(press);
     let tip = use_tip(Some(TipText::new("Remove")));
     rsx! {
         button {
@@ -164,7 +182,9 @@ fn ChipRemove(text: String, onremove: EventHandler<()>) -> Element {
             class: "ds-chip-remove",
             title: tip.native(),
             "aria-label": name,
-            onclick: move |_| onremove.call(()),
+            onmousedown: move |event| listen.mouse_down(&event),
+            onclick: move |event| listen.click(&event),
+            onkeydown: move |event| listen.key_down(&event, ActivationKeys::ReturnAndSpace),
             onpointerdown: {
                 let tip = tip.clone();
                 move |_| tip.press()

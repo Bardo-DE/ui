@@ -133,8 +133,12 @@ pub fn EditSurface(
     };
     let dropped = Rc::clone(&state);
     use_drop(move || {
-        if let (Some(edit), Some(listener)) = (host.edit(), dropped.listener.take()) {
-            edit.ime().forget(listener);
+        if let Some(edit) = host.edit() {
+            // A press still held would otherwise be told to a surface that is gone.
+            edit.release(capture_sink);
+            if let Some(listener) = dropped.listener.take() {
+                edit.ime().forget(listener);
+            }
         }
     });
 

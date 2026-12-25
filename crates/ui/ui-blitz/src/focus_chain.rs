@@ -90,6 +90,17 @@ impl Candidates {
         self.0.iter().map(Mark::node)
     }
 
+    /// These candidates without those that have left `doc`, each at its first place only.
+    pub(crate) fn live_once(self, doc: &BaseDocument) -> Candidates {
+        let mut kept: Vec<Mark> = Vec::new();
+        for mark in self.0 {
+            if mark.is_here(doc) && !kept.contains(&mark) {
+                kept.push(mark);
+            }
+        }
+        Candidates(kept)
+    }
+
     /// These candidates, then `more`.
     pub(crate) fn then(&self, more: &Candidates) -> Candidates {
         Candidates(self.0.iter().chain(more.0.iter()).cloned().collect())

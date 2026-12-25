@@ -12,6 +12,7 @@ use crate::focus::targets::Told;
 use crate::keys::use_keys;
 use base_words::Word;
 use dioxus::prelude::*;
+use ui_core::text::base::dir_of;
 use ui_core::vocab::Availability;
 use ui_style::tokens::control_size::ControlSize;
 
@@ -158,7 +159,7 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
                     caret.refresh();
                     blink.restart();
                     if availability == Availability::Enabled {
-                        handlers.oninput.call(event.value());
+                        handlers.oninput.call(one_line(event.value()));
                     }
                 },
                 oncopy: move |event| {
@@ -204,15 +205,38 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
                 }
             }
             if let Some(text) = shown {
-                span { class: "ds-input-placeholder", "aria-hidden": "true", "{text}" }
+                span { class: "ds-input-placeholder ds-truncate", "aria-hidden": "true", dir: dir_of(&text), "{text}" }
             }
         }
     }
 }
 
+/// `typed` as one line, for a paste of several into a single-line input: the lines joined by a
+/// space, the empty ones dropped. An application that reads the lines itself takes the paste
+/// (`onpaste` around the field, preventing its default).
+fn one_line(typed: String) -> String {
+    if !typed.contains(['\r', '\n']) {
+        return typed;
+    }
+    typed
+        .split(['\r', '\n'])
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{aria_placeholder, placeholder_shown};
+    use super::{aria_placeholder, one_line, placeholder_shown};
+
+    #[test]
+    fn pasted_lines_become_one() {
+        assert_eq!(
+            one_line("a@x.test\r\nb@x.test\n".to_string()),
+            "a@x.test b@x.test"
+        );
+        assert_eq!(one_line(" as typed ".to_string()), " as typed ");
+    }
 
     #[test]
     fn the_placeholder_shows_only_over_an_empty_value_with_nothing_composing() {

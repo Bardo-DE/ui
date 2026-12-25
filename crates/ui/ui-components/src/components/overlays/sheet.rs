@@ -2,13 +2,18 @@
 //! `NSWindow` sheet).
 //!
 //! It slides down from the top, dims nothing (macOS has no scrim; a host that wants the click
-//! outside caught draws its own catcher) and takes Escape.
+//! outside caught draws its own catcher) and takes Escape. Tab and Shift+Tab stay inside it.
+//!
+//! A [`SheetModality::Modal`] sheet (an alert's) also lets nothing behind it take a press or a
+//! wheel turn until it is gone: a catcher that does nothing covers the root under it, and a modal
+//! sheet shown over another covers that one the same way.
 //!
 //! [`Attach::Window`] hangs it from the top edge of its root; [`Attach::Within`] from the top edge
 //! of one pane, as a document's sheet hangs from its own titlebar; [`Attach::Centre`] centres it,
 //! as the shell's app-modal dialog stands. A host that maps and unmaps its surface passes `shown` and
 //! `on_hidden`, and the sheet plays its exit before it is gone.
 
+use crate::components::overlays::catcher::Catcher;
 use crate::components::overlays::popover::{Stacking, escape_closes, use_float};
 use crate::components::overlays::sheet_attach::Attach;
 use crate::components::overlays::sheet_width::SheetWidth;
@@ -27,6 +32,16 @@ use ui_motion::presence::{
     use_presence::{Presented, use_presence},
 };
 use ui_style::tokens::layer::ZLayer;
+
+/// Whether what is behind a sheet still takes the pointer while it is up.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SheetModality {
+    /// It does: the sheet takes only what lands on it.
+    #[default]
+    Open,
+    /// It does not (see the module doc).
+    Modal,
+}
 
 /// A sheet.
 ///
@@ -64,6 +79,7 @@ pub fn Sheet(
     #[props(default)] on_return: Option<EventHandler<()>>,
     #[props(default)] attach: Attach,
     #[props(default)] width: SheetWidth,
+    #[props(default)] modality: SheetModality,
     #[props(default)] common: Common,
     children: Element,
 ) -> Element {
@@ -82,6 +98,22 @@ pub fn Sheet(
     let mut joined = use_hook(|| CopyValue::new(true));
     // Before the early return below, so the hooks keep their order while the sheet comes and goes.
     let keyed = use_hook(|| CopyValue::new(Keyed::Outside));
+    let mut held = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
+    // A sheet that another surface covered takes the keyboard again once it is on top, unless
+    // what covered it gave the keyboard back to something inside.
+    let mut covering = use_hook(|| CopyValue::new(Covering::Unseen));
+    use_effect(move || {
+        let leads = float.leads();
+        let before = *covering.peek();
+        let now = before.then(leads);
+        covering.set(now);
+        let uncovered = before == Covering::Covered && now == Covering::OnTop;
+        if let (true, Some(panel)) = (uncovered, held.peek().clone()) {
+            let mut keyed = keyed;
+            keyed.set(Keyed::Outside);
+            take_keyboard(panel, keyed);
+        }
+    });
     if up != *joined.peek() {
         joined.set(up);
         queue_effect(move || {
@@ -118,6 +150,7 @@ pub fn Sheet(
                 }
             },
             onmounted: move |event: MountedEvent| {
+                held.set(Some(event.data()));
                 take_keyboard(event.data(), keyed);
                 common.mounted(event);
             },
@@ -136,8 +169,66 @@ pub fn Sheet(
         }
     };
     let pane = attach.pane().and_then(|anchor| float.within(anchor));
-    float.show(attach.stage(panel, pane), onclose);
+    let stage = attach.stage(panel, pane);
+    // A sheet on its way out holds nothing back.
+    let catcher = match modality {
+        SheetModality::Modal if up => Catcher::Blocking,
+        SheetModality::Modal | SheetModality::Open => Catcher::Whole,
+    };
+    let guarded = if up {
+        rsx! {
+            {guard(held, None)}
+            {stage}
+            {guard(held, None)}
+        }
+    } else {
+        stage
+    };
+    float.show_around(guarded, onclose, catcher);
     rsx! {}
+}
+
+/// A Tab stop on each side of a sheet (and of a popover that may be dismissed): Tab that would leave it lands here and goes back to the
+/// panel, so the keyboard never reaches what is behind.
+pub(crate) fn guard(
+    panel: CopyValue<Option<Rc<MountedData>>>,
+    entered: Option<Signal<bool>>,
+) -> Element {
+    rsx! {
+        span {
+            class: "ds-sheet-guard",
+            tabindex: "0",
+            onfocusin: move |_| {
+                if let Some(mut entered) = entered {
+                    entered.set(true);
+                }
+                if let Some(panel) = panel.peek().clone() {
+                    focus_soon(panel);
+                }
+            },
+        }
+    }
+}
+
+/// Where a sheet has stood on the layer stack.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Covering {
+    /// Not on it yet.
+    Unseen,
+    /// The topmost layer.
+    OnTop,
+    /// Under another layer.
+    Covered,
+}
+
+impl Covering {
+    fn then(self, leads: bool) -> Self {
+        match (self, leads) {
+            (_, true) => Covering::OnTop,
+            (Covering::Unseen, false) => Covering::Unseen,
+            (Covering::OnTop | Covering::Covered, false) => Covering::Covered,
+        }
+    }
 }
 
 /// Whether the keyboard has been inside the sheet since it mounted.

@@ -5,8 +5,8 @@
    exit starts there). Nothing is laid out while the hub is empty. The action is a quiet button
    inside the pill, in the accent's ink on the pill. A hide taken back plays `hold`. A short notice
    stays on one line; a long one wraps inside a column of about 28em (never wider than the window
-   less its margins), and the action keeps its one line beside it. While a sheet or a peek is up
-   it sits at the top right instead (`data-place=top`), clear of the sheet's buttons. A toast that
+   less its margins), and the action keeps its one line beside it. While a sheet or a peek is up (not an
+   alert) it sits at the top right instead (`data-place=top`), clear of the sheet's buttons. A toast that
    appeared under a still pointer is transparent to it (`data-armed=waiting`) until the pointer
    moves (`live`), so a press there reaches the button below. */
 

@@ -9,7 +9,9 @@
 use crate::clipboard::System;
 use crate::drop_hit::drop_hit;
 use crate::edit::set_ime_cursor_area;
-use crate::edit::{capture, caret_rect, forget, hit_test, listen, selection_rects, set_ime};
+use crate::edit::{
+    capture, caret_rect, forget, hit_test, listen, selection_rects, set_ime, visible_height,
+};
 use crate::edit_ime::EditListeners;
 use crate::focus::{blur, caret, focus, focus_placing, place_caret, select_all, selection};
 use crate::focus_keep::{FocusKeeper, hand_back_seam};
@@ -290,12 +292,20 @@ impl EditHost for BlitzEdit {
         selection_rects(surface, range)
     }
 
+    fn visible_height(&self, surface: &MountedData) -> Probe<Px> {
+        visible_height(surface)
+    }
+
     fn paste(&self) -> Option<Pasted> {
         self.clipboard.read_html()
     }
 
     fn capture(&self, surface: &MountedData, sink: EventHandler<CapturedPointer>) -> Probe<()> {
         capture(&self.listeners, surface, sink)
+    }
+
+    fn release(&self, sink: EventHandler<CapturedPointer>) {
+        self.listeners.release(sink);
     }
 
     fn ime(&self) -> &dyn ImeHost {

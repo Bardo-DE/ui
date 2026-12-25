@@ -22,7 +22,9 @@
 //! focus at `--pane-dim`: the focus is where the caller says (`focused`) or, failing that, where a
 //! press or a key last landed (renderers send no focus event up the tree to follow).
 //!
-//! Markup: `div.ds-split[role=group][data-axis=column][data-unfocused=dim][data-dragging]` of `div.ds-split-pane[data-shown][data-folded][data-away]` (its body inside
+//! `only` draws one part alone, for a window too narrow to set them side by side.
+//!
+//! Markup: `div.ds-split[role=group][data-only=pane|rest][data-axis=column][data-unfocused=dim][data-dragging]` of `div.ds-split-pane[data-shown][data-folded][data-away]` (its body inside
 //! `.ds-split-pane-body`), `div.ds-split-divider[role=separator]` after each, and last
 //! `div.ds-split-rest` holding `children`.
 
@@ -35,6 +37,7 @@ use crate::host::measure::use_rect;
 use crate::host::narrow;
 use crate::root::common::Common;
 use base_words::Word;
+use dioxus::core::queue_effect;
 use dioxus::prelude::*;
 use ui_core::geometry::units::Px;
 use ui_core::vocab::shown_word;
@@ -141,6 +144,7 @@ fn arrows(axis: SplitAxis) -> (Key, Key) {
 /// The divider after pane `at`.
 fn divider(
     splits: Splits,
+    name: &str,
     panes: &[SplitPane],
     at: usize,
     on_shown: EventHandler<(usize, bool)>,
@@ -159,6 +163,7 @@ fn divider(
         div {
             class: "ds-split-divider",
             role: "separator",
+            "aria-label": "{name}",
             tabindex: "0",
             "aria-orientation": orientation,
             "aria-valuenow": "{shown_size.0}",
@@ -198,6 +203,9 @@ fn divider(
 pub fn SplitView(
     #[props(into)] label: String,
     panes: Vec<SplitPane>,
+    /// What each divider is called to a screen reader.
+    #[props(into, default = "Resize panes".to_string())]
+    divider_label: String,
     /// Whether the panes lie side by side or one above the next.
     #[props(default)]
     axis: SplitAxis,
@@ -222,6 +230,14 @@ pub fn SplitView(
     /// The least the last pane is drawn at; the panes before it shrink first, to their least.
     #[props(default)]
     least_rest: Px,
+    /// The one part drawn, over the view's whole length, when there is no room for them side by
+    /// side ([`Arrangement::Single`](super::model::Arrangement)); the others stay mounted and
+    /// keep their sizes for when they stand again.
+    #[props(default)]
+    only: Option<PaneAt>,
+    /// The view's length along its axis, each time it changes.
+    #[props(default)]
+    on_extent: EventHandler<Px>,
     children: Element,
     #[props(default)] common: Common,
 ) -> Element {
@@ -250,6 +266,7 @@ pub fn SplitView(
     let resized = *seen_extent.peek() != extent;
     if resized {
         seen_extent.set(extent);
+        queue_effect(move || on_extent.call(extent));
     }
     // A pane follows the pointer, and a resized view, 1:1; anything else springs.
     let mover = if dragging || resized {
@@ -275,6 +292,10 @@ pub fn SplitView(
             "data-axis": (axis != SplitAxis::Row).then(|| axis.slug()),
             "data-unfocused": dim_unfocused.then_some("dim"),
             "data-dragging": dragging.then_some("true"),
+            "data-only": only.map(|only| match only {
+                PaneAt::Pane(_) => "pane",
+                PaneAt::Rest => "rest",
+            }),
             onmounted: move |event: MountedEvent| {
                 probe.on_mounted(event.clone());
                 common.mounted(event);
@@ -296,12 +317,13 @@ pub fn SplitView(
                         least: pane.spec.min.resolve(extent),
                         shown: pane.shown,
                         peeks: pane.peeks,
+                        alone: only == Some(PaneAt::Pane(at)),
                         mover,
                         focus: PaneFocus::of(PaneAt::Pane(at), holding),
                         on_hold: move |()| hold.call(PaneAt::Pane(at)),
                         body: pane.body.clone(),
                     }
-                    {divider(splits, &panes, at, on_shown, on_resized)}
+                    {divider(splits, &divider_label, &panes, at, on_shown, on_resized)}
                 }
             }
             div {

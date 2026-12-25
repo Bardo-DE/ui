@@ -1,7 +1,11 @@
 /* Chip (design/04-COMPONENTS.md section 10). Attribute selectors carry `*|` (spike S2); the
-   washes replace `color-mix` (`--ok-wash`, `--danger-wash`). Chips never truncate. */
+   washes replace `color-mix` (`--ok-wash`, `--danger-wash`). A chip is never wider than the box
+   it is in: a long text fades at its end, and what trails the text is kept. */
 
-.ds-chip{ font-family:var(--font-data); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ds-chip{ display:inline-flex; align-items:center; min-width:0; max-width:100%; font-family:var(--font-data); font-variant-numeric:tabular-nums; white-space:nowrap; }
+/* A long text is boxed and takes `.ds-truncate`'s end fade; a short one is drawn whole. */
+.ds-chip-text{ min-width:0; }
+.ds-chip-trail{ flex:none; margin-left:var(--s-4); }
 
 /* Accent: `S:198-199`. Label shares its shape (`C:941-944`). */
 .ds-chip[*|data-variant=accent],
@@ -35,7 +39,7 @@
   background:var(--surface); border:var(--hair) solid var(--line);
   font-family:var(--font-ui); font-size:var(--fs-meta); color:var(--ink);
 }
-.ds-chip-remove{ border:0; background:none; padding:0; cursor:default; color:var(--ink-faint); line-height:0; }
+.ds-chip-remove{ flex:none; border:0; background:none; padding:0; cursor:default; color:var(--ink-faint); line-height:0; }
 
 /* A leading colour dot: the chip's `dot` colour (a `--tag-*` token or any CSS colour) in `--chip-dot`. */
 .ds-chip-dot{ display:inline-block; vertical-align:middle; flex:none; width:12px; height:12px; margin-right:var(--s-4); border-radius:var(--r-pill); background:var(--chip-dot); }
@@ -44,9 +48,12 @@
 
 /* Pressable: the face is a button that wears the chip's own type and ink; the chip lays the
    face and its remove button in a row. Focus ring: the global keyboard rule. */
-.ds-chip[*|data-pressable]{ display:inline-flex; align-items:center; gap:var(--s-5); }
+.ds-chip[*|data-pressable]{ position:relative; gap:var(--s-5); }
+/* The face takes the press over the whole chip, its padding too; the cross stands above that. */
+.ds-chip-press::after{ content:""; position:absolute; top:0; right:0; bottom:0; left:0; }
+.ds-chip[*|data-pressable] > .ds-chip-remove{ position:relative; z-index:var(--z-raise); }
 .ds-chip-press{
-  display:inline-flex; align-items:center; margin:0; padding:0; border:0; border-radius:inherit; background:none;
+  display:inline-flex; align-items:center; min-width:0; margin:0; padding:0; border:0; border-radius:inherit; background:none;
   font-family:inherit; font-size:inherit; font-variant-numeric:inherit; color:inherit; white-space:nowrap; cursor:default;
 }
 /* Picked: the ink, a stronger wash and a firmer line, as a toggle Button that is on. A chip with

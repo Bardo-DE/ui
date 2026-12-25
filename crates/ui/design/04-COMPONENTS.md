@@ -4403,6 +4403,9 @@ alert opens. Return presses the default button wherever the keyboard is; Space p
 that has the keyboard; Tab and Shift+Tab move between the two buttons and never out (the alert is
 modal); Escape, or a press on the scrim, is Cancel. Every key it takes is prevented and stops
 there, so neither the sheet's own Escape nor a browser's synthesised click presses anything twice.
+Floating, it is a modal sheet (`SheetModality::Modal`): until it is answered nothing behind it
+takes a press, the wheel or a key, a second alert is shown over the first, and toasts keep their
+place. A sheet of either modality keeps Tab inside itself, as does a popover that can be dismissed.
 Inline it has no layer on the stack: its keys are its own, and it covers exactly the nearest
 positioned ancestor, so render it last in that container.
 

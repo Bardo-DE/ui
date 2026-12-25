@@ -3,7 +3,7 @@
 //! jump to the next label that starts with them.
 
 use crate::components::lists::list::model::{ListItem, ListRole};
-use crate::stack::roving::{Rove, Roving};
+use crate::stack::roving::{Rove, Roving, Step};
 use dioxus::prelude::{Key, Modifiers, NamedKey};
 use ui_core::command::types_text;
 use ui_core::vocab::Availability;
@@ -13,6 +13,8 @@ use ui_core::vocab::Availability;
 pub(crate) enum ListKey {
     /// The cursor moves.
     Move(Rove),
+    /// The cursor moves a screenful.
+    Page(Step),
     /// The row under the cursor is picked.
     Pick,
     /// Letters typed: the cursor jumps to the next label that starts with them.
@@ -30,6 +32,8 @@ pub(crate) fn list_key(key: &Key, modifiers: Modifiers) -> Option<ListKey> {
             Some(ListKey::Move(Rove::of(&Key::Named(NamedKey::ArrowUp))?))
         }
         Key::Named(NamedKey::Home | NamedKey::End) => Some(ListKey::Move(Rove::of(key)?)),
+        Key::Named(NamedKey::PageDown) => Some(ListKey::Page(Step::Down)),
+        Key::Named(NamedKey::PageUp) => Some(ListKey::Page(Step::Up)),
         Key::Named(NamedKey::Enter) => Some(ListKey::Pick),
         Key::Character(text) if text == " " && !chord => Some(ListKey::Pick),
         Key::Character(text) if !chord && !text.trim().is_empty() => {
@@ -37,6 +41,15 @@ pub(crate) fn list_key(key: &Key, modifiers: Modifiers) -> Option<ListKey> {
         }
         _ => None,
     }
+}
+
+/// Whether a list with one row selected at a time has a meaning for `key` with `modifiers`: a
+/// named key held with Shift, Control, Option or Command is the application's (extending a
+/// selection is one).
+pub(crate) fn unchorded(key: &Key, modifiers: Modifiers) -> bool {
+    !matches!(key, Key::Named(_))
+        || !modifiers
+            .intersects(Modifiers::SHIFT | Modifiers::CONTROL | Modifiers::ALT | Modifiers::META)
 }
 
 /// The stops of `items`: each row's index in `items`, its key, and whether the keys may rest on it.
@@ -99,7 +112,7 @@ pub(crate) fn labelled<K: Clone + PartialEq>(
 
 #[cfg(test)]
 mod tests {
-    use super::{ListKey, labelled, list_key, moved};
+    use super::{ListKey, labelled, list_key, moved, unchorded};
     use crate::components::lists::list::model::ListItem;
     use crate::stack::roving::{Edge, Rove, Step};
     use dioxus::prelude::{Element, Key, Modifiers, NamedKey, VNode};
@@ -176,6 +189,15 @@ mod tests {
                 "{cursor:?} {rove:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_chorded_named_key_is_the_applications() {
+        let down = Key::Named(NamedKey::ArrowDown);
+        assert!(unchorded(&down, Modifiers::empty()));
+        assert!(!unchorded(&down, Modifiers::SHIFT));
+        assert!(!unchorded(&down, Modifiers::META));
+        assert!(unchorded(&Key::Character("M".into()), Modifiers::SHIFT));
     }
 
     #[test]

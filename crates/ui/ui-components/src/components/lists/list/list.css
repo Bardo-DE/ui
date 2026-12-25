@@ -6,11 +6,16 @@
    (`row-out`, fades and slides up over `--t-quick`); the
    rows below a settled batch heal from `--dy` over `--t-move`. At rest an item plays `hold`, which
    moves nothing. Under Reduced motion an entrance is `fade`, an exit `menu-out`, and a heal
-   `hold`. The list takes the keyboard itself, so it draws no ring. Attribute selectors carry
+   `hold`. The list takes the keyboard itself and its selection shows it, so it draws no ring
+   unless nothing is selected. Attribute selectors carry
    `*|` (spike S2). */
 
 .ds-list{ display:flex; flex-direction:column; outline:none; }
 .ds[*|data-modality=keyboard] .ds-list:focus{ outline:none; }
+/* With no row under the cursor there is no selection to show the keyboard, so the list is ringed,
+   inside its edge where a scroller does not clip it. */
+.ds[*|data-modality=keyboard] .ds-list[*|data-cursor=none]:focus{ outline:var(--ring) solid var(--accent-ring); outline-offset:calc(var(--ring) * -1); }
+.ds-list, .ds-list *{ user-select:none; }
 .ds-list-item{ display:flow-root; animation:none; }
 
 .ds-list-item[*|data-presence=entering]{ animation:row-in var(--t-move) var(--e-out) backwards; }

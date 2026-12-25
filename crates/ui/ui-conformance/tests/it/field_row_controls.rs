@@ -3,6 +3,7 @@
 
 use dioxus::prelude::*;
 use std::time::Duration;
+use ui_components::components::controls::segmented::Tracking;
 use ui_components::components::fields::field_row::{FieldRow, RowLayout};
 use ui_components::prelude::*;
 use ui_components::style::tokens::control_size::ControlSize;
@@ -75,5 +76,49 @@ fn the_controls_share_a_line_when_they_fit_and_wrap_when_they_do_not() {
     assert!(
         narrow[2] > narrow[0] + 10.0,
         "the last control wraps under the first at 330 px: {narrow:?}"
+    );
+}
+
+/// A setting row narrower than its label and segmented control together, inside a card.
+#[expect(
+    non_snake_case,
+    reason = "a Dioxus component function is named in CamelCase"
+)]
+fn Crowded() -> Element {
+    rsx! {
+        Ds { appearance: Appearance::default(), material: Material::Window,
+            div { style: "width:300px",
+                FieldRow { label: "Badge counts",
+                    SegmentedControl {
+                        label: "Badge counts",
+                        choices: vec![
+                            Choice::new(0u8, "Unread messages"),
+                            Choice::new(1u8, "All new mail"),
+                        ],
+                        tracking: Tracking::SelectOne(1u8),
+                        onchange: |_| {},
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_control_that_does_not_fit_beside_its_label_goes_below_it_inside_the_row() {
+    let mut harness = Harness::new(Crowded, HarnessConfig::new(VIEW).with_clock(Clock::Virtual));
+    harness.advance(Duration::from_millis(100));
+    let rect = |selector| harness.rect(selector).expect(selector);
+    let row = rect(".ds-field-row");
+    let label = rect(".ds-field-row-title");
+    let control = rect(".ds-segmented");
+    assert!(
+        control.origin.y.0 >= label.origin.y.0 + label.size.height.0,
+        "below the label: {control:?} {label:?}"
+    );
+    assert!(
+        control.origin.x.0 >= row.origin.x.0
+            && control.origin.x.0 + control.size.width.0 <= row.origin.x.0 + row.size.width.0,
+        "inside the row: {control:?} {row:?}"
     );
 }

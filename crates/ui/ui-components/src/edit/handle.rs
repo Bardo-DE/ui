@@ -9,7 +9,16 @@ use crate::host::position::{TextPosition, TextRange};
 use crate::host::probe::Probe;
 use dioxus::prelude::*;
 use std::rc::Rc;
-use ui_core::geometry::units::{Point, Rect};
+use ui_core::geometry::units::{Point, Px, Rect};
+
+/// Which way a page goes ([`EditHandle::page_from`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Page {
+    /// Page Up: toward the start.
+    Up,
+    /// Page Down: toward the end.
+    Down,
+}
 
 /// A handle on one `EditSurface`: pass it as the surface's `handle`, then read geometry from a
 /// handler or a task.
@@ -106,6 +115,39 @@ impl EditHandle {
     #[must_use]
     pub fn selection_rects(&self, range: &TextRange) -> Probe<Vec<Rect>> {
         self.with(|edit, element| edit.selection_rects(element, range))
+    }
+
+    /// Where Page Up or Page Down takes a caret at `from`: the position a screenful above or
+    /// below it, at its x, less one line so that a line stays in sight. Past the first or last
+    /// line it is that line's nearest position. The surface hands the two keys to the app as it
+    /// does every key; the app, which owns the caret, moves it here and scrolls it into view.
+    #[must_use]
+    pub fn page_from(&self, from: &TextPosition, page: Page) -> Probe<TextPosition> {
+        self.with(|edit, element| {
+            let caret = match edit.caret_rect(element, from) {
+                Probe::Found(caret) => caret,
+                Probe::Busy => return Probe::Busy,
+                Probe::Unknown => return Probe::Unknown,
+            };
+            let height = match edit.visible_height(element) {
+                Probe::Found(height) => height,
+                Probe::Busy => return Probe::Busy,
+                Probe::Unknown => return Probe::Unknown,
+            };
+            let line = caret.size.height.0.max(1.0);
+            let far = (height.0 - line).max(line);
+            let down = match page {
+                Page::Up => -far,
+                Page::Down => far,
+            };
+            edit.hit_test(
+                element,
+                Point {
+                    x: caret.origin.x,
+                    y: Px(caret.origin.y.0 + line / 2.0 + down),
+                },
+            )
+        })
     }
 
     /// The surface's own border box, in the same coordinates as the other reads: an app draws

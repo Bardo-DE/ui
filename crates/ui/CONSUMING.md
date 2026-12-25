@@ -1750,7 +1750,7 @@ authority; this table is a pointer. `ui_lint::Rule::BlitzUnsupported`
 | --- | --- | --- |
 | `backdrop-filter: blur()` | S15 | ask the compositor to blur behind the surface (`Material`/`BlurState`), not CSS |
 | CSS `stroke`/`fill` reaching `<svg>` children | S6 | `ds::style::icon::render::Glyph` (renders `.ds-ic` with `stroke="currentColor"` as an attribute, not a rule); `Rule::SvgPaintInCss` |
-| `:focus-visible` / `:focus-within` (hard-coded `false`) | S12 | `.ds[*|data-modality=keyboard] :focus` — `Ds`/`ui_blitz::launch` track modality for you; `Rule::FocusPseudoClass` |
+| `:focus-within` (never matches); `:focus-visible` (matches, but the kit's rings go by the window's modality) | S12 | `.ds[*|data-modality=keyboard] :focus` — `Ds`/`ui_blitz::launch` track modality for you; `Rule::FocusPseudoClass` |
 | `onmounted` + `get_client_rect()` inside the handler itself (returns 0×0) | S9 | `ds::host::measure::use_rect()` — measures one frame later, never inside the handler; to anchor an overlay, `Anchor::Mounted` does this for you |
 | a click on a `Button` whose parent holds only inline content (the button alone, or beside text) | blitz-dom hit test | put the button in a flex row (every Bardo container is one) or a block; the parent of an atomic inline is hit instead (`crates/ui-conformance/tests/it/button_click.rs`, FINDINGS "Polish pass") |
 | `mask-image:url(data:...)` / `background-image:url(data:...)` without a `data:` `NetProvider` | S7, S8 | `ui_blitz::launch`/`Harness` already install one; nothing to do if you use them |

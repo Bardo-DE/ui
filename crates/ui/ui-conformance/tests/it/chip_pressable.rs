@@ -93,3 +93,27 @@ fn removing_a_chip_that_is_not_a_person_does_not_press_it() {
     assert_eq!(count(&harness, ".probe-removed"), "1");
     assert_eq!(count(&harness, ".probe-presses"), "0");
 }
+
+#[test]
+fn return_on_the_focused_cross_removes_the_chip() {
+    let mut harness = harness();
+    harness.send(Input::key(ShortcutKey::Tab));
+    harness.send(Input::key(ShortcutKey::Tab));
+    assert!(harness.focus_of(REMOVE));
+    harness.send(Input::key(ShortcutKey::Enter));
+    assert_eq!(count(&harness, ".probe-removed"), "1");
+    assert_eq!(count(&harness, ".probe-presses"), "0");
+}
+
+#[test]
+fn a_press_on_the_chips_padding_presses_it() {
+    let mut harness = harness();
+    let chip = harness.rect("span.ds-chip").expect("the chip is on screen");
+    let at = Point {
+        x: Px(chip.origin.x.0 + 2.0),
+        y: Px(chip.origin.y.0 + chip.size.height.0 / 2.0),
+    };
+    harness.send(Input::click(at));
+    harness.advance(Duration::from_millis(50));
+    assert_eq!(count(&harness, ".probe-presses"), "1");
+}

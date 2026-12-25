@@ -8,7 +8,7 @@ use crate::{
     spring::SpringPhase,
     spring_spec::SpringSpec,
     timeline::spring::{PxPerUnit, SpringFrame},
-    use_spring::use_spring,
+    use_spring::use_progress_spring,
 };
 use dioxus::core::queue_effect;
 use dioxus::prelude::*;
@@ -36,7 +36,7 @@ pub fn use_pane_slide(
     on_settled: Option<EventHandler<Pane>>,
 ) -> (PaneSlide, SpringFrame) {
     let spec = SpringSpec::for_touch(Touch::Remote);
-    let frame = use_spring(place(shown), spec, PxPerUnit(SWITCH_PX));
+    let frame = use_progress_spring(place(shown), spec, PxPerUnit(SWITCH_PX));
     let mut asked = use_hook(|| CopyValue::new(shown));
     let mut round = use_hook(|| CopyValue::new(PaneRound::default()));
     let mut unreported = use_hook(|| CopyValue::new(None::<Pane>));

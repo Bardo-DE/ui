@@ -32,16 +32,19 @@ pub(crate) fn slug(shape: &RowShape) -> Option<&'static str> {
 /// The words column: the title and detail as given, or the shape's own.
 pub(crate) fn words(shape: &RowShape, title: Element, detail: Option<Element>) -> Element {
     match shape {
-        RowShape::Plain | RowShape::Today { .. } => rsx! {
-            span { class: "ds-row-words",
+        RowShape::Plain | RowShape::Today { .. } => {
+            let lines = detail.is_some().then_some("two");
+            rsx! {
+            span { class: "ds-row-words", "data-lines": lines,
                 b { class: "ds-row-title ds-truncate", {title} }
                 if let Some(detail) = detail {
                     small { class: "ds-row-detail ds-truncate", {detail} }
                 }
             }
-        },
+            }
+        }
         RowShape::File { location, .. } => rsx! {
-            span { class: "ds-row-words",
+            span { class: "ds-row-words", "data-lines": "two",
                 b { class: "ds-row-title ds-truncate", {title} }
                 small { class: "ds-row-detail ds-truncate", "{location}" }
             }

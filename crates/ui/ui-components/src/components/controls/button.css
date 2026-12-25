@@ -23,8 +23,7 @@
 
 /* Push: a borderless rounded rectangle filled with the quaternary wash (design/34 section 3.1);
    hover lifts the ink, pressed and a toggle that is on take the stronger wash. */
-.ds-button[*|data-variant=push]{ background:var(--fill-btn); }
-.ds-button[*|data-variant=push]:hover{ color:var(--ink); }
+.ds-button[*|data-variant=push]{ background:var(--fill-btn); color:var(--ink); }
 .ds-button[*|data-variant=push][*|data-pressed]{ background:var(--fill); }
 .ds-button[*|data-variant=push][*|data-state=on]{ color:var(--ink); background:var(--fill); }
 /* The default button answers Return and takes the accent; a pressed one darkens. */
@@ -36,8 +35,12 @@
 .ds-button[*|data-variant=push][*|data-role=destructive][*|data-answers=return]{ background:var(--danger); color:var(--danger-ink); }
 .ds-button[*|data-variant=push][*|data-role=destructive][*|data-answers=return]:hover{ background:var(--danger); color:var(--danger-ink); }
 
+/* An enabled button's words read at 4.5:1 or better on their ground in both schemes: a filled
+   one in the full ink (the wash under it takes the soft ink below that in dark), a bare one in
+   the soft ink. The faint ink is for captions, never for a control. */
+
 /* Toolbar: no bezel at rest, a fill under the pointer and while pressed or open. */
-.ds-button[*|data-variant=toolbar]{ color:var(--ink-faint); }
+.ds-button[*|data-variant=toolbar]{ color:var(--ink-soft); }
 .ds-button[*|data-variant=toolbar]:hover{ color:var(--ink); background:var(--fill-btn); }
 .ds-button[*|data-variant=toolbar][*|data-pressed],
 .ds-button[*|data-variant=toolbar][*|data-state=on],
@@ -47,7 +50,7 @@
 .ds-button[*|data-image=only]{ width:var(--btn-h); padding:0; border-radius:var(--r-pill); }
 
 /* Inline: words with no bezel; the quiet link-button. */
-.ds-button[*|data-variant=inline]{ color:var(--ink-faint); padding:0 var(--s-4); font-weight:var(--ctl-fw-m); }
+.ds-button[*|data-variant=inline]{ color:var(--ink-soft); padding:0 var(--s-4); font-weight:var(--ctl-fw-m); }
 .ds-button[*|data-variant=inline]:hover{ color:var(--ink); background:var(--fill-btn); }
 .ds-button[*|data-variant=inline][*|data-pressed]{ color:var(--ink); background:var(--fill); }
 .ds-button[*|data-variant=inline][*|data-role=destructive]:hover{ color:var(--danger); background:var(--danger-wash); }

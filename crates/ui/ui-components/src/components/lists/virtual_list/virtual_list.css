@@ -8,3 +8,7 @@
 .ds-virtual-list > .ds-scroller{ flex:1 1 0; }
 .ds-virtual-list .ds-list-item{ box-sizing:border-box; }
 .ds-virtual-spacer{ flex:none; }
+/* A drag from a row selects no text. Renderers read the pressed node's own `user-select`. */
+.ds-virtual-list, .ds-virtual-list *{ user-select:none; }
+/* With no row under the cursor nothing shows where the keyboard is, so the list is ringed. */
+.ds[*|data-modality=keyboard] .ds-virtual-list[*|data-cursor=none]:focus{ outline:var(--ring) solid var(--accent-ring); outline-offset:calc(var(--ring) * -1); }

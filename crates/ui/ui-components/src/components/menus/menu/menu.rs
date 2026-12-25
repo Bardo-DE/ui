@@ -22,6 +22,7 @@ use crate::components::menus::menu::placement::{MENU_INSET, MenuPlacement};
 use crate::components::menus::menu::scrolling::{use_in_view, use_scrolling};
 use crate::components::menus::menu::surface::{Surface, stacking};
 use crate::components::menus::menu::tracker::{Via, use_tracker};
+use crate::components::menus::search::card::RowsScroller;
 use crate::components::overlays::flow::Flow;
 use crate::components::overlays::popover::{escape_closes, use_float};
 use crate::host::measure::{Anchor, MountedRef};
@@ -29,6 +30,7 @@ use crate::keys::use_keys;
 use crate::root::common::Common;
 use crate::stack::menu_track::types::MenuTiming;
 use base_words::Word;
+use dioxus::core::queue_effect;
 use dioxus::prelude::*;
 use ui_core::geometry::units::Rect;
 use ui_core::press::{PointerButton, Press};
@@ -118,6 +120,15 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
     let alive = use_alive();
     let tracker = use_tracker(timing, MENU_INSET);
     let scrolling = use_scrolling();
+    // Drawn in place inside a search card, the card's rows box is what scrolls.
+    let outer = try_consume_context::<RowsScroller>();
+    use_effect(move || {
+        if flow == Flow::Inline
+            && let Some(list) = outer.and_then(|outer| (outer.0)())
+        {
+            tracker.list_mounted(list);
+        }
+    });
     let mut gesture = use_hook(|| CopyValue::new(Gesture::Outside));
     let mut hovered = use_hook(|| CopyValue::new(None::<usize>));
     let reported = use_hook(|| CopyValue::new(Reported::Never));
@@ -150,6 +161,9 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
             fade.start(onclose);
         }
     });
+    if float.stranded(&anchor) {
+        queue_effect(move || fade_out.call(()));
+    }
     let handed = {
         let anchor = anchor.clone();
         EventHandler::new(move |()| give_back(&anchor, flow, active))
@@ -161,6 +175,7 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
         choices,
         level: Level::Root,
         depth: 0,
+        ancestors: Vec::new(),
         blink: blink(),
         keymap: use_keys(),
         onpick: picker(

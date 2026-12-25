@@ -63,7 +63,7 @@ pub(crate) fn table_key(key: &Key, modifiers: Modifiers, platform: Platform) -> 
         _ => match list_key(key, modifiers)? {
             ListKey::Move(rove) => Some(TableKey::Move(rove)),
             ListKey::Pick => Some(TableKey::Pick),
-            ListKey::Jump(_) => None,
+            ListKey::Page(_) | ListKey::Jump(_) => None,
         },
     }
 }

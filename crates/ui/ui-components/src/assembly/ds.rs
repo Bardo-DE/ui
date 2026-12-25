@@ -129,9 +129,9 @@ pub fn Ds(
     });
     let _ = use_space_look_provider(&look); // Provided as context for the controls below; this root needs no handle.
     let hover = use_hover_hub_provider(env, tip_delay);
-    use_title_tips_provider();
-    let toasts = use_toast_hub_provider();
     use_context_provider(|| Signal::new(LayerStack::default()));
+    let hide_tips = use_title_tips_provider();
+    let toasts = use_toast_hub_provider();
     let _ = use_overlays_provider(); // Provided as context for the overlays below; this root needs no handle.
     let frame = FrameVars::of(&look, resolved.scheme);
     let layers = use_frame_layers(&frame.gradient);
@@ -165,6 +165,8 @@ pub fn Ds(
             "data-extent": extent.attribute(),
             "data-surface": surface,
             style,
+            // A key press takes a tooltip down, as on macOS.
+            onkeydown: move |_| hide_tips.call(()),
             // Last to hear a move: where the pointer is, for a list asking whether it moved.
             onpointermove: move |event: PointerEvent| {
                 // A replayed move (Blitz's hover repair) is not one: it arms nothing.

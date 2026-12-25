@@ -23,6 +23,7 @@ use crate::components::fields::text_field_mask::MaskCaret;
 use crate::components::fields::text_field_model::{FieldKind, FieldRows, FieldText, Validity};
 use crate::components::fields::text_field_parts::{Field, Handlers, line};
 use crate::focus::field::FieldHandle;
+use crate::focus::press_focus::FocusOnPressScope;
 use crate::focus::targets::Told;
 use crate::root::common::Common;
 use base_words::Word;
@@ -152,6 +153,10 @@ pub fn TextField(
     #[props(default)] tokens: Vec<String>,
     #[props(default)] on_token: Option<EventHandler<usize>>,
     #[props(default)] on_token_remove: Option<EventHandler<usize>>,
+    /// Buttons that act on what the chips say (a find's previous and next), at the trailing end
+    /// of the chips' line. A press on one leaves the keyboard in the field.
+    #[props(default)]
+    token_actions: Option<Element>,
     oninput: EventHandler<String>,
     #[props(default)] onkey: EventHandler<KeyboardEvent>,
     #[props(default)] focus: FieldFocus,
@@ -323,7 +328,7 @@ pub fn TextField(
                     Label { text: note, role: LabelRole::Secondary, style: LabelStyle::Footnote }
                 }
             }
-            if !tokens.is_empty() {
+            if !tokens.is_empty() || token_actions.is_some() {
                 div { class: "ds-text-field-tokens",
                     for (at, text) in tokens.into_iter().enumerate() {
                         TokenChip {
@@ -333,6 +338,11 @@ pub fn TextField(
                             on_token,
                             on_token_remove,
                             refocus,
+                        }
+                    }
+                    if let Some(actions) = token_actions {
+                        span { class: "ds-text-field-token-actions",
+                            FocusOnPressScope { refuses: true, {actions} }
                         }
                     }
                 }

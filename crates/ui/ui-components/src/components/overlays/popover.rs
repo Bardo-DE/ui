@@ -9,13 +9,19 @@
 //! sections 5 and 18).
 
 use crate::components::overlays::catcher::Catcher;
+use crate::components::overlays::sheet::guard;
 use crate::focus::opener::record_opener;
-use crate::host::document::DocumentHost;
+use crate::focus::soon::focus_soon;
+use crate::host::caret::FieldSelection;
+use crate::host::document::{DocumentHost, use_document_host};
+use crate::host::found::Found;
 use crate::host::measure::follow_rect;
 use crate::host::measure::{Anchor, MountedRef, RectProbe};
+use crate::host::resized::WindowResized;
 use crate::root::common::Common;
 use crate::stack::host::{OverlayId, Overlays, use_overlays};
 use crate::stack::layer_stack::{Dismissal, LayerId, LayerStack};
+use base_machine::time::{FRAME_SLACK, clock::sleep};
 use base_words::Word;
 use dioxus::core::queue_effect;
 use dioxus::prelude::*;
@@ -78,6 +84,9 @@ pub(crate) struct Float {
     surface: RectProbe,
     anchor: Signal<Option<Rect>>,
     asked: CopyValue<Option<MountedRef>>,
+    /// The host's count of window resizes, and the one last acted on.
+    resized: Option<WindowResized>,
+    seen_resize: CopyValue<u64>,
     /// Whether the document has a host, which measures the surface: a server render has none.
     hosted: bool,
 }
@@ -101,6 +110,7 @@ pub(crate) fn use_float(layer: ZLayer, stacking: Stacking) -> Float {
     let overlays = use_overlays();
     let key = use_hook(|| u32::try_from(ui_style::scope::next_instance_id()).unwrap_or(u32::MAX));
     let stack = try_use_context::<Signal<LayerStack>>();
+    let resized = try_use_context::<WindowResized>();
     let float = Float {
         overlays,
         overlay: OverlayId(key),
@@ -112,6 +122,8 @@ pub(crate) fn use_float(layer: ZLayer, stacking: Stacking) -> Float {
         surface: crate::host::measure::use_rect(),
         anchor: use_signal(|| None),
         asked: use_hook(|| CopyValue::new(None)),
+        resized,
+        seen_resize: use_hook(|| CopyValue::new(resized.map_or(0, |resized| resized.count()))),
         hosted: try_use_context::<Rc<dyn DocumentHost>>().is_some(),
     };
     use_hook(move || {
@@ -136,6 +148,11 @@ pub(crate) fn use_float(layer: ZLayer, stacking: Stacking) -> Float {
 }
 
 impl Float {
+    /// The overlay's own rect in the window, once measured.
+    pub(crate) fn bounds(&self) -> Option<Rect> {
+        self.bounds.rect()
+    }
+
     /// The surface's measured rect, for its `onmounted`.
     pub(crate) fn surface(&self) -> RectProbe {
         self.surface
@@ -165,6 +182,24 @@ impl Float {
         if let (Some(rect), true) = (rect, unset) {
             slot.set(Some(rect));
         }
+    }
+
+    /// Whether the window has been resized since this was last asked, leaving a surface on
+    /// `anchor` where its anchor no longer is. A mounted anchor is measured again, so its surface
+    /// follows it and this answers `false`; a rect or a point cannot be, so it answers `true` and
+    /// the surface closes. Call it from render, before the anchor is read.
+    pub(crate) fn stranded(&self, anchor: &Anchor) -> bool {
+        let Some(count) = self.resized.map(|resized| resized.count()) else {
+            return false;
+        };
+        let mut seen = self.seen_resize;
+        if *seen.peek() == count {
+            return false;
+        }
+        seen.set(count);
+        let mut asked = self.asked;
+        asked.set(None);
+        !matches!(anchor, Anchor::Mounted(_))
     }
 
     /// Read a mounted anchor once layout has run.
@@ -328,7 +363,7 @@ impl Float {
                 class: "ds-overlay",
                 "data-layer": layer_slug(self.layer),
                 onmounted: move |event| bounds.on_mounted(event),
-                if takes_clicks {
+                if takes_clicks || catcher == Catcher::Blocking {
                     {catcher.draw(outside)}
                 }
                 {surface}
@@ -336,7 +371,11 @@ impl Float {
         };
         let overlays = self.overlays;
         let (id, layer) = (self.overlay, self.layer);
-        queue_effect(move || overlays.show(id, layer, content));
+        let holds = catcher == Catcher::Blocking;
+        queue_effect(move || {
+            overlays.set_modal(id, holds);
+            overlays.show(id, layer, content);
+        });
     }
 
     /// Leave the layer stack while the surface is kept mounted but hidden (a palette with
@@ -358,6 +397,13 @@ impl Float {
             let next = stack.peek().clone().push(self.layer_id, dismiss);
             let _ = ui_style::task::try_set(stack, next);
         }
+    }
+
+    /// [`Float::is_top`], read so that the caller runs again when the stack changes. A surface
+    /// not yet on the stack is not the top.
+    pub(crate) fn leads(&self) -> bool {
+        self.stack
+            .is_some_and(|stack| stack.read().top() == Some(self.layer_id))
     }
 
     /// Whether this surface is the topmost open layer: a scrim or backdrop it draws itself
@@ -454,10 +500,14 @@ pub fn Popover(
     let layer = ZLayer::Menu;
     let float = use_float(layer, Stacking::Layer(dismiss));
     let gap = if arrow { gap + ARROW_HEIGHT } else { gap };
+    let stranded = float.stranded(&anchor);
     let anchor_rect = float.anchor_rect(&anchor);
     let placed = float.placing(anchor_rect, placement, gap);
     let at = placed.map_or_else(Point::default, |placed| placed.origin);
     let probe = float.surface();
+    let mut held = use_hook(|| CopyValue::new(None::<Rc<MountedData>>));
+    let taker = anchor.clone();
+    let mut entered = use_signal(|| false);
     // Escape and an outside click fade the popover out, then close it (`Exit::Fade`,
     // `--t-quick`).
     let mut shown = use_signal(|| true);
@@ -474,6 +524,9 @@ pub fn Popover(
             shown.set(false);
         }
     });
+    if stranded {
+        queue_effect(move || close.call(()));
+    }
     let pointer = match (arrow, placed, anchor_rect, probe.rect()) {
         (true, Some(placed), Some(anchor), Some(size)) => {
             Some(arrow_at(placed.side, anchor, placed.origin, size.size))
@@ -486,8 +539,16 @@ pub fn Popover(
         float.show(rsx! {}, close);
         return rsx! {};
     }
+    // A popover that may be dismissed keeps Tab inside it, as a sheet does.
+    let cycles = dismiss != Dismiss::Manual;
+    // The guard before it is drawn once the keyboard has been inside: until then a Tab from
+    // outside would land on it and stop short of the content.
+    let inside = cycles && entered();
     float.show(
         rsx! {
+            if inside {
+                {guard(held, Some(entered))}
+            }
             div {
                 id: common.id.clone(),
                 class,
@@ -506,18 +567,54 @@ pub fn Popover(
                 tabindex: "-1",
                 onmounted: move |event| {
                     record_opener(&event.data(), &anchor);
+                    held.set(Some(event.data()));
+                    if cycles {
+                        take_from_opener(event.data(), taker.clone(), entered);
+                    }
                     common.mounted(event.clone());
                     probe.on_mounted(event);
                 },
-                onkeydown: move |event| escape_closes(&float, &event, close),
+                onfocusin: move |_| entered.set(true),
+                onkeydown: move |event| {
+                    entered.set(true);
+                    escape_closes(&float, &event, close);
+                },
                 ..data,
                 if let Some((side, along)) = pointer {
                     span { class: "ds-popover-arrow", "data-side": side, style: along }
                 }
                 div { class: "ds-popover-body", {children} }
             }
+            if cycles {
+                {guard(held, Some(entered))}
+            }
         },
         close,
     );
     rsx! {}
+}
+
+/// Give `surface` the keyboard when the button it hangs from still has it: Escape and Tab are
+/// heard on the surface, so a popover whose opener kept the keyboard could not be closed by key.
+/// A text field that anchors a popover is being typed in and keeps the keyboard, as does anything
+/// else that has it. The host gives it back to the button when the popover goes.
+fn take_from_opener(surface: Rc<MountedData>, anchor: Anchor, mut entered: Signal<bool>) {
+    let Anchor::Mounted(MountedRef(opener)) = anchor else {
+        return;
+    };
+    let host = use_document_host();
+    spawn(async move {
+        // A frame later, so a first stop the popover's content asked for has had its turn.
+        sleep(FRAME_SLACK).await;
+        let geometry = host.geometry();
+        let held = matches!(
+            geometry.find(":focus"),
+            Found::Element(focused) if geometry.same(&focused, &opener)
+        );
+        let typing = host.caret().selection(&opener) != FieldSelection::Unknown;
+        if held && !typing {
+            entered.set(true);
+            focus_soon(surface);
+        }
+    });
 }

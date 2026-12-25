@@ -59,6 +59,26 @@ pub(crate) fn selection_rects(element: &MountedData, range: &TextRange) -> Probe
     })
 }
 
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a window's height in pixels is far inside f32's exact range"
+)]
+pub(crate) fn visible_height(element: &MountedData) -> Probe<Px> {
+    read(element, |doc, surface| {
+        let viewport = doc.viewport();
+        let mut height = viewport.window_size.1 as f32 / viewport.scale();
+        let mut at = doc.get_node(surface)?.layout_parent.get();
+        while let Some(around) = at.and_then(|at| doc.get_node(at)) {
+            let tall = around.final_layout().size.height;
+            if tall > 0.0 {
+                height = height.min(tall);
+            }
+            at = around.layout_parent.get();
+        }
+        Some(Px(height))
+    })
+}
+
 pub(crate) fn set_ime(element: &MountedData, on: bool) -> Probe<()> {
     read(element, |doc, _| {
         doc.shell_provider.set_ime_enabled(on);
