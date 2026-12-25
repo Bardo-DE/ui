@@ -10,13 +10,13 @@
 //! (two worker threads: a document's own tasks and a portal round-trip can both be in flight) or
 //! enters the [`Handle`] the app gave with
 //! [`AppConfig::with_runtime`](crate::AppConfig::with_runtime). A test driver (`Harness`) uses
-//! [`enter_runtime`], which enters a runtime owned by the calling
-//! thread. Its guards share one Tokio entry per thread and count themselves, so they may drop in
+//! [`enter_runtime`], which stays on the runtime of worker threads its caller already runs on and
+//! otherwise enters one owned by the calling thread. Its guards share one Tokio entry per thread and count themselves, so they may drop in
 //! any order (Tokio's own guards panic unless they drop newest first).
 
 use std::cell::RefCell;
 use std::marker::PhantomData;
-use tokio::runtime::{EnterGuard, Handle, Runtime};
+use tokio::runtime::{EnterGuard, Handle, Runtime, RuntimeFlavor};
 
 /// A runtime of two worker threads, owned by whoever holds it.
 pub(super) fn build() -> std::io::Result<Runtime> {
@@ -42,7 +42,14 @@ thread_local! {
     static ENTRY: RefCell<Entry> = RefCell::new(Entry::default());
 }
 
-/// Enter a runtime owned by the calling thread (built on the first call on the thread).
+/// Whether the calling thread is on a runtime whose own threads run what is spawned on it. A
+/// current-thread runtime is not: its tasks wait for a caller that is itself waiting.
+fn on_workers() -> bool {
+    Handle::try_current().is_ok_and(|on| on.runtime_flavor() == RuntimeFlavor::MultiThread)
+}
+
+/// Enter a runtime: the one of worker threads the caller already runs on, which is then all there
+/// is to it, or one owned by the calling thread (built on the first call that needs it).
 ///
 /// The caller holds the returned guard for as long as a spawned task must keep working there.
 /// Guards may drop in any order; the runtime stays entered until the last one on the thread is
@@ -54,6 +61,12 @@ thread_local! {
 pub fn enter_runtime() -> std::io::Result<RuntimeGuard> {
     ENTRY.with(|entry| {
         let mut entry = entry.borrow_mut();
+        if entry.entered.is_none() && on_workers() {
+            return Ok(RuntimeGuard {
+                counted: false,
+                thread: PhantomData,
+            });
+        }
         if entry.runtime.is_none() {
             let runtime = build()?;
             // One small `Handle` per thread that ever enters, leaked so the entry can borrow it
@@ -67,6 +80,7 @@ pub fn enter_runtime() -> std::io::Result<RuntimeGuard> {
             entry.entered = handle.map(Handle::enter);
         }
         Ok(RuntimeGuard {
+            counted: true,
             thread: PhantomData,
         })
     })
@@ -76,12 +90,17 @@ pub fn enter_runtime() -> std::io::Result<RuntimeGuard> {
 #[derive(Debug)]
 #[must_use = "the runtime is entered only while the guard is alive"]
 pub struct RuntimeGuard {
+    /// Whether it holds this thread's entry: not when the caller's own runtime is used.
+    counted: bool,
     /// The entry lives in a thread-local, so the guard stays on its thread.
     thread: PhantomData<*const ()>,
 }
 
 impl Drop for RuntimeGuard {
     fn drop(&mut self) {
+        if !self.counted {
+            return;
+        }
         // `try_with`: a guard dropped during thread teardown finds the entry already gone.
         let released = ENTRY.try_with(|entry| {
             let mut entry = entry.borrow_mut();
@@ -119,6 +138,38 @@ mod tests {
         drop(second);
         assert!(!entered(), "the last guard leaves the runtime");
         assert_eq!(holders(), 0);
+    }
+
+    /// Whether the calling thread has built a runtime of its own.
+    fn built() -> bool {
+        ENTRY.with(|entry| entry.borrow().runtime.is_some())
+    }
+
+    #[test]
+    fn a_caller_on_worker_threads_keeps_its_runtime_and_none_is_built() {
+        let running = build().expect("a runtime");
+        running.block_on(async {
+            let on = Handle::current().id();
+            let guard = enter_runtime().expect("a runtime");
+            assert_eq!(Handle::current().id(), on);
+            assert!(!built());
+            drop(guard);
+            assert_eq!(Handle::current().id(), on);
+        });
+    }
+
+    #[test]
+    fn a_caller_on_a_current_thread_runtime_is_given_worker_threads() {
+        let running = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .expect("a runtime");
+        running.block_on(async {
+            let on = Handle::current().id();
+            let guard = enter_runtime().expect("a runtime");
+            assert_ne!(Handle::current().id(), on);
+            drop(guard);
+            assert_eq!(Handle::current().id(), on);
+        });
     }
 
     #[test]
