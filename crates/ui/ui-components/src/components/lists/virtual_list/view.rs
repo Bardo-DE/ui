@@ -8,6 +8,7 @@
 
 use crate::components::controls::scroller::handle::{ScrollerRef, use_scroller};
 use crate::components::controls::scroller::view::Scroller;
+use crate::components::lists::item_id::{Identified, item_id, use_items_id};
 use crate::components::lists::list::entry::SetPlace;
 use crate::components::lists::list::keys::{ListKey, list_key, unchorded};
 use crate::components::lists::list::list::node_key;
@@ -284,6 +285,13 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
         }
     };
     let data = common.data_attributes();
+    let items_id = use_items_id();
+    // Named only while its row is drawn: a row scrolled out of the window has no element.
+    let active = cursor.as_ref().map(node_key).filter(|at| {
+        items
+            .iter()
+            .any(|item| item.place.is_some() && item.node == *at)
+    });
     let (above, below) = (layout.top(start).0, layout.below(end).0);
     rsx! {
         div {
@@ -292,6 +300,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
             role: "listbox",
             // A list with no rows is no Tab stop: there is nothing to do in it.
             tabindex: if len == 0 { "-1" } else { "0" },
+            "aria-activedescendant": active.map(|at| item_id(&items_id, at)),
             "data-cursor": cursor_at.is_none().then_some("none"),
             "aria-label": common.aria_label.clone().unwrap_or(label),
             onkeydown,
@@ -312,7 +321,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
                         "data-presence": item.presence,
                         "data-exit": item.exit,
                         style: item.style,
-                        {item.content}
+                        Identified { id: item_id(&items_id, &item.node), {item.content} }
                     }
                 }
                 div { class: "ds-virtual-spacer", style: "height:{below}px" }

@@ -71,6 +71,8 @@ pub(crate) struct ItemView<'a> {
 /// menu listens for it, a button released over it (`release`).
 #[derive(Clone)]
 pub(crate) struct RowEvents {
+    /// The item's id, which `aria-activedescendant` names while it is highlighted.
+    pub id: String,
     /// A click of a live item.
     pub pick: EventHandler<()>,
     /// The pointer moved over the item.
@@ -87,6 +89,7 @@ pub(crate) struct RowEvents {
 /// An item, reporting through `events`.
 pub(crate) fn item(view: ItemView<'_>, events: RowEvents) -> Element {
     let RowEvents {
+        id,
         pick: onpick,
         point: onpoint,
         mounted: onmounted,
@@ -130,6 +133,7 @@ pub(crate) fn item(view: ItemView<'_>, events: RowEvents) -> Element {
     rsx! {
         div {
             class: "ds-menu-item",
+            id,
             role,
             "data-selected": highlighted,
             "data-focus": "highlight",

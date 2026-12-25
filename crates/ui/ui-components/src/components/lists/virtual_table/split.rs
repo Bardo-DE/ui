@@ -26,6 +26,7 @@
 
 use crate::components::controls::scroller::handle::ScrollerRef;
 use crate::components::controls::scroller::view::Scroller;
+use crate::components::lists::item_id::{Identified, item_id};
 use crate::components::lists::marquee::band::MarqueeBand;
 use crate::components::lists::marquee::hook::Marquee;
 use crate::components::lists::virtual_table::outline::OutlineRow;
@@ -79,6 +80,8 @@ pub(super) struct Panes {
     pub(super) scrolling: Pane,
     pub(super) scroller: ScrollerRef,
     pub(super) label: String,
+    /// What the ids of the table's rows start with.
+    pub(super) items: String,
     /// The root's id, which names the sideways box (`columns_id`).
     pub(super) id: Option<String>,
     pub(super) rows: usize,
@@ -111,6 +114,7 @@ pub(super) fn body(panes: Panes) -> Element {
         scrolling,
         scroller,
         label,
+        items,
         id,
         rows,
         above,
@@ -166,6 +170,7 @@ pub(super) fn body(panes: Panes) -> Element {
                                 outline: line.outline,
                                 height,
                                 place: Place::Hidden,
+                                items: items.clone(),
                                 content: line.content,
                             }
                         }
@@ -202,6 +207,7 @@ pub(super) fn body(panes: Panes) -> Element {
                                         outline: line.outline,
                                         height,
                                         place: Place::Listed(rows),
+                                        items: items.clone(),
                                         content: line.content,
                                     }
                                 }
@@ -229,6 +235,7 @@ fn HeldItem(
     outline: Option<OutlineRow>,
     height: f32,
     place: Place,
+    items: String,
     content: Element,
 ) -> Element {
     let mut hovered = hovered;
@@ -266,7 +273,11 @@ fn HeldItem(
                     hovered.set(None);
                 }
             },
-            {content}
+            if matches!(place, Place::Listed(_)) {
+                Identified { id: item_id(&items, row), {content} }
+            } else {
+                {content}
+            }
         }
     }
 }

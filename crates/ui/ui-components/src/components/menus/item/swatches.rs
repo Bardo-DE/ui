@@ -48,6 +48,7 @@ pub(crate) fn swatches(title: &str, dots: Vec<(usize, DotView<'_>, RowEvents)>) 
 /// One dot, reporting through `events` as an item does.
 fn dot(view: &DotView<'_>, events: RowEvents) -> Element {
     let RowEvents {
+        id,
         pick: onpick,
         point: onpoint,
         mounted: onmounted,
@@ -70,6 +71,7 @@ fn dot(view: &DotView<'_>, events: RowEvents) -> Element {
     rsx! {
         div {
             class: "ds-menu-dot",
+            id,
             role,
             "data-selected": highlighted,
             "data-focus": "highlight",

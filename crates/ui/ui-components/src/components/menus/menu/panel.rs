@@ -2,6 +2,7 @@
 //! pointer and key handling, and the submenu it opens (design/13-BEHAVIOUR-menus-windows.md
 //! section 13.3.4). `Menu` is the root panel; `SubMenu` is every panel below it.
 
+use crate::components::lists::item_id::item_id;
 use crate::components::menus::alive::Alive;
 use crate::components::menus::item::item::MenuItem;
 use crate::components::menus::item::lines::{Drawn, render_lines};
@@ -27,6 +28,8 @@ use ui_core::vocab::Availability;
 /// One panel's working parts, rebuilt each render.
 #[derive(Clone)]
 pub(crate) struct Panel<T: 'static> {
+    /// What the ids of this panel's items start with.
+    pub ids: String,
     /// The panel's tracker.
     pub tracker: Tracker,
     /// Its choices, in order.
@@ -72,6 +75,11 @@ impl<T: Clone + PartialEq + 'static> Panel<T> {
         )
     }
 
+    /// The id of the highlighted item, for the panel's `aria-activedescendant`.
+    pub(crate) fn active_item(&self) -> Option<String> {
+        self.current().map(|at| item_id(&self.ids, at))
+    }
+
     /// Whether this panel's own submenu is open.
     pub(crate) fn child_open(&self) -> bool {
         self.tracker.has_open()
@@ -85,6 +93,7 @@ impl<T: Clone + PartialEq + 'static> Panel<T> {
         let (onpick, onhover, onitem, depth) = (self.onpick, self.onhover, self.onitem, self.depth);
         render_lines(
             items,
+            &self.ids,
             Drawn {
                 selected: self.current().filter(|_| lit(self.blink, self.depth)),
                 open: tracker.open().map(|open| open.choice),

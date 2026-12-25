@@ -3,6 +3,7 @@
 //! when it leaves. In a list that can be reordered it leads with its grip, the handle a drag
 //! starts from, and stands where the drag puts it ([`Dragged`]).
 
+use crate::components::lists::item_id::Identified;
 use crate::components::lists::list::reorder::Dragged;
 use crate::host::measure::client_rect;
 use base_words::Word;
@@ -47,6 +48,8 @@ pub(crate) fn ListEntry<K: Clone + PartialEq + 'static>(
     pitches: Pitches<K>,
     place: SetPlace,
     content: Element,
+    /// The id the item's row takes, for the list's `aria-activedescendant`.
+    id: String,
     #[props(default)] grip: Option<EventHandler<PointerEvent>>,
     #[props(default)] mounted: Option<EventHandler<Rc<MountedData>>>,
     #[props(default)] dragged: Dragged,
@@ -94,7 +97,7 @@ pub(crate) fn ListEntry<K: Clone + PartialEq + 'static>(
                     mounted.call(event.data());
                 }
             },
-            {content}
+            Identified { id, {content} }
             // After the content, so it is drawn over the row and the press is its own.
             if let Some(grip) = grip {
                 span {

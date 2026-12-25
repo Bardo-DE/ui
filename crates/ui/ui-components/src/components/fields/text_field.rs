@@ -165,6 +165,10 @@ pub fn TextField(
     #[props(default)] onchange: EventHandler<String>,
     #[props(default)] onsubmit: EventHandler<String>,
     #[props(default)] handle: Option<FieldHandle>,
+    /// The id of the item of a list under the field that its keys rest on
+    /// (`aria-activedescendant`), for a field that drives one while keeping the keyboard.
+    #[props(default)]
+    active_item: Option<String>,
     #[props(default)] common: Common,
 ) -> Element {
     let focuser = FieldFocuser::use_new(handle);
@@ -248,6 +252,7 @@ pub fn TextField(
         },
         told,
         ime,
+        active_item,
     };
     let leading = match (prefix, kind) {
         (Some(mark), _) => Some(mark),

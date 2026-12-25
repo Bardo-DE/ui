@@ -3,6 +3,7 @@
 
 mod accounts;
 mod accounts_manual_form;
+mod active_item;
 mod alert;
 mod anchor;
 mod app_features;

@@ -3,6 +3,7 @@
 //! 13.3.4). It floats on the menu layer without joining the layer stack: its menu's layer takes
 //! Escape and the outside click, and it closes with its parent.
 
+use crate::components::lists::item_id::use_items_id;
 use crate::components::menus::alive::use_alive;
 use crate::components::menus::item::item::MenuItem;
 use crate::components::menus::menu::blink::Blink;
@@ -60,7 +61,9 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
     // `anchor` has the parent panel's left and width.
     let mut chain = ancestors.clone();
     chain.push((anchor.left(), anchor.right()));
+    let ids = use_items_id();
     let panel = Panel {
+        ids,
         ancestors: chain.clone(),
         tracker,
         choices: choices(&items),
@@ -98,6 +101,7 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
     let body = scrolling.frame(&tracker, panel.body(&items));
     let child = panel.submenu(timing);
     let probe = float.surface();
+    let active_item = panel.active_item();
     let key_panel = panel.clone();
     let hover = panel.clone();
     let leave = panel.clone();
@@ -109,6 +113,7 @@ pub(crate) fn SubMenu<T: Clone + PartialEq + 'static>(
                 "data-layer": layer_slug(ZLayer::Menu),
                 "data-depth": "{depth}",
                 role: "menu",
+                "aria-activedescendant": active_item,
                 "data-presence": "present",
                 tabindex: "-1",
                                 style: if placed.is_some() && probe.rect().is_some_and(|rect| rect.size.width.0 > 0.0) {

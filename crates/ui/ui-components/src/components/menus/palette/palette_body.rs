@@ -3,6 +3,7 @@
 //! its stop number (`palette_stops`). Split from `command_palette`.
 
 use crate::components::lists::emoji_grid::grid::{CellEvents, draw_cells, grid_style};
+use crate::components::lists::item_id::{Identified, item_id};
 use crate::components::lists::row::row::{Row, RowMounted};
 use crate::components::lists::row::size::RowSize;
 use crate::components::lists::section_header::{HeaderAction, SectionHeader};
@@ -31,6 +32,8 @@ pub(crate) struct StopEvents {
     pub action_ran: EventHandler<()>,
     /// The rows' height: the palette's are `Palette`, a popover's list `Compact`.
     pub size: RowSize,
+    /// What the ids of the rows start with, for the field's `aria-activedescendant`.
+    pub stops: String,
 }
 
 /// Every drawn group, the stop `current` highlighted, each group's rows playing their part in
@@ -86,9 +89,9 @@ fn draw_group<T>(
                         availability: row.availability,
                         ..RowState::default()
                     };
+                    let id = item_id(&events.stops, first + at);
                     rsx! {
-                        Row {
-                            key: "{at}",
+                        Identified { key: "{at}", id, Row {
                             leading: row.leading.clone(),
                             title: row.title.clone(),
                             marks: marked.marks.clone(),
@@ -112,7 +115,7 @@ fn draw_group<T>(
                                     mounted.run(|| events.mounted.call((first + at, event)));
                                 })
                             },
-                        }
+                        } }
                     }
                 })
                 .collect();

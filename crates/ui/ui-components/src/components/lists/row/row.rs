@@ -9,6 +9,7 @@ use crate::components::controls::disclosure::Collapsing;
 use crate::components::controls::key_equivalent::KeyStyle;
 use crate::components::controls::press::PressListeners;
 use crate::components::controls::progress::busy::{busy_class, use_busy_seen};
+use crate::components::lists::item_id::{Unidentified, use_item_id};
 use crate::components::lists::row::accessory::{self, Accessory};
 use crate::components::lists::row::action::RowAction;
 use crate::components::lists::row::action::trailing as action_button;
@@ -155,6 +156,8 @@ pub fn Row(
         drop,
     } = state;
     let busy_seen = use_busy_seen(availability);
+    // A row with no id of its own takes the one its list names it by.
+    let listed_id = use_item_id();
     let asking = confirm.is_some();
     let editing = edit.is_some();
     let live = availability == Availability::Enabled && !asking && !editing;
@@ -217,7 +220,7 @@ pub fn Row(
     let row = rsx! {
         div {
             class: busy_class(common.class("ds-row"), busy_seen),
-            id: common.id.clone(),
+            id: common.id.clone().or(listed_id),
             role: "option",
             "aria-label": spoken,
             "aria-selected": aria_word(selection),
@@ -285,7 +288,7 @@ pub fn Row(
         Outline::Branch(shown) => rsx! {
             div { class: "ds-row-branch", role: "none",
                 {row}
-                Collapsing { shown, {children} }
+                Collapsing { shown, Unidentified { {children} } }
             }
         },
         Outline::None | Outline::Leaf => row,

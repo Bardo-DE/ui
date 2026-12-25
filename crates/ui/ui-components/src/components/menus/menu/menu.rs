@@ -6,6 +6,7 @@
 //! section 13.3.4): `panel` holds what the menu and its submenus share.
 
 use crate::components::controls::press::{button_of, press_of};
+use crate::components::lists::item_id::use_items_id;
 use crate::components::menus::alive::use_alive;
 use crate::components::menus::item::context::available;
 use crate::components::menus::item::item::MenuItem;
@@ -110,8 +111,14 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
     #[props(default)]
     dim_unavailable: bool,
     #[props(default)] measured: Option<Rect>,
+    /// What the ids of the menu's items start with, from a field that keeps the keyboard and
+    /// names the highlighted item itself. The menu makes its own otherwise.
+    #[props(default)]
+    items_id: Option<String>,
     #[props(default)] common: Common,
 ) -> Element {
+    let own_id = use_items_id();
+    let ids = items_id.unwrap_or(own_id);
     let float = use_float(ZLayer::Menu, stacking(flow));
     use_hook(|| float.known(measured));
     let fade = use_motion_timer(Anim::MenuOut);
@@ -178,6 +185,7 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
     let choices = choices(&items);
     let picks = choices.clone();
     let mut panel = Panel {
+        ids,
         tracker,
         choices,
         level: Level::Root,
@@ -249,6 +257,7 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
     let surface = Surface::of(flow, &float, &anchor, placement, hung);
     let data = common.data_attributes();
     let mounted = common.clone();
+    let active_item = panel.active_item();
     let menu = rsx! {
         div {
             class: common.class(surface.class),
@@ -259,6 +268,7 @@ pub fn Menu<T: Clone + PartialEq + 'static>(
             "data-placement": placement.slug(),
             role: "menu",
             "aria-label": common.aria_label.clone().or(label),
+            "aria-activedescendant": active_item,
             "data-presence": presence,
             tabindex: "-1",
             style: surface.style,

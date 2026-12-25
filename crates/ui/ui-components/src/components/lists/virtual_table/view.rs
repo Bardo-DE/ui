@@ -59,6 +59,7 @@
 
 use crate::components::controls::scroller::handle::ScrollerRef;
 use crate::components::controls::scroller::view::Scroller;
+use crate::components::lists::item_id::{Identified, item_id, use_items_id};
 use crate::components::lists::marquee::band::MarqueeBand;
 use crate::components::lists::marquee::hook::use_marquee;
 use crate::components::lists::marquee::model::rows_in;
@@ -327,6 +328,11 @@ pub fn VirtualTable<C: Clone + PartialEq + 'static>(
     let scrolled = header_rule.then(|| scrolled_word(scroller.scroll().read().offset));
     let (above, below) = (layout.top(start).0, layout.below(end).0);
     let height = pitch.0;
+    let items_id = use_items_id();
+    // Named only while its row is drawn.
+    let active = cursor
+        .filter(|at| (start..end).contains(at))
+        .map(|at| item_id(&items_id, at));
     let fit: Option<Fit> = cell_width.map(|width| {
         let titles: Vec<String> = columns.iter().map(|column| column.title.clone()).collect();
         let mounted = start..end;
@@ -376,7 +382,7 @@ pub fn VirtualTable<C: Clone + PartialEq + 'static>(
                                         row_drag.pressed(row, &event);
                                     },
                                     ondoubleclick: move |_| reach.opened(row),
-                                    {content}
+                                    Identified { id: item_id(&items_id, row), {content} }
                                 }
                             }
                         }
@@ -427,6 +433,7 @@ pub fn VirtualTable<C: Clone + PartialEq + 'static>(
                 },
                 scroller,
                 label: label.clone(),
+                items: items_id.clone(),
                 id: common.id.clone(),
                 rows,
                 above,
@@ -451,6 +458,7 @@ pub fn VirtualTable<C: Clone + PartialEq + 'static>(
             role: "group",
             tabindex: "0",
             "aria-label": common.aria_label.clone().unwrap_or_else(|| label.clone()),
+            "aria-activedescendant": active,
             "data-focus": away,
             "data-look": look.attribute(),
             "data-rules": column_rules.then_some("hairline"),

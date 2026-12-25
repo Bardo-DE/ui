@@ -50,6 +50,7 @@ use crate::components::lists::collection_view::size::{
     CollectionExtent, CollectionSize, Flow, GRID_INSET, ThumbAspect,
 };
 use crate::components::lists::collection_view::window::{Memory, Shown, Stand, reconcile, shown};
+use crate::components::lists::item_id::{item_id, use_items_id};
 use crate::components::lists::marquee::band::MarqueeBand;
 use crate::components::lists::marquee::hook::use_marquee;
 use crate::components::lists::marquee::model::{GridShape, tiles_in as band_tiles};
@@ -194,6 +195,11 @@ pub fn CollectionView<K: Clone + Eq + Hash + 'static>(
         .into_iter()
         .map(|tile| Tile::of(tile, &items, &selected, reach, oncontextmenu, drops))
         .collect();
+    let items_id = use_items_id();
+    // Named only while its tile is drawn.
+    let active = cursor
+        .filter(|at| tiles.iter().any(|tile| tile.place == Some(*at)))
+        .map(|at| item_id(&items_id, at));
     let onkeydown = move |event: KeyboardEvent| {
         let Some(act) = collection_key(&event.key(), event.modifiers(), reach.platform) else {
             return;
@@ -251,6 +257,7 @@ pub fn CollectionView<K: Clone + Eq + Hash + 'static>(
             role: "listbox",
             tabindex: "0",
             "aria-label": common.aria_label.clone().unwrap_or(label),
+            "aria-activedescendant": active,
             "data-size": size.slug(),
             "data-aspect": (aspect != ThumbAspect::Square).then(|| aspect.slug()),
             "data-extent": (extent != CollectionExtent::Fill).then(|| extent.slug()),
@@ -287,6 +294,7 @@ pub fn CollectionView<K: Clone + Eq + Hash + 'static>(
                     for tile in tiles {
                         div {
                             key: "{tile.node}",
+                            id: tile.place.map(|at| item_id(&items_id, at)),
                             class: "ds-cv-item",
                             role: "option",
                             "aria-label": tile.label,

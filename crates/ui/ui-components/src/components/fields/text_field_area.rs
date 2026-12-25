@@ -25,6 +25,7 @@ pub(crate) fn area(field: Field, value: &str) -> Element {
         told,
         ime,
         blink,
+        active_item,
     } = field;
     let shown = placeholder_shown(value, &placeholder, ime.composing());
     rsx! {
@@ -48,6 +49,7 @@ pub(crate) fn area(field: Field, value: &str) -> Element {
                 "aria-description": description,
                 "aria-disabled": availability.aria_disabled(),
                 "aria-busy": availability.aria_busy(),
+                "aria-activedescendant": active_item,
                 value: "{value}",
                 onmounted: move |event| {
                     caret.mounted(&event);
@@ -69,6 +71,11 @@ pub(crate) fn area(field: Field, value: &str) -> Element {
                 },
                 onkeydown: move |event: KeyboardEvent| {
                     blink.restart();
+                    // The keys an input method is composing with are its own.
+                    if event.is_composing() {
+                        event.stop_propagation();
+                        return;
+                    }
                     // Enter is this field's newline: no outer default button takes it.
                     if event.key() == Key::Named(NamedKey::Enter) {
                         event.stop_propagation();

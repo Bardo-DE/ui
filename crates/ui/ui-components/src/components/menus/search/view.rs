@@ -9,6 +9,7 @@
 use crate::components::fields::text_field::TextField;
 use crate::components::fields::text_field_focus::FieldFocus;
 use crate::components::fields::text_field_model::FieldKind;
+use crate::components::lists::item_id::{item_id, use_items_id};
 use crate::components::menus::item::item::MenuItem;
 use crate::components::menus::menu::choices::Choice;
 use crate::components::menus::menu::choices::{Act as Do, choices, liveness};
@@ -182,9 +183,13 @@ pub fn SearchField<T: Clone + PartialEq + 'static>(
         SuggestionsPresent::Popup => true,
         SuggestionsPresent::Card => false,
     };
+    let suggestion_ids = use_items_id();
+    // The field keeps the keyboard, so it names the suggestion its keys rest on.
+    let active_item = lit.filter(|_| open).map(|at| item_id(&suggestion_ids, at));
     let text_field = rsx! {
         TextField {
             label,
+            active_item,
             value,
             placeholder,
             size,
@@ -268,6 +273,7 @@ pub fn SearchField<T: Clone + PartialEq + 'static>(
                     items: rows,
                     hung: Hung::FromField(width),
                     active: MenuCursor::Controlled(lit),
+                    items_id: Some(suggestion_ids.clone()),
                     on_active,
                     onpick: move |value: T| onpick.call(value),
                     onclose: move |()| state.set(Suggesting::closed()),
@@ -283,6 +289,7 @@ pub fn SearchField<T: Clone + PartialEq + 'static>(
                         flow: Flow::Inline,
                         items: rows,
                         active: MenuCursor::Controlled(lit),
+                        items_id: Some(suggestion_ids.clone()),
                         on_active,
                         onpick: move |value: T| {
                             state.set(Suggesting::closed());

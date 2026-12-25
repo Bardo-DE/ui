@@ -59,6 +59,8 @@ pub(crate) struct Field {
     pub told: Told,
     /// An input method's composition in progress, which hides the placeholder.
     pub ime: FieldIme,
+    /// `aria-activedescendant`, for a field whose keys move through a list under it.
+    pub active_item: Option<String>,
 }
 
 /// The placeholder as a span over the field, shown while the value is empty and no input method
@@ -101,6 +103,7 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
         told,
         ime,
         blink,
+        active_item,
         ..
     } = field;
     let count = kind.mask(&value).map_or(0, |dots| dots.chars().count());
@@ -133,6 +136,7 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
                 "aria-description": description,
                 "aria-disabled": availability.aria_disabled(),
                 "aria-busy": availability.aria_busy(),
+                "aria-activedescendant": active_item,
                 autocomplete: "off",
                 value: written,
                 onmounted: move |event| {
@@ -181,6 +185,12 @@ pub(crate) fn line(field: Field, kind: FieldKind, value: String) -> Element {
                         })
                     {
                         event.prevent_default();
+                    }
+                    // The keys an input method is composing with are its own: Return takes a
+                    // candidate and Escape leaves it, and neither submits, commits or closes.
+                    if event.is_composing() {
+                        event.stop_propagation();
+                        return;
                     }
                     if event.key() == Key::Named(NamedKey::Enter) {
                         handlers.onchange.call(());

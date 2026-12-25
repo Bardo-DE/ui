@@ -2,6 +2,7 @@
 //! click, a pointer move and its mount by its choice number (`choices`).
 
 use crate::components::content::tip_text::TipText;
+use crate::components::lists::item_id::item_id;
 use crate::components::menus::alive::Alive;
 use crate::components::menus::item::item::{MenuItem, SwatchRow};
 use crate::components::menus::item::swatches::{DotView, swatches};
@@ -50,7 +51,12 @@ pub(crate) fn columns<T>(items: &[MenuItem<T>]) -> Columns {
 }
 
 /// Draw `items`.
-pub(crate) fn render_lines<T>(items: &[MenuItem<T>], drawn: Drawn, alive: &Alive) -> Element {
+pub(crate) fn render_lines<T>(
+    items: &[MenuItem<T>],
+    ids: &str,
+    drawn: Drawn,
+    alive: &Alive,
+) -> Element {
     let columns = columns(items);
     let mut index = 0usize;
     let rendered: Vec<Element> = items
@@ -67,7 +73,7 @@ pub(crate) fn render_lines<T>(items: &[MenuItem<T>], drawn: Drawn, alive: &Alive
                 MenuItem::Swatches(row) => {
                     let first = index;
                     index += row.swatches.len();
-                    return swatch_row(row, first, drawn, alive);
+                    return swatch_row(row, ids, first, drawn, alive);
                 }
                 MenuItem::Item {
                     title,
@@ -120,7 +126,7 @@ pub(crate) fn render_lines<T>(items: &[MenuItem<T>], drawn: Drawn, alive: &Alive
                 ),
             };
             index += 1;
-            item(view, events(drawn, at, alive))
+            item(view, events(ids, drawn, at, alive))
         })
         .collect();
     rsx! {
@@ -131,11 +137,12 @@ pub(crate) fn render_lines<T>(items: &[MenuItem<T>], drawn: Drawn, alive: &Alive
 }
 
 /// What the choice `at` reports through `drawn`.
-fn events(drawn: Drawn, at: usize, alive: &Alive) -> RowEvents {
+fn events(ids: &str, drawn: Drawn, at: usize, alive: &Alive) -> RowEvents {
     let release = drawn
         .onrelease
         .map(|onrelease| EventHandler::new(move |press| onrelease.call((at, press))));
     RowEvents {
+        id: item_id(ids, at),
         pick: EventHandler::new(move |()| drawn.onpick.call(at)),
         point: EventHandler::new(move |point| drawn.onpoint.call((at, point))),
         mounted: EventHandler::new(move |event| drawn.onmounted.call((at, event))),
@@ -145,7 +152,13 @@ fn events(drawn: Drawn, at: usize, alive: &Alive) -> RowEvents {
 }
 
 /// A row of swatches whose dots are the choices from `first` on.
-fn swatch_row<T>(row: &SwatchRow<T>, first: usize, drawn: Drawn, alive: &Alive) -> Element {
+fn swatch_row<T>(
+    row: &SwatchRow<T>,
+    ids: &str,
+    first: usize,
+    drawn: Drawn,
+    alive: &Alive,
+) -> Element {
     let dots = row.swatches.iter().enumerate().map(|(pos, dot)| {
         let at = first + pos;
         let view = DotView {
@@ -155,7 +168,7 @@ fn swatch_row<T>(row: &SwatchRow<T>, first: usize, drawn: Drawn, alive: &Alive) 
             highlight: Some(at) == drawn.selected,
             availability: row.availability,
         };
-        (at, view, events(drawn, at, alive))
+        (at, view, events(ids, drawn, at, alive))
     });
     swatches(&row.title, dots.collect())
 }

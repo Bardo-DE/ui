@@ -10,6 +10,7 @@
 //! `PinTiles` does not). Only the grip starts a drag, so a press on the row is still the row's.
 //! A drag is not a press: letting go of a dragged row clicks nothing.
 
+use crate::components::lists::item_id::{item_id, use_items_id};
 use crate::components::lists::list::entry::{ListEntry, SetPlace};
 use crate::components::lists::list::keys::{ListKey, labelled, list_key, moved, unchorded};
 use crate::components::lists::list::model::{ListItem, ListRole, ListStyle};
@@ -106,6 +107,15 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
     let typeahead = use_hook(|| CopyValue::new(Typeahead::default()));
     let data = common.data_attributes();
     let mounted = common.clone();
+    let items_id = use_items_id();
+    let active = cursor
+        .as_ref()
+        .filter(|cursor| {
+            items
+                .iter()
+                .any(|item| item.key == **cursor && item.role == ListRole::Row)
+        })
+        .map(|cursor| item_id(&items_id, node_key(cursor)));
     let listed = items.clone();
     let cursor_key = cursor.clone();
     let onkey = move |event: KeyboardEvent| {
@@ -161,6 +171,7 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
             role: "listbox",
             // A list with no rows is no Tab stop: there is nothing to do in it.
             tabindex: if rowless { "-1" } else { "0" },
+            "aria-activedescendant": active,
             "data-cursor": unrested.then_some("none"),
             "aria-label": common.aria_label.clone().unwrap_or(label),
             "data-style": style.drawn().slug(),
@@ -190,6 +201,7 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
             for (index, entry) in entries.into_iter().enumerate() {
                 ListEntry::<K> {
                     key: "{node_key(&entry.key)}",
+                    id: item_id(&items_id, node_key(&entry.key)),
                     content: book.of(&entry.key),
                     grip: onreorder.map(|_| grip(drag, entry.key.clone(), order.clone(), rows, measured, began)),
                     mounted: onreorder.map(|_| {

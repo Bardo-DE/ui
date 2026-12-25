@@ -626,7 +626,7 @@ dependencies = [
 [[package]]
 name = "blitz-dom"
 version = "0.3.0-beta.8"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "accesskit",
  "anyrender",
@@ -691,7 +691,7 @@ version = "0.1.0"
 [[package]]
 name = "blitz-html"
 version = "0.3.0-beta.8"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "blitz-dom",
  "blitz-traits",
@@ -702,7 +702,7 @@ dependencies = [
 [[package]]
 name = "blitz-paint"
 version = "0.3.0-beta.8"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "anyrender",
  "anyrender_svg",
@@ -722,7 +722,7 @@ dependencies = [
 [[package]]
 name = "blitz-shell"
 version = "0.3.0-beta.8"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "accesskit",
  "accesskit_xplat",
@@ -747,7 +747,7 @@ dependencies = [
 [[package]]
 name = "blitz-traits"
 version = "0.3.0-beta.8"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "atomic_refcell",
  "bitflags 2.13.2",
@@ -1277,7 +1277,7 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 [[package]]
 name = "debug_timer"
 version = "0.1.3"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 
 [[package]]
 name = "defmt"
@@ -1487,7 +1487,7 @@ dependencies = [
 [[package]]
 name = "dioxus-native"
 version = "0.7.0"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "android-activity",
  "anyrender",
@@ -1523,7 +1523,7 @@ dependencies = [
 [[package]]
 name = "dioxus-native-dom"
 version = "0.7.0"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "blitz-dom",
  "blitz-traits",
@@ -3810,7 +3810,7 @@ dependencies = [
 [[package]]
 name = "parley_web"
 version = "0.2.0"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "icu_locale_core",
  "icu_properties",
@@ -5201,7 +5201,7 @@ dependencies = [
 [[package]]
 name = "stylo_taffy"
 version = "0.3.0-beta.8"
-source = "git+https://github.com/Bardo-DE/blitz?rev=ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d#ccac4ef56b92ab748c82e57a1c7046bbd6ec4d8d"
+source = "git+https://github.com/Bardo-DE/blitz?rev=79d364012843b27cc4a186539687e42b7993905d#79d364012843b27cc4a186539687e42b7993905d"
 dependencies = [
  "bitflags 2.13.2",
  "stylo",
