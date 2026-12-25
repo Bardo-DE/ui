@@ -130,8 +130,7 @@ fn a_key_brings_the_highlighted_row_into_view() {
         harness.advance(ms(50));
     }
     harness.advance(ms(200));
-    // The rect of a scroller comes back moved by its own scroll offset, so the visible list is
-    // measured from what does not scroll: the panel and the strips that show.
+    // The visible list: the panel less the strips that show.
     let panel = harness.rect(".ds-menu").expect("the menu");
     let top = harness
         .rect(".ds-menu-scroll[*|data-end=start]")

@@ -2,11 +2,14 @@
    design/03-COLOR.md section 8). The grain tile's image is appended by ds::stylesheet, which
    has the generated PNG. */
 
-/* One line, clipped, fading out at the end: the ellipsis Blitz cannot draw (spike S13). */
-.ds-truncate{--fade-to:to right;white-space:nowrap;overflow:hidden;min-width:0;unicode-bidi:plaintext;mask-image:linear-gradient(var(--fade-to),#000 calc(100% - 1.5em),transparent)}
-/* A line that reads right to left keeps its start at the right and is cut, and fades, at the
-   left. The element says so with `dir="rtl"` (`ui_core::text::base::dir_of`). */
-.ds-truncate[*|dir=rtl]{--fade-to:to left}
+/* One line, cut short with an ellipsis where it no longer fits, and whole where it does. A child
+   that clips its own line ends the same way. */
+.ds-truncate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;unicode-bidi:plaintext}
+.ds-truncate>*{text-overflow:ellipsis}
+/* A line that reads right to left keeps its start at the right and fades out at the left: Blitz
+   draws the ellipsis for left to right text only. The element says so with `dir="rtl"`
+   (`ui_core::text::base::dir_of`). */
+.ds-truncate[*|dir=rtl]{mask-image:linear-gradient(to left,#000 calc(100% - 1.5em),transparent)}
 /* Machine facts in the data face, a size smaller (`S:56`; .86em, as
    the data face is Inter and not a wide monospace). */
 .ds-mono{font-family:var(--font-data);font-size:var(--fs-mono);letter-spacing:var(--tracking-mono);font-variant-numeric:tabular-nums}

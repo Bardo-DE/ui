@@ -1,9 +1,9 @@
 /* Chip (design/04-COMPONENTS.md section 10). Attribute selectors carry `*|` (spike S2); the
    washes replace `color-mix` (`--ok-wash`, `--danger-wash`). A chip is never wider than the box
-   it is in: a long text fades at its end, and what trails the text is kept. */
+   it is in: a long text ends in an ellipsis, and what trails the text is kept. */
 
 .ds-chip{ display:inline-flex; align-items:center; min-width:0; max-width:100%; font-family:var(--font-data); font-variant-numeric:tabular-nums; white-space:nowrap; }
-/* A long text is boxed and takes `.ds-truncate`'s end fade; a short one is drawn whole. */
+/* A long text is boxed and takes `.ds-truncate`'s ellipsis; a short one is drawn whole. */
 .ds-chip-text{ min-width:0; }
 .ds-chip-trail{ flex:none; margin-left:var(--s-4); }
 

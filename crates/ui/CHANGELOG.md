@@ -1,5 +1,14 @@
 # Changes
 
+## v0.2.4
+
+Changed:
+- `.ds-truncate` ends a long line in an ellipsis instead of fading it out; right-to-left lines
+  still fade.
+
+Fixed:
+- A box's client rectangle no longer moves with the box's own scrolling (the renderer, ccac4ef5).
+
 ## v0.2.3
 
 Fixed:

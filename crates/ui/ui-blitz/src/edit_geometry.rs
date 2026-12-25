@@ -187,13 +187,16 @@ fn snap(value: f64) -> f32 {
     ((value * 64.0).round() / 64.0) as f32
 }
 
-/// Where `node`'s content box starts, in the window's logical pixels.
+/// Where what `node` holds starts, in the window's logical pixels: its content box's corner,
+/// moved by the node's own scrolling. A caret, a selection and a press in its text are read from
+/// here.
 pub(crate) fn content_origin(doc: &BaseDocument, node: &Node) -> (f32, f32) {
     let (x, y) = border_origin(doc, node);
     let layout = node.unrounded_layout();
+    let scrolled = node.scroll_offset();
     (
-        x + layout.border.left + layout.padding.left,
-        y + layout.border.top + layout.padding.top,
+        x + layout.border.left + layout.padding.left - snap(scrolled.x),
+        y + layout.border.top + layout.padding.top - snap(scrolled.y),
     )
 }
 
@@ -212,10 +215,13 @@ pub(crate) fn border_box(doc: &BaseDocument, node: &Node) -> Rect {
 
 /// `node`'s content box, in the window's logical pixels.
 pub(crate) fn content_box(doc: &BaseDocument, node: &Node) -> Rect {
-    let (x, y) = content_origin(doc, node);
+    let (x, y) = border_origin(doc, node);
     let layout = node.unrounded_layout();
     Rect {
-        origin: Point { x: Px(x), y: Px(y) },
+        origin: Point {
+            x: Px(x + layout.border.left + layout.padding.left),
+            y: Px(y + layout.border.top + layout.padding.top),
+        },
         size: Size {
             width: Px(layout.content_box_width()),
             height: Px(layout.content_box_height()),

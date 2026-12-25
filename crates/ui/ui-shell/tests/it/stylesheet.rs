@@ -41,12 +41,7 @@ fn nothing_blitz_cannot_draw_or_the_lint_bans() {
         assert!(!css.contains(construct), "the stylesheet uses {construct}");
     }
     let properties = properties(&css);
-    for banned in [
-        "backdrop-filter",
-        "text-overflow",
-        "line-clamp",
-        "-webkit-line-clamp",
-    ] {
+    for banned in ["backdrop-filter", "line-clamp", "-webkit-line-clamp"] {
         assert!(
             !properties.iter().any(|p| p == banned),
             "the stylesheet declares {banned}"

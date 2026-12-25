@@ -84,7 +84,7 @@ const EXCEPTIONS: &[Exception] = &[
     },
     Exception {
         rule: Rule::HexColour,
-        selector: ".ds-truncate",
+        selector: ".ds-truncate[*|dir=rtl]",
         reason: "the end fade's mask is alpha only; its #000 is never painted (spike S13)",
     },
     Exception {

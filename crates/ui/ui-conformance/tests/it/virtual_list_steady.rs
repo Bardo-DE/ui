@@ -79,26 +79,11 @@ fn mounted(harness: &Harness) -> Vec<u32> {
     })
 }
 
-/// How far the list is scrolled.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a scroll offset in CSS pixels is far inside what an f32 holds"
-)]
-fn offset(harness: &Harness) -> f32 {
-    harness.with_doc(|doc| {
-        doc.query_selector(".ds-scroller")
-            .ok()
-            .flatten()
-            .and_then(|id| doc.get_node(id).map(|node| node.scroll_offset().y as f32))
-            .unwrap_or(0.0)
-    })
-}
-
 /// Where row `key` is in the list's viewport, if it is mounted.
 fn y_of(harness: &Harness, key: u32) -> Option<f32> {
     let list = harness.rect(".ds-scroller")?;
     let row = harness.rect(&format!(".r{key}"))?;
-    Some(row.origin.y.0 - list.origin.y.0 - offset(harness))
+    Some(row.origin.y.0 - list.origin.y.0)
 }
 
 #[test]

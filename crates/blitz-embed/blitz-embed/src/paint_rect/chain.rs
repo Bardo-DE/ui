@@ -24,9 +24,8 @@ pub fn painted_rect(doc: &BaseDocument, id: NodeId) -> Option<Bounds> {
 }
 
 /// The transformed boxes from `id` up its layout parents (the chain Blitz's paint composes),
-/// innermost first, each at its untransformed border-box origin in client coordinates: the
-/// origin `get_client_bounding_rect` gives, less the box's own scroll offset, which Blitz's
-/// `unrounded_absolute_position` subtracts at every level including the box itself.
+/// innermost first, each at its untransformed border-box origin in client coordinates, as
+/// `get_client_bounding_rect` gives it.
 fn transform_chain(doc: &BaseDocument, id: NodeId) -> Vec<Placed> {
     let scale = doc.viewport().scale_f64();
     std::iter::successors(Some(id), |&at| doc.get_node(at)?.layout_parent.get())
@@ -38,11 +37,10 @@ fn transform_chain(doc: &BaseDocument, id: NodeId) -> Vec<Placed> {
             }
             let transform = node.transform().as_deref()?.as_coeffs();
             let rect = doc.get_client_bounding_rect(at)?;
-            let scroll = node.scroll_offset();
             Some(Placed {
                 origin: PagePoint {
-                    x: rect.x + scroll.x,
-                    y: rect.y + scroll.y,
+                    x: rect.x,
+                    y: rect.y,
                 },
                 transform: Affine2::from_device(transform, scale),
             })

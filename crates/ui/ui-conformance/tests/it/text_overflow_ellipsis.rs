@@ -21,6 +21,8 @@ fn Lines() -> Element {
         Ds { appearance: Appearance::default(), material: Material::Window,
             div { id: "long", style: CUT, "{LONG}" }
             div { id: "short", style: CUT, "{SHORT}" }
+            div { id: "util", class: "ds-truncate", style: "width: 120px;", "{LONG}" }
+            div { id: "util-short", class: "ds-truncate", style: "width: 120px;", "{SHORT}" }
         }
     }
 }
@@ -83,4 +85,11 @@ fn a_line_too_long_for_its_clipping_box_ends_in_an_ellipsis_and_one_that_fits_is
         Some(LONG),
         "the text stays whole"
     );
+}
+
+#[test]
+fn the_truncate_utility_ends_a_long_line_in_an_ellipsis() {
+    let harness = start();
+    assert!(cut(&harness, "#util").is_some(), "cut with no marker");
+    assert_eq!(cut(&harness, "#util-short"), None, "a line that fits");
 }

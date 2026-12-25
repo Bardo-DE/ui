@@ -110,31 +110,13 @@ fn mounted(harness: &Harness) -> Vec<u32> {
     })
 }
 
-/// How far the scroller element is scrolled.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a scroll offset in CSS pixels is far inside what an f32 holds"
-)]
-fn scrolled(harness: &Harness) -> f32 {
-    harness
-        .with_doc(|doc| {
-            let scroller = doc.query_selector(".ds-scroller").ok().flatten()?;
-            Some(doc.get_node(scroller)?.scroll_offset().y as f32)
-        })
-        .expect("the scroller is in the document")
-}
-
-/// Where the row of `key` starts in the view, and how tall it is: its place in the document
-/// less how far the scroller is scrolled.
+/// Where the row of `key` starts in the view, and how tall it is.
 fn placed(harness: &Harness, key: u32) -> (f32, f32) {
     let scroller = harness.rect(".ds-scroller").expect("the scroller");
     let row = harness
         .rect(&format!(".item[data-key=\"{key}\"]"))
         .unwrap_or_else(|| panic!("row {key} is mounted"));
-    (
-        row.origin.y.0 - scroller.origin.y.0 - scrolled(harness),
-        row.size.height.0,
-    )
+    (row.origin.y.0 - scroller.origin.y.0, row.size.height.0)
 }
 
 #[test]

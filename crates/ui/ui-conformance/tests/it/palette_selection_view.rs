@@ -121,8 +121,7 @@ fn the_list_keeps_the_callers_selection_in_view() {
         HarnessConfig::new(VIEW).with_clock(Clock::Virtual),
     );
     harness.advance(ms(200));
-    // At rest the list is not scrolled, so its rect now is its scrollport. (Blitz moves an
-    // element's own client rect by its own scroll offset, so it is read before any scroll.)
+    // The list's box is its scrollport.
     let view = harness
         .rect("#card .ds-palette-list")
         .expect("the list is drawn");

@@ -320,9 +320,9 @@ reading.
 `C` also truncates the account name and host (`C:294-297`) and the drag ghost's subject
 (`C:585-586`).
 
-The design system cannot rely on `text-overflow:ellipsis` or line clamp in Blitz: it plans a
-`.ds-truncate` mask fade for ellipsis and a `clip_chars` helper for line clamp, and bans
-`line-clamp` in consumer CSS (`P:420-422`).
+`.ds-truncate` is the single line with an ellipsis (a right-to-left line, which Blitz marks
+nothing on, fades at its left end). Blitz has no line clamp: a `clip_chars` helper stands in, and
+`line-clamp` is banned in consumer CSS (`P:420-422`).
 
 ## 11. S versus C
 

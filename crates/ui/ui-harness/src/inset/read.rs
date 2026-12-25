@@ -203,8 +203,10 @@ impl Walk<'_> {
                 continue;
             };
             let layout = node.unrounded_layout();
-            let x = at.x + f64::from(layout.border.left + layout.padding.left);
-            let y = at.y + f64::from(layout.border.top + layout.padding.top);
+            // The text is what the box holds, so its own scrolling moves it.
+            let scrolled = node.scroll_offset();
+            let x = at.x + f64::from(layout.border.left + layout.padding.left) - scrolled.x;
+            let y = at.y + f64::from(layout.border.top + layout.padding.top) - scrolled.y;
             let runs = match (&element.inline_layout_data, element.text_input_data()) {
                 (Some(inline), _) => ink::runs(&inline.layout, &inline.text, x, y),
                 (None, Some(input)) => match input.editor.try_layout() {

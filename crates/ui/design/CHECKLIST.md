@@ -16,7 +16,7 @@ anything that fails. A box that cannot be checked is a finding, not a skip.
       secondary ink. Cite `30-CATALOGUE.md` section 3.4.
 - [ ] Every size/weight pair is one from 02's pairs table; no raw `font-size` in
       consumer CSS (`lint` rule `RawFontSize`). Cite `02-TYPE.md`.
-- [ ] Truncation follows 02 (single-line mask fade `.ds-truncate`, 2-line clamp only where
+- [ ] Truncation follows 02 (single-line ellipsis `.ds-truncate`, 2-line clamp only where
       listed). Cite `02-TYPE.md`.
 - [ ] No UI text under 10 px under System: sizes are `--fs-*` steps at or above the floor
       (`lint` `MinFontSize`); a smaller drawing names its selector and reason in an exception.

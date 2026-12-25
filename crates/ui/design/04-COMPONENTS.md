@@ -36,7 +36,7 @@ Rules that apply to every section (from the plan's §11 addenda):
 4. Every duration, easing, colour, radius, z-index and keyframe comes from the token table. A
    raw value in this document is either a token's current value (shown for reference) or a
    literal the prototype uses and the token table must absorb (listed in Open decisions).
-5. Blitz constraints: no JavaScript, no `backdrop-filter`, no `text-overflow: ellipsis`, no
+5. Blitz constraints: no JavaScript, no `backdrop-filter`, no
    `filter()`, no `animationend`/`transitionend`, no `line-clamp`, no `mix-blend-mode`, no
    `color-mix()` (use precomputed washes), no `position: sticky`, no native form controls.
    CSS transitions and `@keyframes` work.
@@ -163,8 +163,8 @@ duration 60 ms) rather than a media query with `!important`; see 05-MOTION.
 
 S truncates with `white-space:nowrap; overflow:hidden; text-overflow:ellipsis` on `.nm`,
 `.row-sub`, `.row-snip`, `.item .t`, the command pill label, `.att .nm2`, `.linkpill`,
-`.cmdk .snip`. Blitz has no ellipsis. Replacement (plan): `.ds-truncate` = `nowrap` +
-`overflow:hidden` + a right-edge mask fade; or `text::clip_chars` in Rust when the text is known
+`.cmdk .snip`. Here: `.ds-truncate` = `nowrap` +
+`overflow:hidden` + `text-overflow:ellipsis`; or `text::clip_chars` in Rust when the text is known
 and the width is fixed. Every section below that truncates says `.ds-truncate`.
 
 ### Surfaces and layers

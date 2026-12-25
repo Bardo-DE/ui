@@ -392,9 +392,7 @@ anyrender_vello_hybrid) as a `DioxusDocument` driven with `resolve(t)`, `poll` a
   `.ds[*|data-modality=keyboard] :focus`, and the lint bans `:focus-visible` and
   `:focus-within` in the Blitz profile. Anything that must show while focus is inside a row (the
   hover strip, a tree row's trailing button) is revealed by the caller through a prop.
-- **S13.** `text-overflow: ellipsis` hard-clips with no "…". `.ds-truncate` uses a
-  `mask-image: linear-gradient(to right, black 70%, transparent)` fade; a real ellipsis is
-  computed in Rust (`text/clip.rs`). Since Blitz fork e7f9f877 (review fixes 851fa7dd) a nowrap
+- **S13.** Since Blitz fork e7f9f877 (review fixes 851fa7dd) a nowrap
   line that overflows a clipping block ends in its ellipsis, left to right only; the layout keeps
   the whole text for selection and hit testing (`ui-conformance` `text_overflow_ellipsis`).
 - **S14.** `color-mix(in srgb | in oklab, …)` works, `var()` inside it too. The precomputed

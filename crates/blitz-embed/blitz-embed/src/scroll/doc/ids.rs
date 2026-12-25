@@ -53,10 +53,9 @@ pub fn area(doc: &BaseDocument, scroller: Scroller) -> Option<Area> {
         Scroller::Node(id) => {
             let id = NodeId::from_u64(id);
             let rect = doc.get_client_bounding_rect(id)?;
-            let own = doc.get_node(id)?.scroll_offset();
             Some(Area {
-                x: rect.x + own.x,
-                y: rect.y + own.y,
+                x: rect.x,
+                y: rect.y,
                 width: rect.width,
                 height: rect.height,
             })
