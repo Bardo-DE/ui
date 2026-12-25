@@ -60,6 +60,7 @@
 use crate::components::controls::scroller::handle::ScrollerRef;
 use crate::components::controls::scroller::view::Scroller;
 use crate::components::lists::item_id::{Identified, item_id, use_items_id};
+use crate::components::lists::list::entry::SetPlace;
 use crate::components::lists::marquee::band::MarqueeBand;
 use crate::components::lists::marquee::hook::use_marquee;
 use crate::components::lists::marquee::model::rows_in;
@@ -382,7 +383,7 @@ pub fn VirtualTable<C: Clone + PartialEq + 'static>(
                                         row_drag.pressed(row, &event);
                                     },
                                     ondoubleclick: move |_| reach.opened(row),
-                                    Identified { id: item_id(&items_id, row), {content} }
+                                    Identified { id: item_id(&items_id, row), place: SetPlace { index: row, len: rows }, {content} }
                                 }
                             }
                         }

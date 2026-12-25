@@ -27,6 +27,7 @@
 use crate::components::controls::scroller::handle::ScrollerRef;
 use crate::components::controls::scroller::view::Scroller;
 use crate::components::lists::item_id::{Identified, item_id};
+use crate::components::lists::list::entry::SetPlace;
 use crate::components::lists::marquee::band::MarqueeBand;
 use crate::components::lists::marquee::hook::Marquee;
 use crate::components::lists::virtual_table::outline::OutlineRow;
@@ -273,8 +274,8 @@ fn HeldItem(
                     hovered.set(None);
                 }
             },
-            if matches!(place, Place::Listed(_)) {
-                Identified { id: item_id(&items, row), {content} }
+            if let Place::Listed(rows) = place {
+                Identified { id: item_id(&items, row), place: SetPlace { index: row, len: rows }, {content} }
             } else {
                 {content}
             }

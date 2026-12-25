@@ -9,7 +9,8 @@ use crate::components::controls::disclosure::Collapsing;
 use crate::components::controls::key_equivalent::KeyStyle;
 use crate::components::controls::press::PressListeners;
 use crate::components::controls::progress::busy::{busy_class, use_busy_seen};
-use crate::components::lists::item_id::{Unidentified, use_item_id};
+use crate::components::lists::item_id::{Unidentified, use_item_id, use_item_place};
+use crate::components::lists::list::entry::SetPlace;
 use crate::components::lists::row::accessory::{self, Accessory};
 use crate::components::lists::row::action::RowAction;
 use crate::components::lists::row::action::trailing as action_button;
@@ -158,6 +159,7 @@ pub fn Row(
     let busy_seen = use_busy_seen(availability);
     // A row with no id of its own takes the one its list names it by.
     let listed_id = use_item_id();
+    let place = use_item_place();
     let asking = confirm.is_some();
     let editing = edit.is_some();
     let live = availability == Availability::Enabled && !asking && !editing;
@@ -224,6 +226,8 @@ pub fn Row(
             role: "option",
             "aria-label": spoken,
             "aria-selected": aria_word(selection),
+            "aria-posinset": place.map(SetPlace::posinset),
+            "aria-setsize": place.map(SetPlace::setsize),
             "aria-checked": accessory.checked(),
             "aria-expanded": expanded,
             "aria-disabled": availability.aria_disabled(),

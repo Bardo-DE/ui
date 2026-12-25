@@ -18,6 +18,7 @@ const VIEW: Viewport = Viewport {
     reason = "a Dioxus component function is named in CamelCase"
 )]
 fn Page() -> Element {
+    let mut first = use_signal(|| 1u32);
     let row = Callback::new(|key: u32| rsx! { Row { title: "Virtual {key}" } });
     let items: Vec<ListItem<u32>> = (0..3u32)
         .map(|key| {
@@ -34,7 +35,7 @@ fn Page() -> Element {
             div { class: "virtual", style: "height:100px; width:300px; display:flex; flex-direction:column",
                 VirtualList::<u32> {
                     label: "Virtual",
-                    keys: (0..100).collect::<Vec<u32>>(),
+                    keys: (first()..100).collect::<Vec<u32>>(),
                     row,
                     height: RowHeight::Fixed(Px(20.0)),
                     cursor: Some(2),
@@ -52,6 +53,7 @@ fn Page() -> Element {
                 }
             }
             p { class: "sent", "{sent}" }
+            button { class: "arrives", onclick: move |_| first.set(0), "arrives" }
         }
     }
 }
@@ -71,6 +73,25 @@ fn a_list_names_the_row_its_keys_rest_on() {
     let harness = harness();
     assert_eq!(active(&harness, ".virtual").as_deref(), Some("Virtual 2"));
     assert_eq!(active(&harness, ".plain").as_deref(), Some("Plain 1"));
+}
+
+/// The place `row`, an option of `list`, says it has, and of how many.
+fn place(harness: &Harness, list: &str, row: &str) -> [Option<String>; 2] {
+    let row = format!("{list} [role=option][aria-label=\"{row}\"]");
+    ["aria-posinset", "aria-setsize"].map(|name| harness.attr(&row, name))
+}
+
+/// The option says its place itself: what the list wraps it in is no part of what is read.
+#[test]
+fn a_row_says_its_place_and_says_it_anew_when_another_arrives_above() {
+    let mut harness = harness();
+    let said = |at: &str, of: &str| [Some(at.to_owned()), Some(of.to_owned())];
+    assert_eq!(place(&harness, ".plain", "Plain 1"), said("2", "3"));
+    assert_eq!(place(&harness, ".virtual", "Virtual 2"), said("2", "99"));
+    let at = harness.centre(".arrives").expect("laid out");
+    harness.send(Input::click(at));
+    harness.advance(std::time::Duration::from_millis(600));
+    assert_eq!(place(&harness, ".virtual", "Virtual 2"), said("3", "100"));
 }
 
 #[test]

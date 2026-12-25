@@ -97,7 +97,7 @@ pub(crate) fn ListEntry<K: Clone + PartialEq + 'static>(
                     mounted.call(event.data());
                 }
             },
-            Identified { id, {content} }
+            Identified { id, place, {content} }
             // After the content, so it is drawn over the row and the press is its own.
             if let Some(grip) = grip {
                 span {

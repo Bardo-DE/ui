@@ -321,7 +321,7 @@ pub fn VirtualList<K: Clone + Eq + Hash + 'static>(
                         "data-presence": item.presence,
                         "data-exit": item.exit,
                         style: item.style,
-                        Identified { id: item_id(&items_id, &item.node), {item.content} }
+                        Identified { id: item_id(&items_id, &item.node), place: item.place, {item.content} }
                     }
                 }
                 div { class: "ds-virtual-spacer", style: "height:{below}px" }
