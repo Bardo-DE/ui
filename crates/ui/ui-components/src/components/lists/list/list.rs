@@ -35,7 +35,8 @@ use ui_motion::use_roster::{LeaveBy, RosterSpec, use_roster};
 use ui_style::tokens::control_size::SidebarSize;
 
 /// A list of `items`, the whole list on every render: a key missing from it leaves. `cursor` is
-/// the row the keys rest on (the caller draws it selected through the row's own state);
+/// the row the keys rest on: the caller draws it selected through the row's own state, except in
+/// a grouped list, which washes it itself while the list has the keyboard;
 /// `onselect` hears where an arrow, Home, End or a typed letter moved it, and `onpick` a press
 /// of Enter or Space on it. Rows hear their own clicks.
 ///
@@ -202,6 +203,7 @@ pub fn List<K: Clone + PartialEq + Hash + 'static>(
                 ListEntry::<K> {
                     key: "{node_key(&entry.key)}",
                     id: item_id(&items_id, node_key(&entry.key)),
+                    under: cursor.as_ref() == Some(&entry.key),
                     content: book.of(&entry.key),
                     grip: onreorder.map(|_| grip(drag, entry.key.clone(), order.clone(), rows, measured, began)),
                     mounted: onreorder.map(|_| {

@@ -50,6 +50,8 @@ pub(crate) fn ListEntry<K: Clone + PartialEq + 'static>(
     content: Element,
     /// The id the item's row takes, for the list's `aria-activedescendant`.
     id: String,
+    /// Whether the list's cursor rests on it.
+    under: bool,
     #[props(default)] grip: Option<EventHandler<PointerEvent>>,
     #[props(default)] mounted: Option<EventHandler<Rc<MountedData>>>,
     #[props(default)] dragged: Dragged,
@@ -84,6 +86,7 @@ pub(crate) fn ListEntry<K: Clone + PartialEq + 'static>(
         div {
             class: "ds-list-item",
             role: "none",
+            "data-under": under.then_some("cursor"),
             "aria-posinset": place.posinset(),
             "aria-setsize": place.setsize(),
             "data-presence": presence_slug(entry.presence, entry.heal),

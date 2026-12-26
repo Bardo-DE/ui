@@ -43,6 +43,7 @@
   --sel-bg:var(--fill); --sel-bg-quiet:var(--fill); --sel-ink:var(--ink);
   border-radius:var(--r-group); background:var(--grp); overflow:hidden;
 }
+.ds-list[*|data-style=grouped]:focus .ds-list-item[*|data-under=cursor] .ds-row{ background:var(--sel-bg); }
 .ds-list[*|data-style=grouped] .ds-row{
   --sep:var(--s-14); min-height:var(--row-settings-h); gap:var(--row-tile-gap); padding:0 var(--s-14); border-radius:0;
 }

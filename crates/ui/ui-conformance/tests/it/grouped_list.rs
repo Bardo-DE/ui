@@ -122,6 +122,19 @@ fn chevron_rows_move_and_pick_by_keyboard() {
     );
 }
 
+/// The row the keys rest on is marked for the list's own wash, with no state of the caller's.
+#[test]
+fn the_row_the_keys_rest_on_is_marked() {
+    let mut harness = harness();
+    let under = ".ds-list:focus .ds-list-item[data-under=cursor]";
+    assert_eq!(harness.count(under), 0, "no wash without the keyboard");
+    focus_list(&mut harness);
+    harness.send(Input::key(ShortcutKey::Down));
+    harness.advance(TICK);
+    assert_eq!(harness.count(under), 1);
+    assert_eq!(harness.count(&format!("{under}[aria-posinset=\"2\"]")), 1);
+}
+
 #[test]
 fn a_grouped_row_is_settings_high_and_the_group_is_a_borderless_card() {
     let harness = harness();

@@ -161,7 +161,7 @@ anyrender_vello_cpu = { git = "https://github.com/Bardo-DE/anyrender", rev = "61
 anyrender_vello_gpu = { git = "https://github.com/Bardo-DE/anyrender", rev = "6194c54f623c51e75a4bb0442661daf43da822ca" }
 # The renderer's own crate, which anyrender takes from the registry: one copy of it, so a vendored
 # build has one folder for it.
-debug_timer = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d" }
+debug_timer = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf" }
 const-array-vec = { git = "https://github.com/Bardo-DE/dioxus", rev = "58d4ea13dff682013b73cbf33df81305e4cac176" }
 dioxus = { git = "https://github.com/Bardo-DE/dioxus", rev = "58d4ea13dff682013b73cbf33df81305e4cac176" }
 dioxus-asset-resolver = { git = "https://github.com/Bardo-DE/dioxus", rev = "58d4ea13dff682013b73cbf33df81305e4cac176" }
@@ -210,16 +210,16 @@ anyrender = "0.16"
 anyrender_vello_cpu = "0.20"
 anyrender_vello_gpu = "0.13"
 arboard = { version = "3.6", default-features = false }
-blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d", default-features = false }
-blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d" }
-blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d" }
-blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d", default-features = false }
-blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d" }
+blitz-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf", default-features = false }
+blitz-html = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf" }
+blitz-paint = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf" }
+blitz-shell = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf", default-features = false }
+blitz-traits = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf" }
 cssparser = "0.38"
 dioxus = { version = "0.8.0-alpha.4", default-features = false }
 dioxus-asset-resolver = "0.8.0-alpha.4"
-dioxus-native = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d", default-features = false }
-dioxus-native-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "79d364012843b27cc4a186539687e42b7993905d", default-features = false }
+dioxus-native = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf", default-features = false }
+dioxus-native-dom = { git = "https://github.com/Bardo-DE/blitz", rev = "f94805c90f66bfd35a1d65f8518c65861a9822bf", default-features = false }
 dioxus-ssr = "0.8.0-alpha.4"
 fontique = { version = "0.14", default-features = false }
 futures-timer = "3"
